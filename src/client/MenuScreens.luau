@@ -17,6 +17,7 @@ local State = require(script.Parent.State)
 local UI = require(script.Parent.UIKit)
 local Audio = require(script.Parent.AudioController)
 local Settings = require(script.Parent.SettingsScreen)
+local EarthBg = require(script.Parent.EarthBackground)
 
 local Menu = {}
 Menu.OnPlay = nil :: (() -> ())?
@@ -494,61 +495,9 @@ local function build()
 		end)
 		local _ = i
 	end
-	-- globo terráqueo táctico (diseño propio): esfera oscura con núcleos de luz que gira despacio
-	local globeVP = UI.New("ViewportFrame", { Size = UDim2.fromOffset(900, 900), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 120, 0.62, 0), BackgroundTransparency = 1, Ambient = Color3.fromRGB(70, 70, 80), LightColor = Color3.fromRGB(255, 190, 120), LightDirection = Vector3.new(1, -0.3, -1), ImageTransparency = 0.05, ZIndex = 0, Parent = mainFrame })
-	do
-		local globe = Instance.new("Model")
-		local core = Instance.new("Part")
-		core.Shape = Enum.PartType.Ball
-		core.Size = Vector3.new(20, 20, 20)
-		core.Color = Color3.fromRGB(28, 30, 36)
-		core.Material = Enum.Material.SmoothPlastic
-		core.Anchored = true
-		core.Parent = globe
-		globe.PrimaryPart = core
-		local rng = Random.new(2049)
-		for _ = 1, 14 do
-			local lat, lon = math.rad(rng:NextNumber(-55, 65)), rng:NextNumber(0, math.pi * 2)
-			for _ = 1, rng:NextInteger(10, 26) do
-				local la = lat + math.rad(rng:NextNumber(-9, 9))
-				local lo = lon + math.rad(rng:NextNumber(-12, 12))
-				local dir = Vector3.new(math.cos(la) * math.cos(lo), math.sin(la), math.cos(la) * math.sin(lo))
-				local dot = Instance.new("Part")
-				dot.Shape = Enum.PartType.Ball
-				local s = rng:NextNumber(0.12, 0.32)
-				dot.Size = Vector3.new(s, s, s)
-				dot.Material = Enum.Material.Neon
-				dot.Color = Color3.fromRGB(255, rng:NextInteger(120, 190), 40)
-				dot.Anchored = true
-				dot.CFrame = CFrame.new(dir * 10.02)
-				dot.Parent = globe
-			end
-		end
-		local halo = Instance.new("Part")
-		halo.Shape = Enum.PartType.Ball
-		halo.Size = Vector3.new(21.2, 21.2, 21.2)
-		halo.Color = Color3.fromRGB(255, 150, 60)
-		halo.Material = Enum.Material.SmoothPlastic
-		halo.Transparency = 0.93
-		halo.Anchored = true
-		halo.Parent = globe
-		globe.Parent = globeVP
-		local gcam = Instance.new("Camera")
-		gcam.FieldOfView = 30
-		gcam.CFrame = CFrame.lookAt(Vector3.new(0, 6, 40), Vector3.zero)
-		gcam.Parent = globeVP
-		globeVP.CurrentCamera = gcam
-		task.spawn(function()
-			local a = 0
-			while globeVP.Parent do
-				a += 0.0025
-				if sg and sg.Enabled then
-					globe:PivotTo(CFrame.Angles(math.rad(-15), a, 0))
-				end
-				task.wait(1 / 30)
-			end
-		end)
-	end
+	-- fondo cinematográfico: la Tierra real de noche girando en el espacio (NASA, dominio público)
+	local bgEarth = EarthBg.Create(mainFrame)
+	bgEarth.ZIndex = 0
 	-- encabezado
 	UI.Text({ Text = GameConfig.GameName, Font = UI.F.Title, Size = 44, Position = UDim2.fromOffset(70, 54), Box = UDim2.fromOffset(700, 52), Parent = mainFrame })
 	UI.New("Frame", { Size = UDim2.fromOffset(60, 3), Position = UDim2.fromOffset(72, 106), BackgroundColor3 = UI.Accent, BorderSizePixel = 0, Accent = "BackgroundColor3", Parent = mainFrame })

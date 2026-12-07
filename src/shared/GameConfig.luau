@@ -11,6 +11,10 @@ local GameConfig = {
 	WeaponPackAssetId = 101537139927899,
 	WeaponPackMeshTurn = false, -- true si al importar las mallas quedaron giradas 180°
 
+	-- Fondo del menú: calcomanías subidas a la cuenta del juego (Tierra de noche NASA, dominio público)
+	MenuEarthDecal = 130579861670524,
+	MenuGlowDecal = 133584114323583,
+
 	-- Emparejamiento
 	MinPlayers = 2,
 	MaxPlayers = 10,

@@ -27,9 +27,10 @@ local ctx = {
 	GlobalBoards = require(here.GlobalLeaderboardService),
 	WeaponPack = require(here.WeaponPackLoader),
 	Avatar = require(here.AvatarService),
+	MenuAssets = require(here.MenuAssets),
 }
 
-local order = { "WeaponPack", "Avatar", "AntiExploit", "PlayerData", "Map", "Spawn", "Announcement", "Scoreboard", "Progression", "Combat", "Matchmaking", "Match", "Challenges", "Store", "GlobalBoards" }
+local order = { "WeaponPack", "Avatar", "MenuAssets", "AntiExploit", "PlayerData", "Map", "Spawn", "Announcement", "Scoreboard", "Progression", "Combat", "Matchmaking", "Match", "Challenges", "Store", "GlobalBoards" }
 for _, name in order do
 	(ctx :: any)[name].Init(ctx)
 end

@@ -87,6 +87,12 @@ function Intro.Start()
 	if not stage or not focus then
 		return
 	end
+	-- fuera el escenario de bloques: solo la figura, el arma y el haz de luz sobre negro (cambio local)
+	for _, d in stage:GetDescendants() do
+		if d:IsA("BasePart") and d ~= focus then
+			d.LocalTransparencyModifier = 1
+		end
+	end
 	-- iluminación dramática local (se restaura al pasar al menú)
 	saved.Brightness = Lighting.Brightness
 	saved.Ambient = Lighting.Ambient

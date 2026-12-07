@@ -16,6 +16,7 @@ local State = require(script.Parent.State)
 local UI = require(script.Parent.UIKit)
 local Audio = require(script.Parent.AudioController)
 local Effects = require(script.Parent.EffectsController)
+local EarthBg = require(script.Parent.EarthBackground)
 
 local Lobby = {}
 Lobby.OnLeave = nil :: (() -> ())?
@@ -72,6 +73,7 @@ end
 local function build()
 	sg = UI.Screen("LobbyInterface", 40)
 	sg.Enabled = false
+	EarthBg.Create(sg, { center = UDim2.new(1, -120, 0.75, 0), size = 1000 })
 	local root = UI.New("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, Parent = sg }, {
 		UI.New("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.5, 0.6), NumberSequenceKeypoint.new(1, 0.1) }) }),
 	})
