@@ -43,7 +43,8 @@ local chargeStart: number? = nil
 local lastMelee = 0
 local equipT = 1
 local meleeT = 1
-local kickZ, kickRot = 0, 0
+local kickZ, kickRot, kickRoll = 0, 0, 0
+local bobT = 0
 local swayX, swayY = 0, 0
 local lastYaw, lastPitchLook = 0, Vector3.zero
 local aimBlend = 0
@@ -57,39 +58,82 @@ local function weaponsFolder(): Instance
 	return Root:WaitForChild("Assets"):WaitForChild("Weapons")
 end
 
+-- Brazos de primera persona hechos con piezas: antebrazo con manga arremangada, guante táctico con
+-- protección de nudillos, dedos que rodean la empuñadura, pulgar, índice en el gatillo y reloj.
+-- Cada pieza de la mano tiene un desplazamiento fijo respecto al punto de agarre (espacio de la mano:
+-- -Z = hacia delante, +Y = arriba, +X = fuera; en la mano izquierda X se refleja).
+type ArmPiece = { Part: BasePart, Offset: CFrame }
+type ArmSide = { Hand: { ArmPiece }, Lower: BasePart, Upper: BasePart, Cuff: BasePart, Mag: BasePart? }
+local armSides: { [string]: ArmSide } = {}
+
+local GLOVE = Color3.fromRGB(38, 38, 40)
+local PAD = Color3.fromRGB(62, 64, 66)
+local SLEEVE = Color3.fromRGB(74, 80, 60)
+local CUFF = Color3.fromRGB(60, 65, 48)
+local CYL_Z = CFrame.Angles(0, math.pi / 2, 0) -- el eje del cilindro (X) pasa a ser Z
+
 local function buildArms(): Model
 	local m = Instance.new("Model")
 	m.Name = "GGArms"
-	local skin = Color3.fromRGB(205, 160, 125)
-	local char = player.Character
-	local bc = char and char:FindFirstChildOfClass("BodyColors")
-	if bc then
-		skin = bc.RightArmColor3
-	end
-	for _, side in { "R", "L" } do
-		local sleeve = Instance.new("Part")
-		sleeve.Name = "Sleeve" .. side
-		sleeve.Size = Vector3.new(0.3, 0.3, 1.6)
-		sleeve.Color = Color3.fromRGB(45, 52, 40)
-		sleeve.Material = Enum.Material.Fabric
-		local hand = Instance.new("Part")
-		hand.Name = "Hand" .. side
-		hand.Size = Vector3.new(0.36, 0.34, 0.42)
-		hand.Color = skin
-		hand.Material = Enum.Material.SmoothPlastic
-		local glove = Instance.new("Part")
-		glove.Name = "Glove" .. side
-		glove.Size = Vector3.new(0.4, 0.38, 0.2)
-		glove.Color = Color3.fromRGB(30, 30, 32)
-		glove.Material = Enum.Material.Fabric
-		for _, p in { sleeve, hand, glove } do
-			p.Anchored = true
-			p.CanCollide = false
-			p.CanQuery = false
-			p.CanTouch = false
-			p.CastShadow = false
-			p.Parent = m
+	local function part(name: string, size: Vector3, color: Color3, mat: Enum.Material, shape: Enum.PartType?): Part
+		local p = Instance.new("Part")
+		p.Name = name
+		if shape then
+			p.Shape = shape
 		end
+		p.Size = size
+		p.Color = color
+		p.Material = mat
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Parent = m
+		return p
+	end
+	local CYL = Enum.PartType.Cylinder
+	local BALL = Enum.PartType.Ball
+	for _, side in { "R", "L" } do
+		local s = if side == "R" then 1 else -1
+		local hand: { ArmPiece } = {}
+		local function add(p: BasePart, offset: CFrame)
+			table.insert(hand, { Part = p, Offset = offset })
+		end
+		-- dorso de la mano y protección de nudillos
+		add(part("Back" .. side, Vector3.new(0.13, 0.36, 0.34), GLOVE, Enum.Material.Fabric), CFrame.new(0.12 * s, 0, 0.03))
+		add(part("Pad" .. side, Vector3.new(0.05, 0.3, 0.14), PAD, Enum.Material.SmoothPlastic), CFrame.new(0.195 * s, 0.01, -0.07))
+		-- palma (cierra el puño por detrás de la empuñadura)
+		add(part("Palm" .. side, Vector3.new(0.24, 0.34, 0.1), GLOVE, Enum.Material.Fabric), CFrame.new(0.02 * s, 0, 0.13))
+		-- dedos que rodean la empuñadura (cilindros horizontales delante) con las yemas curvadas
+		local fingerYs = if side == "R" then { 0.05, -0.04, -0.13 } else { 0.13, 0.04, -0.05, -0.14 }
+		for i, y in fingerYs do
+			add(part("Finger" .. side .. i, Vector3.new(0.27, 0.095, 0.095), GLOVE, Enum.Material.Fabric, CYL), CFrame.new(0.03 * s, y, -0.13))
+			add(part("Tip" .. side .. i, Vector3.new(0.1, 0.1, 0.1), GLOVE, Enum.Material.Fabric, BALL), CFrame.new(-0.1 * s, y, -0.07))
+		end
+		if side == "R" then
+			-- índice estirado hacia el gatillo
+			add(part("Index" .. side, Vector3.new(0.22, 0.085, 0.085), GLOVE, Enum.Material.Fabric, CYL), CFrame.new(0.0, 0.14, -0.2) * CYL_Z)
+		end
+		-- pulgar por el otro lado del agarre
+		add(part("Thumb" .. side, Vector3.new(0.24, 0.1, 0.1), GLOVE, Enum.Material.Fabric, CYL), CFrame.new(-0.09 * s, 0.15, -0.02) * CYL_Z * CFrame.Angles(0, 0, math.rad(-12)))
+		-- puño del guante
+		add(part("Wrist" .. side, Vector3.new(0.16, 0.31, 0.31), GLOVE, Enum.Material.Fabric, CYL), CFrame.new(0.07 * s, -0.02, 0.26) * CYL_Z)
+		if side == "L" then
+			-- reloj en la muñeca izquierda
+			add(part("Watch", Vector3.new(0.09, 0.2, 0.2), Color3.fromRGB(20, 20, 22), Enum.Material.SmoothPlastic, CYL), CFrame.new(-0.08, 0.07, 0.4) * CFrame.Angles(0, 0, math.rad(-60)))
+		end
+		local lower = part("Lower" .. side, Vector3.new(1, 0.34, 0.34), SLEEVE, Enum.Material.Fabric, CYL)
+		local upper = part("Upper" .. side, Vector3.new(1, 0.42, 0.42), SLEEVE, Enum.Material.Fabric, CYL)
+		local cuff = part("Cuff" .. side, Vector3.new(0.2, 0.47, 0.47), CUFF, Enum.Material.Fabric, CYL)
+		local mag: BasePart? = nil
+		if side == "L" then
+			-- cargador que aparece en la mano durante la recarga
+			mag = part("Mag", Vector3.new(0.14, 0.42, 0.24), Color3.fromRGB(28, 28, 30), Enum.Material.Metal)
+		end
+		armSides[side] = { Hand = hand, Lower = lower, Upper = upper, Cuff = cuff, Mag = mag }
 	end
 	return m
 end
@@ -359,6 +403,7 @@ local function shoot(charge: number?)
 	Cam.Kick(def.Recoil * (1 - aimBlend * 0.45) * ms, (rng:NextNumber() - 0.5) * def.Recoil * 0.5 * ms)
 	kickZ = math.min(kickZ + 0.12 * def.Recoil, 0.6)
 	kickRot = math.min(kickRot + math.rad(2.5) * def.Recoil, math.rad(14))
+	kickRoll = math.clamp(kickRoll + (rng:NextNumber() - 0.5) * math.rad(4) * def.Recoil, -math.rad(8), math.rad(8))
 	Weapon.Fired:Fire()
 	if Weapon.Ammo <= 0 then
 		task.delay(0.15, Weapon.Reload)
@@ -476,6 +521,7 @@ local function updateVM(dt: number)
 	meleeT = math.min(1, meleeT + dt / 0.35)
 	kickZ += (0 - kickZ) * math.min(1, dt * 14)
 	kickRot += (0 - kickRot) * math.min(1, dt * 12)
+	kickRoll += (0 - kickRoll) * math.min(1, dt * 10)
 	-- balanceo por giro de cámara
 	local look = camera.CFrame.LookVector
 	local _, y = camera.CFrame:ToOrientation()
@@ -501,13 +547,27 @@ local function updateVM(dt: number)
 	-- equipar: sube desde abajo
 	local e = 1 - (1 - equipT) ^ 3
 	local equipPose = CFrame.new(0, -1.2 * (1 - e), 0) * CFrame.Angles(math.rad(-50) * (1 - e), 0, 0)
-	-- recarga: inclinación y bajada
+	-- balanceo al caminar y respiración (menos al apuntar)
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local speed = 0
+	if hrp and hum and hum.FloorMaterial ~= Enum.Material.Air then
+		local v = hrp.AssemblyLinearVelocity
+		speed = Vector3.new(v.X, 0, v.Z).Magnitude
+	end
+	bobT += dt * speed * 0.55
+	local amp = math.clamp(speed / 16, 0, 1.4) * (1 - aimBlend * 0.85) * ms
+	local bob = CFrame.new(math.sin(bobT) * 0.025 * amp, -math.abs(math.cos(bobT)) * 0.03 * amp, 0) * CFrame.Angles(0, 0, math.sin(bobT) * 0.025 * amp)
+	local clock = os.clock()
+	local breathe = CFrame.new(0, math.sin(clock * 1.7) * 0.006 * (1 - aimBlend * 0.7), 0) * CFrame.Angles(math.sin(clock * 1.3) * 0.004 * (1 - aimBlend * 0.7), 0, 0)
+	-- recarga: el arma se inclina hacia la izquierda y la mano izquierda cambia el cargador
 	local reloadPose = CFrame.identity
-	if os.clock() < reloadUntil then
-		local total = def.Reload
-		local t = 1 - (reloadUntil - os.clock()) / total
-		local k = math.sin(math.clamp(t, 0, 1) * math.pi)
-		reloadPose = CFrame.new(0, -0.35 * k, 0.1 * k) * CFrame.Angles(math.rad(-25) * k, 0, math.rad(35) * k)
+	local rt: number? = nil
+	if clock < reloadUntil and def.Reload > 0 then
+		rt = math.clamp(1 - (reloadUntil - clock) / def.Reload, 0, 1)
+		local k = math.sin((rt :: number) * math.pi)
+		reloadPose = CFrame.new(-0.05 * k, -0.22 * k, 0.08 * k) * CFrame.Angles(math.rad(-14) * k, math.rad(-8) * k, math.rad(28) * k)
 	end
 	-- contacto: empuje hacia delante
 	local m = math.sin(meleeT * math.pi)
@@ -515,20 +575,20 @@ local function updateVM(dt: number)
 	-- carga: vibración
 	local chargePose = CFrame.identity
 	if chargeStart then
-		local c = math.clamp((os.clock() - chargeStart) / (def.ChargeTime or 1), 0, 1)
+		local c = math.clamp((clock - chargeStart) / (def.ChargeTime or 1), 0, 1)
 		Weapon.Charge:Fire(c)
 		chargePose = CFrame.new((math.random() - 0.5) * 0.01 * c, (math.random() - 0.5) * 0.01 * c, 0)
 	end
-	local kick = CFrame.new(0, 0, kickZ) * CFrame.Angles(kickRot, 0, 0)
-	local a = arms :: any
+	local kick = CFrame.new(0, 0, kickZ) * CFrame.Angles(kickRot, 0, kickRoll)
 	local final: CFrame
 	local handR: CFrame
 	local handL: CFrame
+	local showMag = false
 	if def.Mode == "knives" and vmL then
 		-- cuchillos dobles: uno en cada mano, hoja hacia delante; cada ataque alterna de mano
 		swingT = math.min(1, swingT + dt / 0.28)
 		local s = math.sin(swingT * math.pi)
-		local common = sway * sprintPose * equipPose
+		local common = sway * bob * breathe * sprintPose * equipPose
 		local function pose(side: number): CFrame
 			local active = side == swingSide and swingT < 1
 			local k = if active then s else 0
@@ -544,32 +604,77 @@ local function updateVM(dt: number)
 		handR = final * CFrame.new(0, -0.05, 0.05)
 		handL = left * CFrame.new(0, -0.05, 0.05)
 	else
-		final = camera.CFrame * base * sway * sprintPose * equipPose * reloadPose * meleePose * chargePose * kick
+		final = camera.CFrame * base * sway * bob * breathe * sprintPose * equipPose * reloadPose * meleePose * chargePose * kick
 		vm:PivotTo(final)
-		-- brazos: de la empuñadura hacia la parte inferior de la pantalla
+		-- mano derecha en la empuñadura; izquierda en el guardamanos (Fore) con la palma por debajo
 		local fore = vm:FindFirstChild("Fore", true) :: BasePart?
 		local support = if fore then fore.CFrame else final * CFrame.new(0, -0.05, -0.9)
 		handR = final * CFrame.new(0, -0.18, 0.05)
 		handL = support * CFrame.new(0, -0.15, 0) * CFrame.Angles(0, 0, math.rad(-20))
+		if rt then
+			-- 0–18 % mano al cargador · 18–40 % lo saca hacia abajo · 40–50 % cargador nuevo
+			-- 50–72 % lo sube · 72–80 % golpe para encajarlo · 80–100 % vuelve al guardamanos
+			local well = final * CFrame.new(-0.02, -0.5, -0.32) * CFrame.Angles(0, 0, math.rad(-15))
+			local away = well * CFrame.new(-0.25, -1.0, 0.35) * CFrame.Angles(math.rad(25), 0, 0)
+			local function ease(x: number): number
+				x = math.clamp(x, 0, 1)
+				return x * x * (3 - 2 * x)
+			end
+			local t = rt :: number
+			if t < 0.18 then
+				handL = handL:Lerp(well, ease(t / 0.18))
+			elseif t < 0.4 then
+				handL = well:Lerp(away, ease((t - 0.18) / 0.22))
+				showMag = true
+			elseif t < 0.5 then
+				handL = away
+				showMag = true
+			elseif t < 0.72 then
+				handL = away:Lerp(well, ease((t - 0.5) / 0.22))
+				showMag = true
+			elseif t < 0.8 then
+				handL = well * CFrame.new(0, 0.07 * math.sin((t - 0.72) / 0.08 * math.pi), 0)
+			else
+				handL = well:Lerp(handL, ease((t - 0.8) / 0.2))
+			end
+		end
 		if meleeT < 1 then
 			handL = final * CFrame.new(-0.5, 0, -0.6 - 0.6 * m)
 		end
 	end
-	local elbowR = camera.CFrame * CFrame.new(1.15, -1.6, -0.6)
-	local elbowL = camera.CFrame * CFrame.new(-0.9, -1.6, -0.7)
-	local function limb(sleeve: BasePart, hand: BasePart, glove: BasePart, h: CFrame, elbow: CFrame)
-		local mid = (h.Position + elbow.Position) / 2
-		local len = (h.Position - elbow.Position).Magnitude
-		sleeve.Size = Vector3.new(0.3, 0.3, math.max(0.5, len))
-		sleeve.CFrame = CFrame.lookAt(mid, h.Position)
-		hand.CFrame = h
-		glove.CFrame = h * CFrame.new(0, 0, 0.25)
+	local elbowR = (camera.CFrame * CFrame.new(1.15, -1.6, -0.6)).Position
+	local elbowL = (camera.CFrame * CFrame.new(-0.9, -1.6, -0.7)).Position
+	-- coloca guante (piezas fijas respecto a la mano) y antebrazo (de la muñeca al codo, fuera de pantalla)
+	local function limb(sd: ArmSide, h: CFrame, elbow: Vector3, s: number)
+		for _, pc in sd.Hand do
+			pc.Part.CFrame = h * pc.Offset
+		end
+		local wrist = (h * CFrame.new(0.07 * s, -0.02, 0.33)).Position
+		local dir = elbow - wrist
+		local len = math.max(dir.Magnitude, 0.5)
+		local u = if dir.Magnitude > 0.01 then dir.Unit else Vector3.new(0, -1, 0)
+		local function seg(p: BasePart, a0: number, a1: number)
+			local p0 = wrist + u * len * a0
+			local p1 = wrist + u * len * a1
+			p.Size = Vector3.new((p1 - p0).Magnitude, p.Size.Y, p.Size.Z)
+			p.CFrame = CFrame.lookAt((p0 + p1) / 2, p1) * CYL_Z
+		end
+		seg(sd.Lower, 0, 0.55)
+		seg(sd.Upper, 0.5, 1.2)
+		local c = wrist + u * len * 0.52
+		sd.Cuff.CFrame = CFrame.lookAt(c, c + u) * CYL_Z
+		if sd.Mag then
+			sd.Mag.CFrame = h * CFrame.new(0.02, 0.3, -0.05) * CFrame.Angles(math.rad(-10), 0, 0)
+		end
 	end
-	limb(a.SleeveR, a.HandR, a.GloveR, handR, elbowR)
-	limb(a.SleeveL, a.HandL, a.GloveL, handL, elbowL)
+	limb(armSides.R, handR, elbowR, 1)
+	limb(armSides.L, handL, elbowL, -1)
 	local hide = Cam.ThirdPerson
-	for _, p in { a.SleeveR, a.HandR, a.GloveR, a.SleeveL, a.HandL, a.GloveL } do
-		p.LocalTransparencyModifier = if hide then 1 else 0
+	for _, p in (arms :: Model):GetChildren() do
+		if p:IsA("BasePart") then
+			local hidden = hide or (p.Name == "Mag" and not showMag)
+			p.LocalTransparencyModifier = if hidden then 1 else 0
+		end
 	end
 	for _, d in vm:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -654,6 +759,9 @@ function Weapon.Start()
 	end)
 	player.CharacterAdded:Connect(function(char)
 		local hum = char:WaitForChild("Humanoid") :: Humanoid
+		if arms then
+			arms:Destroy()
+		end
 		arms = nil
 		hum.StateChanged:Connect(function(_, new)
 			if new == Enum.HumanoidStateType.Freefall then
