@@ -107,7 +107,110 @@ function Loader.Start()
 		end
 		pack:Destroy()
 		print(string.format("[GunGame] Armas del paquete cargadas: %d", replaced))
+		Loader.LoadReal(folder)
 	end)
+end
+
+-- calcomanía → id de imagen ("rbxassetid://…") usando InsertService (recursos de la misma cuenta)
+local function decalImage(decalId: number?): string?
+	if not decalId then
+		return nil
+	end
+	local ok, model = pcall(function()
+		return InsertService:LoadAsset(decalId)
+	end)
+	if not ok or not model then
+		return nil
+	end
+	local d = model:FindFirstChildWhichIsA("Decal", true)
+	local tex = d and d.Texture
+	model:Destroy()
+	return tex
+end
+
+-- Monta un arma real a partir de su malla. pbr=true añade SurfaceAppearance (solo desde Studio/plugin);
+-- en el servidor se usa TextureID (mapa de color) porque SurfaceAppearance no se puede rellenar en vivo.
+function Loader.BuildReal(id: string, def: any, mesh: MeshPart, images: { [string]: string }, pbr: boolean): Model
+	local m = Instance.new("Model")
+	m.Name = id
+	local grip = invisible("Grip", CFrame.identity, m)
+	local p = mesh:Clone()
+	p:ClearAllChildren()
+	p.Name = "Body"
+	p.Size = v3(def.Size)
+	p.CFrame = CFrame.new(v3(def.Offset)) * CFrame.Angles(math.rad(def.Rot[1]), math.rad(def.Rot[2]), math.rad(def.Rot[3]))
+	p.Color = Color3.new(1, 1, 1)
+	p.Material = Enum.Material.SmoothPlastic
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	p.CastShadow = false
+	if pbr then
+		local sa = Instance.new("SurfaceAppearance")
+		;(sa :: any).ColorMap = images.Color or ""
+		;(sa :: any).NormalMap = images.Normal or ""
+		;(sa :: any).MetalnessMap = images.Metal or ""
+		;(sa :: any).RoughnessMap = images.Rough or ""
+		sa.Parent = p
+	else
+		pcall(function()
+			p.TextureID = images.Color or ""
+		end)
+	end
+	p.Parent = m
+	invisible("Fore", CFrame.new(v3(def.Fore)), m)
+	local muzzle = Instance.new("Attachment")
+	muzzle.Name = "Muzzle"
+	muzzle.Position = v3(def.Muzzle)
+	muzzle.Parent = grip
+	m.PrimaryPart = grip
+	m:SetAttribute("SightY", def.SightY)
+	m:SetAttribute("Pack", def.Source)
+	m:SetAttribute("Real", true)
+	return m
+end
+
+-- Sustituye los niveles de RealWeaponsData. Si en Assets.RealWeaponsPBR hay una versión ya montada
+-- con SurfaceAppearance (creada con tools/studio/build_real_weapons.luau), se usa esa.
+function Loader.LoadReal(folder: Instance)
+	local RealData = require(Shared:WaitForChild("RealWeaponsData")) :: any
+	local prebuilt = Root:WaitForChild("Assets"):FindFirstChild("RealWeaponsPBR")
+	local n = 0
+	for id, def in RealData do
+		local model: Model? = nil
+		local pre = prebuilt and prebuilt:FindFirstChild(id)
+		if pre and pre:IsA("Model") then
+			model = pre:Clone()
+		else
+			local ok, asset = pcall(function()
+				return InsertService:LoadAsset(def.Model)
+			end)
+			local mesh = ok and asset and asset:FindFirstChildWhichIsA("MeshPart", true)
+			if mesh then
+				local images = {}
+				for k, decal in def.Maps do
+					images[k] = decalImage(decal)
+				end
+				model = Loader.BuildReal(id, def, mesh :: MeshPart, images, false)
+			else
+				warn("[GunGame] No se pudo cargar el arma real", id, asset)
+			end
+			if ok and asset then
+				asset:Destroy()
+			end
+		end
+		if model then
+			local old = folder:FindFirstChild(id)
+			if old then
+				old:Destroy()
+			end
+			model.Parent = folder
+			n += 1
+		end
+	end
+	print(string.format("[GunGame] Armas reales cargadas: %d", n))
 end
 
 function Loader.Init(_ctx: any) end
