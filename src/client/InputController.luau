@@ -99,39 +99,66 @@ local function setInputType(t: Enum.UserInputType)
 	end
 end
 
--- Botones táctiles
+-- Botones táctiles: pequeños, circulares y translúcidos, con iconos vectoriales renderizados en
+-- Blender (assets/blender/render_touch_icons.py). dx = distancia al borde de su lado (R/L),
+-- y = desde abajo (negativo) o desde arriba (positivo). icon = celda de la hoja 4 x 3 (128 px).
 local LAYOUT = {
-	{ name = "Fire", text = "◉", label = "DISPARAR", pos = Vector2.new(-120, -170), size = 104 },
-	{ name = "Fire2", text = "◉", label = "", pos = Vector2.new(-300, -330), size = 70 },
-	{ name = "Aim", text = "◎", label = "APUNTAR", pos = Vector2.new(-250, -110), size = 74 },
-	{ name = "Reload", text = "↻", label = "RECARGAR", pos = Vector2.new(-235, -235), size = 64 },
-	{ name = "Melee", text = "✊", label = "CONTACTO", pos = Vector2.new(-110, -300), size = 64 },
-	{ name = "Sprint", text = "»", label = "CORRER", pos = Vector2.new(-360, -90), size = 60 },
-	{ name = "Crouch", text = "▼", label = "AGACHARSE", pos = Vector2.new(-370, -190), size = 60 },
-	{ name = "Jump", text = "▲", label = "SALTAR", pos = Vector2.new(-45, -300), size = 64 },
-	{ name = "Board", text = "☰", label = "", pos = Vector2.new(-70, 70), size = 46 },
-	{ name = "Pause", text = "II", label = "", pos = Vector2.new(-130, 70), size = 46 },
+	{ name = "Fire", side = "R", dx = 100, y = -110, size = 80, icon = 0, accent = true },
+	{ name = "Aim", side = "R", dx = 200, y = -66, size = 58, icon = 1, toggle = true },
+	{ name = "Jump", side = "R", dx = 62, y = -215, size = 54, icon = 6 },
+	{ name = "Crouch", side = "R", dx = 152, y = -196, size = 50, icon = 5, toggle = true },
+	{ name = "Reload", side = "R", dx = 262, y = -150, size = 48, icon = 2 },
+	{ name = "Melee", side = "R", dx = 236, y = -240, size = 46, icon = 3 },
+	{ name = "Fire2", side = "L", dx = 78, y = -250, size = 56, icon = 0, accent = true },
+	{ name = "Sprint", side = "L", dx = 168, y = -300, size = 46, icon = 4, toggle = true },
+	{ name = "Board", side = "R", dx = 54, y = 58, size = 38, icon = 7 },
+	{ name = "Pause", side = "R", dx = 102, y = 58, size = 38, icon = 8 },
 }
+local GLYPH = { Fire = "●", Fire2 = "●", Aim = "◎", Reload = "↻", Melee = "✕", Sprint = "»", Crouch = "▼", Jump = "▲", Board = "☰", Pause = "II" }
+local DARK = Color3.fromRGB(12, 14, 18)
+
+local function iconSheet(): string?
+	local root = game:GetService("ReplicatedStorage"):FindFirstChild("GunGame")
+	local v = root and root:GetAttribute("TouchIcons")
+	return if type(v) == "string" and v ~= "" then v else nil
+end
 
 function Input.RefreshTouch()
 	local show = Input.Enabled and Cam.InputType == "Touch" and not State.Paused
 	if touchGui then
 		touchGui.Enabled = show
 		local s = State.Settings
+		local op = s.TouchOpacity
+		local sheet = iconSheet()
 		for _, b in LAYOUT do
 			local btn = buttons[b.name]
 			if btn then
 				local size = b.size * s.TouchScale
-				local x = if s.LeftHanded then -b.pos.X else b.pos.X
-				local ax = if s.LeftHanded then 0 else 1
-				local ay = if b.pos.Y < 0 then 1 else 0
-				btn.AnchorPoint = Vector2.new(ax == 1 and 0.5 or 0.5, 0.5)
-				btn.Position = UDim2.new(ax, x, ay, b.pos.Y)
+				local right = (b.side == "R") ~= (s.LeftHanded == true)
+				btn.AnchorPoint = Vector2.new(0.5, 0.5)
+				btn.Position = UDim2.new(if right then 1 else 0, if right then -b.dx else b.dx, if b.y < 0 then 1 else 0, b.y)
 				btn.Size = UDim2.fromOffset(size, size)
-				btn.BackgroundTransparency = 1 - 0.28 * s.TouchOpacity
-				local lbl = btn:FindFirstChild("Glyph") :: TextLabel?
-				if lbl then
-					lbl.TextTransparency = 1 - s.TouchOpacity
+				local action = if b.name == "Fire2" then "Fire" else b.name
+				local on = b.toggle and held[action] == true
+				btn.BackgroundColor3 = if on then UI.Accent else DARK
+				btn.BackgroundTransparency = if on then 1 - 0.55 * op else 1 - 0.45 * op
+				local stroke = btn:FindFirstChildOfClass("UIStroke")
+				if stroke then
+					stroke.Color = if b.accent or on then UI.Accent else Color3.new(1, 1, 1)
+					stroke.Transparency = 1 - (if b.accent then 0.85 else 0.5) * op
+				end
+				local img = btn:FindFirstChild("Icon") :: ImageLabel?
+				local glyph = btn:FindFirstChild("Glyph") :: TextLabel?
+				if img then
+					img.Visible = sheet ~= nil
+					if sheet then
+						img.Image = sheet
+					end
+					img.ImageTransparency = 1 - 0.95 * op
+				end
+				if glyph then
+					glyph.Visible = sheet == nil
+					glyph.TextTransparency = 1 - 0.95 * op
 				end
 			end
 		end
@@ -143,11 +170,15 @@ local function buildTouch()
 	sg.Enabled = false
 	touchGui = sg
 	for _, b in LAYOUT do
-		local btn = UI.New("TextButton", { Name = b.name, Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.fromRGB(20, 22, 28), Parent = sg }, {
+		local btn = UI.New("TextButton", { Name = b.name, Text = "", AutoButtonColor = false, BackgroundColor3 = DARK, Parent = sg }, {
 			UI.New("UICorner", { CornerRadius = UDim.new(1, 0) }),
-			UI.New("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.15, Thickness = 2.5 }),
-			UI.New("TextLabel", { Name = "Glyph", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 0.75), Text = b.text, TextScaled = true, Font = Enum.Font.GothamBlack, TextColor3 = Color3.new(1, 1, 1) }),
-			UI.New("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 12), Position = UDim2.new(0, 0, 0.72, 0), Text = b.label, TextSize = 10, Font = Enum.Font.GothamBold, TextColor3 = Color3.new(1, 1, 1) }),
+			UI.New("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.5, Thickness = 1.5 }),
+			UI.New("ImageLabel", {
+				Name = "Icon", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.56, 0.56), ImageRectOffset = Vector2.new((b.icon % 4) * 128, math.floor(b.icon / 4) * 128),
+				ImageRectSize = Vector2.new(128, 128), ScaleType = Enum.ScaleType.Fit, Visible = false,
+			}),
+			UI.New("TextLabel", { Name = "Glyph", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.5, 0.5), Text = GLYPH[b.name] or "", TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = Color3.new(1, 1, 1) }),
 		})
 		buttons[b.name] = btn
 		local action = if b.name == "Fire2" then "Fire" else b.name
@@ -160,10 +191,11 @@ local function buildTouch()
 				else
 					fire(action, true)
 				end
-				UI.Tween(btn, 0.06, { BackgroundTransparency = 0.35 })
+				btn.BackgroundColor3 = Color3.new(1, 1, 1)
+				UI.Tween(btn, 0.06, { BackgroundTransparency = 0.7 })
 				local sc = btn:FindFirstChildOfClass("UIScale") or UI.New("UIScale", { Parent = btn })
-				sc.Scale = 0.9
-				UI.Tween(sc, 0.15, { Scale = 1 }, Enum.EasingStyle.Back)
+				sc.Scale = 0.88
+				UI.Tween(sc, 0.18, { Scale = 1 }, Enum.EasingStyle.Back)
 			end
 		end)
 		btn.InputEnded:Connect(function(io)
@@ -175,6 +207,8 @@ local function buildTouch()
 			end
 		end)
 	end
+	local root = game:GetService("ReplicatedStorage"):WaitForChild("GunGame")
+	root:GetAttributeChangedSignal("TouchIcons"):Connect(Input.RefreshTouch)
 	Input.RefreshTouch()
 end
 

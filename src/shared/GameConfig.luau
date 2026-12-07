@@ -17,6 +17,8 @@ local GameConfig = {
 	-- Fondo del menú: calcomanías subidas a la cuenta del juego (Tierra de noche NASA, dominio público)
 	MenuEarthDecal = 130579861670524,
 	MenuGlowDecal = 133584114323583,
+	-- hoja de iconos de los botones táctiles (assets/blender/render_touch_icons.py, 4 x 3 celdas de 128 px)
+	TouchIconsDecal = 129100249994470,
 	-- calcomanías de los 24 fotogramas renderizados en Blender (una vuelta completa, en orden)
 	MenuEarthFrames = {
 		131559495075929, 105592993998760, 132659102486068, 84408751617975, 103105266612348, 109324830221406,

@@ -81,7 +81,7 @@ for wid, (fname, LENGTH) in MAP.items():
     bpy.ops.object.convert(target='MESH')
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     trig = next((o for o in objs if "TRIGGER" in o.name.upper()), None)
-    tcen = sum((Vector(c) for c in trig.bound_box), Vector()) / 8 if trig else None
+    tcen = (sum((v.co for v in trig.data.vertices), Vector()) / max(1, len(trig.data.vertices))) if trig else None
     metal = [o for o in objs if not is_poly(o.name)]
     poly = [o for o in objs if is_poly(o.name)]
     pc = None
@@ -161,7 +161,8 @@ for wid, (fname, LENGTH) in MAP.items():
     sight = max(v.z for v in near) if near else 0.4
     pieces = []
     for i, o in enumerate(pieces_objs):
-        bb = [Vector(c) for c in o.bound_box]
+        # bound_box no se actualiza tras data.transform: medir sobre los vértices
+        bb = [v.co for v in o.data.vertices]
         omn = Vector((min(c.x for c in bb), min(c.y for c in bb), min(c.z for c in bb)))
         omx = Vector((max(c.x for c in bb), max(c.y for c in bb), max(c.z for c in bb)))
         center = (omn + omx) / 2

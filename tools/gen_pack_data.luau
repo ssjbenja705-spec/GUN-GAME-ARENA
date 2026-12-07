@@ -1,9 +1,16 @@
 --!nocheck
--- gen_pack_data.luau (Lune): convierte build/blender/pack/pack_weapons.json en
+-- gen_pack_data.luau (Lune): convierte un JSON de armas exportado desde Blender en un módulo Luau.
+-- Uso: lune run tools/gen_pack_data.luau [entrada.json salida.luau Nombre "Descripción"]
+-- Por defecto: build/blender/pack/pack_weapons.json →
 -- src/shared/WeaponPackData.luau (metadatos de las armas del paquete CC0 de Quaternius).
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
-local data = serde.decode("json", fs.readFile("build/blender/pack/pack_weapons.json"))
+local process = require("@lune/process")
+local IN = process.args[1] or "build/blender/pack/pack_weapons.json"
+local OUT = process.args[2] or "src/shared/WeaponPackData.luau"
+local NAME = process.args[3] or "WeaponPackData"
+local DESC = process.args[4] or "Armas del \"Ultimate Gun Pack\" de Quaternius (licencia CC0, dominio público)."
+local data = serde.decode("json", fs.readFile(IN))
 local function v(t)
 	return string.format("{ %.4f, %.4f, %.4f }", t[1], t[2], t[3])
 end
@@ -14,8 +21,8 @@ end
 table.sort(ids)
 local out = {
 	"--!strict",
-	"-- WeaponPackData: GENERADO por tools/gen_pack_data.luau. No editar a mano.",
-	"-- Armas del \"Ultimate Gun Pack\" de Quaternius (licencia CC0, dominio público).",
+	"-- " .. NAME .. ": GENERADO por tools/gen_pack_data.luau. No editar a mano.",
+	"-- " .. DESC,
 	"-- Coordenadas en studs relativas a la empuñadura; el cañón apunta a -Z.",
 	"return {",
 }
@@ -28,5 +35,5 @@ for _, id in ids do
 	table.insert(out, "\t} },")
 end
 table.insert(out, "} :: { [string]: any }")
-fs.writeFile("src/shared/WeaponPackData.luau", table.concat(out, "\n") .. "\n")
+fs.writeFile(OUT, table.concat(out, "\n") .. "\n")
 print("[gen_pack_data] " .. #ids .. " armas")

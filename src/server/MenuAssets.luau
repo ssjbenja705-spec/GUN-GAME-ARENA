@@ -47,6 +47,10 @@ function MenuAssets.Start()
 		if #list > 0 then
 			Root:SetAttribute("EarthFrames", table.concat(list, ","))
 		end
+		local icons = resolve(GameConfig.TouchIconsDecal)
+		if icons then
+			Root:SetAttribute("TouchIcons", icons)
+		end
 		if glow then
 			Root:SetAttribute("EarthGlow", glow)
 		end
