@@ -7,3 +7,4 @@ build/audio/voice_raw/
 # Paquete de terceros: solo FBX + licencia (CC0)
 assets/thirdparty/quaternius_guns/OBJ/
 assets/thirdparty/quaternius_guns/Blends/
+assets/thirdparty/nasa/*.jpg
