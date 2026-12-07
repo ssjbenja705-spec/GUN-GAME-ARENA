@@ -11,6 +11,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("GunGame"):Wait
 local WeaponConfig = require(Shared.WeaponConfig)
 local State = require(script.Parent.State)
 local Audio = require(script.Parent.AudioController)
+local Chars = require(script.Parent.Chars)
 
 local Effects = {}
 Effects.Cam = nil :: any -- se asigna desde Main (evita dependencia circular)
@@ -278,8 +279,7 @@ function Effects.SetBlur(size: number, t: number?)
 end
 
 local function worldMuzzle(uid: number): Vector3?
-	local p = Players:GetPlayerByUserId(uid)
-	local char = p and p.Character
+	local char = Chars.ByUserId(uid)
 	local w = char and char:FindFirstChild("WorldWeapon")
 	local att = w and w:FindFirstChild("Muzzle", true) :: Attachment?
 	return if att then att.WorldPosition else nil
@@ -315,21 +315,21 @@ local function onFx(e: any)
 		Effects.Slash(e.o + e.d * 2, e.d, 1)
 		Audio.PlayAt("Melee", e.o)
 	elseif e.t == "melee" and not mine then
-		local p = Players:GetPlayerByUserId(e.u)
-		local hrp = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local ch = Chars.ByUserId(e.u)
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if hrp then
 			Audio.PlayAt("Melee", hrp.Position)
 		end
 	elseif e.t == "reload" and not mine then
-		local p = Players:GetPlayerByUserId(e.u)
-		local hrp = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local ch = Chars.ByUserId(e.u)
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if hrp then
 			Audio.PlayAt("Reload", hrp.Position, 1, 0.6)
 		end
 	end
 end
 
-local function watchCharacter(p: Player, char: Model)
+local function watchCharacter(p: Player?, char: Model)
 	if p ~= player then
 		task.spawn(Effects.Spawned, char)
 	end
@@ -366,6 +366,10 @@ function Effects.Start()
 		p.CharacterAdded:Connect(function(c)
 			watchCharacter(p, c)
 		end)
+	end)
+	-- personajes de los bots (no son Players)
+	Chars.OnBotCharacter(function(c)
+		watchCharacter(nil, c)
 	end)
 	local function applyPerf()
 		local low = State.Settings.LowPerf or State.Settings.Quality == "Baja"

@@ -18,6 +18,7 @@ local Cam = require(script.Parent.CameraController)
 local Input = require(script.Parent.InputController)
 local Audio = require(script.Parent.AudioController)
 local Effects = require(script.Parent.EffectsController)
+local Chars = require(script.Parent.Chars)
 
 local Weapon = {}
 Weapon.Changed = State.Signal.new() -- (def, level)
@@ -197,7 +198,7 @@ end
 
 local function isCharacterPart(inst: Instance): (boolean, Model?)
 	local m = inst:FindFirstAncestorOfClass("Model")
-	if m and m:FindFirstChildOfClass("Humanoid") and Players:GetPlayerFromCharacter(m) then
+	if m and m:FindFirstChildOfClass("Humanoid") and (Players:GetPlayerFromCharacter(m) or Chars.IsBot(m)) then
 		return true, m
 	end
 	return false, nil
@@ -267,6 +268,13 @@ local function enemyHeads(): { BasePart }
 			if h and hum and hum.Health > 0 then
 				table.insert(out, h)
 			end
+		end
+	end
+	for _, m in Chars.Bots() do
+		local h = m:FindFirstChild("Head") :: BasePart?
+		local hum = m:FindFirstChildOfClass("Humanoid")
+		if h and hum and hum.Health > 0 then
+			table.insert(out, h)
 		end
 	end
 	return out

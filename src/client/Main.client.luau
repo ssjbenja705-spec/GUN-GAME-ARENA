@@ -10,6 +10,7 @@ local MapConfig = require(Shared.MapConfig)
 
 local here = script.Parent
 local State = require(here.State)
+local Chars = require(here.Chars)
 local UI = require(here.UIKit)
 local Audio = require(here.AudioController)
 local Effects = require(here.EffectsController)
@@ -102,7 +103,7 @@ local function spectate(step: number)
 	end
 	spectateIndex = ((spectateIndex - 1 + step) % #list) + 1
 	local row = list[spectateIndex]
-	local target = Players:GetPlayerByUserId(row.UserId)
+	local target = Chars.Follow(row.UserId)
 	Cam.SpectateTarget = target
 	MS.Spectator(true, row.Name, row.Level, row.Pos)
 end
@@ -176,7 +177,7 @@ State.PhaseChanged:Connect(function(phase, old)
 		MS.TogglePause(false)
 		if view == "Match" or view == "Spectate" then
 			local w = State.Match.winner
-			Cam.SpectateTarget = w and Players:GetPlayerByUserId(w.id)
+			Cam.SpectateTarget = w and Chars.Follow(w.id)
 			Cam.SetMode("Spectate")
 			MS.Spectator(false)
 		end
@@ -205,7 +206,7 @@ State.GameEvent:Connect(function(e)
 	elseif k == "Died" then
 		Weapon.Activate(false)
 		Input.ReleaseAll()
-		Cam.DeathFocus = e.byId and Players:GetPlayerByUserId(e.byId)
+		Cam.DeathFocus = e.byId and Chars.Follow(e.byId)
 		if view == "Match" then
 			Cam.SetMode("Death")
 		end

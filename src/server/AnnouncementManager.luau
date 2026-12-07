@@ -12,6 +12,10 @@ local firstBloodDone = false
 local announced: { [string]: boolean } = {}
 
 function Announcement.Event(p: Player, data: { [string]: any })
+	if type(p) == "table" then -- bot (no es un Player)
+		ctx.Bots.OnEvent(p, data)
+		return
+	end
 	Remotes.Event("Game"):FireClient(p, data)
 end
 

@@ -31,6 +31,15 @@ local function now(): number
 	return workspace:GetServerTimeNow()
 end
 
+-- Con bots activos basta 1 jugador (los bots rellenan) y la espera es más corta
+local function minPlayers(): number
+	return if GameConfig.Bots.Enabled then 1 else GameConfig.MinPlayers
+end
+
+local function queueWait(): number
+	return if GameConfig.Bots.Enabled then math.min(GameConfig.QueueWait, GameConfig.Bots.QueueWait) else GameConfig.QueueWait
+end
+
 local function indexOf(list: { Player }, p: Player): number?
 	return table.find(list, p)
 end
@@ -122,7 +131,7 @@ local function addToQueue(group: { Player }): (boolean, string?)
 		end
 	end
 	if waitEndsAt == 0 then
-		waitEndsAt = now() + GameConfig.QueueWait
+		waitEndsAt = now() + queueWait()
 	end
 	return true
 end
@@ -152,7 +161,7 @@ function MM.Reopen(nextPlayers: { Player })
 		end
 	end
 	if #queue > 0 then
-		waitEndsAt = now() + GameConfig.QueueWait
+		waitEndsAt = now() + queueWait()
 	end
 	ctx.Match.MarkDirty()
 end
@@ -168,8 +177,8 @@ local function tick()
 			table.remove(queue, i)
 		end
 	end
-	local waitLeft = if waitEndsAt > 0 then waitEndsAt - now() else GameConfig.QueueWait
-	local decision = Rules.Queue(phase, #queue, waitLeft, GameConfig.MinPlayers, GameConfig.MaxPlayers)
+	local waitLeft = if waitEndsAt > 0 then waitEndsAt - now() else queueWait()
+	local decision = Rules.Queue(phase, #queue, waitLeft, minPlayers(), GameConfig.MaxPlayers)
 	if decision == "Idle" then
 		waitEndsAt = 0
 		if phase == "Countdown" then
@@ -178,9 +187,9 @@ local function tick()
 	elseif decision == "Wait" then
 		if waitLeft <= 0 then
 			-- se agotó el tiempo con 1 jugador: reiniciar la espera
-			waitEndsAt = now() + GameConfig.QueueWait
+			waitEndsAt = now() + queueWait()
 			for _, p in queue do
-				ctx.Announcement.Event(p, { k = "Toast", text = string.format(UIConfig.Messages.NeedMore, GameConfig.MinPlayers) })
+				ctx.Announcement.Event(p, { k = "Toast", text = string.format(UIConfig.Messages.NeedMore, minPlayers()) })
 			end
 			ctx.Match.MarkDirty()
 		end
@@ -190,7 +199,7 @@ local function tick()
 		ctx.Announcement.All({ k = "Countdown", endsAt = countdownEndsAt, full = #queue >= GameConfig.MaxPlayers })
 	elseif decision == "Cancel" then
 		countdownEndsAt = 0
-		waitEndsAt = now() + GameConfig.QueueWait
+		waitEndsAt = now() + queueWait()
 		ctx.Match.SetPhase("Waiting")
 		for _, p in queue do
 			ctx.Announcement.Event(p, { k = "Cancelled", text = UIConfig.Messages.Cancelled })

@@ -87,6 +87,9 @@ local function characterList(): { Instance }
 			table.insert(list, p.Character)
 		end
 	end
+	for _, c in ctx.Bots.Characters() do
+		table.insert(list, c)
+	end
 	local fx = workspace:FindFirstChild("EffectsContainer")
 	if fx then
 		table.insert(list, fx)
@@ -117,7 +120,7 @@ local function targetOf(part: Instance?): (Player?, Humanoid?)
 	if not model then
 		return nil
 	end
-	local pl = Players:GetPlayerFromCharacter(model)
+	local pl = Players:GetPlayerFromCharacter(model) or ctx.Bots.FromCharacter(model)
 	local hum = model:FindFirstChildOfClass("Humanoid")
 	if not pl or not hum or hum.Health <= 0 or not ctx.Progression.IsParticipant(pl) then
 		return nil
@@ -585,6 +588,27 @@ local function radarTick()
 	if #blips > 0 or sweep then
 		Remotes.Unreliable("Fx"):FireAllClients({ t = "radar", b = blips, sweep = sweep })
 	end
+end
+
+-- Disparo de un bot: pasa por la MISMA validación que el de un jugador (cadencia, munición, alcance...)
+function Combat.ServerFire(p: any, origin: Vector3, dirs: { Vector3 }, hits: { any })
+	local w = getW(p)
+	local ok, err = pcall(onFire, p, { l = w.Level, o = origin, d = dirs, s = w.LastSeq + 1, h = hits })
+	if not ok then
+		warn("[GunGame] Disparo de bot:", err)
+	end
+end
+
+function Combat.ServerAction(p: any, kind: string, arg: any)
+	local ok, err = pcall(onAction, p, kind, arg)
+	if not ok then
+		warn("[GunGame] Acción de bot:", err)
+	end
+end
+
+function Combat.IsReloading(p: any): boolean
+	local w = getW(p)
+	return w.ReloadUntil > 0 and os.clock() < w.ReloadUntil
 end
 
 function Combat.Reset()

@@ -84,6 +84,7 @@ function Match.MapId(): string?
 end
 
 local function despawnAll()
+	ctx.Bots.Despawn()
 	for _, p in Players:GetPlayers() do
 		if p.Character then
 			p.Character:Destroy()
@@ -112,7 +113,7 @@ local function stateFor(p: Player): any
 		mapId = mapId,
 		queue = qlist,
 		max = GameConfig.MaxPlayers,
-		min = GameConfig.MinPlayers,
+		min = if GameConfig.Bots.Enabled then 1 else GameConfig.MinPlayers,
 		votes = ctx.Matchmaking.VoteCounts(),
 		myVote = ctx.Matchmaking.VoteOf(p),
 		inQueue = ctx.Matchmaking.InQueue(p),
@@ -210,7 +211,7 @@ local function finish(win: Player?, reason: string)
 	winner = win
 	local rows = ctx.Scoreboard.Sorted()
 	if not winner and not cancelled and #rows > 0 then
-		winner = Players:GetPlayerByUserId(rows[1].UserId)
+		winner = Players:GetPlayerByUserId(rows[1].UserId) or ctx.Bots.ByUserId(rows[1].UserId)
 	end
 	finalRows = rows
 	Match.SetPhase("Victory", now() + GameConfig.VictoryDuration)
@@ -274,8 +275,14 @@ function Match.Reset()
 	mapId, winner, finalRows, nearWin, cancelled = nil, nil, nil, false, false
 	matchEndsAt = 0
 	Match.SetPhase("Waiting")
-	local nxt = nextQueue
+	local nxt = {}
+	for _, q in nextQueue do
+		if type(q) ~= "table" then
+			table.insert(nxt, q)
+		end
+	end
 	nextQueue = {}
+	ctx.Bots.Clear()
 	ctx.Matchmaking.Reopen(nxt)
 	ctx.Scoreboard.Send()
 end
@@ -289,8 +296,16 @@ function Match.Begin(players: { Player }, chosen: string)
 			table.insert(participants, p)
 		end
 	end
+	-- rellenar con bots si faltan jugadores
+	local filled = ctx.Bots.Fill(#participants)
+	for _, b in filled do
+		table.insert(participants, b)
+	end
 	mapId = chosen
 	ready = {}
+	for _, b in filled do
+		ready[b] = true
+	end
 	nearWin, winner, cancelled = false, nil, false
 	Match.SetPhase("Loading", now() + GameConfig.MapLoadTimeout)
 	ctx.Progression.Begin(participants)
@@ -377,7 +392,13 @@ function Match.Begin(players: { Player }, chosen: string)
 				finish(nil, "time")
 				break
 			end
-			if ctx.Progression.Count() < GameConfig.MinPlayers then
+			local humans = 0
+			for q in ctx.Progression.Participants() do
+				if type(q) ~= "table" then
+					humans += 1
+				end
+			end
+			if humans == 0 or ctx.Progression.Count() < GameConfig.MinPlayers then
 				-- sin rivales suficientes: la partida no terminó correctamente → no se guardan estadísticas
 				cancelled = true
 				finish(nil, "players")

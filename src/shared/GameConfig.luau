@@ -42,6 +42,10 @@ local GameConfig = {
 	ColorReturnAt = 3, -- segundo en que empieza a volver el color
 	MaxPartySize = 5,
 
+	-- Bots: rellenan la partida hasta FillTo participantes cuando no hay suficientes jugadores.
+	-- Dificultad: "Facil" | "Normal" | "Dificil" | "Experto" (ver BotManager).
+	Bots = { Enabled = true, FillTo = 6, Difficulty = "Normal", QueueWait = 20 },
+
 	-- Carga y presentación
 	MapLoadTimeout = 20, -- espera máxima a que los clientes confirmen la carga
 	IntroDuration = 10, -- sobrevuelo + cuenta 3-2-1-INICIAR con los jugadores ya en el mapa
