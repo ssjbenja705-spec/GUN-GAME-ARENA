@@ -176,7 +176,8 @@ end
 -- con SurfaceAppearance (creada con tools/studio/build_real_weapons.luau), se usa esa.
 function Loader.LoadReal(folder: Instance)
 	local RealData = require(Shared:WaitForChild("RealWeaponsData")) :: any
-	local prebuilt = Root:WaitForChild("Assets"):FindFirstChild("RealWeaponsPBR")
+	-- PBR (SurfaceAppearance) solo si se activa: en equipos sin ese sombreador la malla no se dibuja
+	local prebuilt = if GameConfig.UseRealPBR then Root:WaitForChild("Assets"):FindFirstChild("RealWeaponsPBR") else nil
 	local n = 0
 	for id, def in RealData do
 		local model: Model? = nil
