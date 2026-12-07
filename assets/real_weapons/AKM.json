@@ -1,0 +1,15 @@
+{
+ "id": "AKM",
+ "tris": 5322,
+ "size_blender_xyz": [
+  0.183,
+  3.3,
+  0.929
+ ],
+ "maps": {
+  "color": "AKM_color.png",
+  "metal": "AKM_metal.png",
+  "normal": "AKM_normal.png",
+  "rough": "AKM_rough.png"
+ }
+}

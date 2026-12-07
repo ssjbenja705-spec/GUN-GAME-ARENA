@@ -36,6 +36,17 @@ function MenuAssets.Start()
 		if earth then
 			Root:SetAttribute("EarthTexture", earth)
 		end
+		-- fotogramas renderizados de la Tierra (en orden); se publican como lista separada por comas
+		local list = {}
+		for _, id in GameConfig.MenuEarthFrames or {} do
+			local t = resolve(id)
+			if t then
+				table.insert(list, t)
+			end
+		end
+		if #list > 0 then
+			Root:SetAttribute("EarthFrames", table.concat(list, ","))
+		end
 		if glow then
 			Root:SetAttribute("EarthGlow", glow)
 		end

@@ -1,0 +1,12 @@
+{
+ "id": "MP5",
+ "tris": 14342,
+ "size_blender_xyz": [
+  0.216,
+  2.4,
+  0.948
+ ],
+ "maps": {
+  "color": "MP5_color.png"
+ }
+}

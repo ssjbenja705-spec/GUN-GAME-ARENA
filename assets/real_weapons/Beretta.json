@@ -1,0 +1,14 @@
+{
+ "id": "Beretta",
+ "tris": 6664,
+ "size_blender_xyz": [
+  0.193,
+  1.25,
+  0.837
+ ],
+ "maps": {
+  "normal": "Beretta_normal.png",
+  "rough": "Beretta_rough.png",
+  "color": "Beretta_color.png"
+ }
+}

@@ -34,45 +34,54 @@ function Earth.Create(parent: Instance, opts: { center: UDim2?, size: number? }?
 	-- planeta
 	local size = o.size or 1100
 	local center = o.center or UDim2.new(0, 160, 0.72, 0)
-	local glow = UI.New("ImageLabel", { Name = "Atmosphere", Size = UDim2.fromOffset(size * 1.28, size * 1.28), AnchorPoint = Vector2.new(0.5, 0.5), Position = center, BackgroundTransparency = 1, ImageColor3 = Color3.fromRGB(110, 160, 255), ImageTransparency = 0.15, ZIndex = 1, Parent = root })
-	local vp = UI.New("ViewportFrame", { Name = "Planet", Size = UDim2.fromOffset(size, size), AnchorPoint = Vector2.new(0.5, 0.5), Position = center, BackgroundTransparency = 1, Ambient = Color3.fromRGB(255, 255, 255), LightColor = Color3.fromRGB(120, 150, 255), LightDirection = Vector3.new(-1, -0.2, -0.4), ZIndex = 2, Parent = root })
-	local globe = Instance.new("Part")
-	globe.Anchored = true
-	globe.Size = Vector3.new(20, 20, 20)
-	globe.Color = Color3.new(1, 1, 1)
-	local mesh = Instance.new("SpecialMesh")
-	mesh.MeshType = Enum.MeshType.Sphere
-	mesh.Parent = globe
-	globe.Parent = vp
-	local cam = Instance.new("Camera")
-	cam.FieldOfView = 30
-	cam.CFrame = CFrame.lookAt(Vector3.new(0, 0, 40), Vector3.zero)
-	cam.Parent = vp
-	vp.CurrentCamera = cam
+	local glow = UI.New("ImageLabel", { Name = "Atmosphere", Size = UDim2.fromOffset(size * 0.9, size * 0.9), AnchorPoint = Vector2.new(0.5, 0.5), Position = center, BackgroundTransparency = 1, ImageColor3 = Color3.fromRGB(110, 160, 255), ImageTransparency = 0.15, ZIndex = 1, Parent = root })
+	-- planeta: fotogramas renderizados en Blender (vuelta completa) que se funden en bucle
+	local holder = UI.New("Frame", { Name = "Planet", Size = UDim2.fromOffset(size, size), AnchorPoint = Vector2.new(0.5, 0.5), Position = center, BackgroundTransparency = 1, ZIndex = 2, Parent = root })
+	local zoom = UI.New("UIScale", { Scale = 1, Parent = holder })
+	local imgA = UI.New("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2, Parent = holder })
+	local imgB = UI.New("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ImageTransparency = 1, ZIndex = 2, Parent = holder })
+	local frames: { string } = {}
 	local function applyTextures()
-		local t = textureOf("EarthTexture")
-		if t then
-			mesh.TextureId = t
-			globe.Color = Color3.new(1, 1, 1)
-		else
-			-- mientras llega la textura: esfera oscura con borde azulado
-			globe.Color = Color3.fromRGB(14, 18, 28)
+		local list = Root:GetAttribute("EarthFrames")
+		frames = {}
+		if type(list) == "string" then
+			for id in string.gmatch(list, "[^,]+") do
+				table.insert(frames, id)
+			end
+		end
+		if #frames > 0 and imgA.Image == "" then
+			imgA.Image = frames[1]
 		end
 		local g = textureOf("EarthGlow")
 		glow.Image = g or ""
 	end
 	applyTextures()
-	Root:GetAttributeChangedSignal("EarthTexture"):Connect(applyTextures)
+	Root:GetAttributeChangedSignal("EarthFrames"):Connect(applyTextures)
 	Root:GetAttributeChangedSignal("EarthGlow"):Connect(applyTextures)
-	-- rotación lenta con inclinación del eje terrestre
+	-- rotación: cada 2,6 s se funde al fotograma siguiente (24 fotogramas = una vuelta)
 	task.spawn(function()
-		local a = 1.6
+		local i, front = 1, imgA
 		while root.Parent do
-			a += 0.0012
-			if root.Visible and (root:FindFirstAncestorWhichIsA("ScreenGui") :: ScreenGui?) and (root:FindFirstAncestorWhichIsA("ScreenGui") :: ScreenGui).Enabled then
-				globe.CFrame = CFrame.Angles(math.rad(23.5), 0, 0) * CFrame.Angles(0, a, 0)
+			task.wait(2.6)
+			if #frames > 1 then
+				i = i % #frames + 1
+				local back = if front == imgA then imgB else imgA
+				back.Image = frames[i]
+				back.ImageTransparency = 1
+				back.ZIndex = 3
+				front.ZIndex = 2
+				UI.Tween(back, 2.2, { ImageTransparency = 0 }, Enum.EasingStyle.Sine)
+				front = back
 			end
-			task.wait(1 / 30)
+		end
+	end)
+	-- acercamiento lento de cámara (empuje cinematográfico)
+	task.spawn(function()
+		while root.Parent do
+			UI.Tween(zoom, 30, { Scale = 1.08 }, Enum.EasingStyle.Sine)
+			task.wait(30)
+			UI.Tween(zoom, 30, { Scale = 1 }, Enum.EasingStyle.Sine)
+			task.wait(30)
 		end
 	end)
 	-- respiración del halo

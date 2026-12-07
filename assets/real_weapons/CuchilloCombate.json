@@ -1,0 +1,15 @@
+{
+ "id": "CuchilloCombate",
+ "tris": 15728,
+ "size_blender_xyz": [
+  0.258,
+  1.4,
+  0.083
+ ],
+ "maps": {
+  "rough": "CuchilloCombate_rough.png",
+  "normal": "CuchilloCombate_normal.png",
+  "color": "CuchilloCombate_color.png",
+  "metal": "CuchilloCombate_metal.png"
+ }
+}

@@ -14,6 +14,7 @@ local GameConfig = {
 	-- Fondo del menú: calcomanías subidas a la cuenta del juego (Tierra de noche NASA, dominio público)
 	MenuEarthDecal = 130579861670524,
 	MenuGlowDecal = 133584114323583,
+	MenuEarthFrames = {} :: { number }, -- calcomanías de los fotogramas renderizados (en orden)
 
 	-- Emparejamiento
 	MinPlayers = 2,
