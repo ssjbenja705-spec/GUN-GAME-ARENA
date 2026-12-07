@@ -111,7 +111,7 @@ local function introCF(): CFrame
 	local b = m and m:FindFirstChild("Bounds") :: BasePart?
 	local center = if b then b.Position else Vector3.zero
 	local size = if b then b.Size else Vector3.new(200, 50, 200)
-	local t = math.clamp((os.clock() - introT0) / GameConfig.IntroDuration, 0, 1)
+	local t = math.clamp((os.clock() - introT0) / GameConfig.IntroFlyover, 0, 1)
 	local e = 1 - (1 - t) ^ 2
 	local r = math.max(size.X, size.Z) * (0.75 - 0.35 * e)
 	local a = 0.8 + e * 1.3

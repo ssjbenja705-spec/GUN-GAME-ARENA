@@ -29,13 +29,14 @@ local GameConfig = {
 	MinPlayers = 2,
 	MaxPlayers = 10,
 	QueueWait = 60, -- segundos desde que entra el primer participante
-	Countdown = 10, -- cuenta regresiva de preparación
-	ColorReturnAt = 5, -- segundo en que empieza a volver el color
+	Countdown = 6, -- espera en la sala antes de cargar el mapa (la cuenta 3-2-1 es dentro del mapa)
+	ColorReturnAt = 3, -- segundo en que empieza a volver el color
 	MaxPartySize = 5,
 
 	-- Carga y presentación
 	MapLoadTimeout = 20, -- espera máxima a que los clientes confirmen la carga
-	IntroDuration = 6,
+	IntroDuration = 10, -- sobrevuelo + cuenta 3-2-1-INICIAR con los jugadores ya en el mapa
+	IntroFlyover = 5.5, -- segundos de sobrevuelo cinematográfico antes de la cuenta
 
 	-- Partida
 	MatchDuration = 600, -- 10 minutos

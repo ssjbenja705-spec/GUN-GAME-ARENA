@@ -144,8 +144,10 @@ test("configuración del emparejamiento según especificación", function()
 	eq(GameConfig.MinPlayers, 2)
 	eq(GameConfig.MaxPlayers, 10)
 	eq(GameConfig.QueueWait, 60)
-	eq(GameConfig.Countdown, 10)
-	eq(GameConfig.ColorReturnAt, 5)
+	eq(GameConfig.Countdown, 6)
+	-- la cuenta 3-2-1-INICIAR ocurre dentro del mapa: el sobrevuelo deja al menos 4 s para la cuenta
+	assert(GameConfig.IntroDuration - GameConfig.IntroFlyover >= 4, "falta tiempo para 3-2-1")
+	eq(GameConfig.ColorReturnAt, 3)
 	eq(GameConfig.MaxPartySize, 5)
 end)
 

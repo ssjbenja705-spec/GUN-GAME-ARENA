@@ -28,6 +28,7 @@ local refs: any = {}
 local shownNames: { [number]: boolean } = {}
 local lastCount = -1
 local countdownActive = false
+local goShowing = false -- la cuenta 3-2-1-INICIAR sigue en pantalla
 local lastTick = -1
 
 ------------------------------------------------------------------ construcción
@@ -131,7 +132,7 @@ local function build()
 		end
 	end })
 	-- cuenta regresiva y carga
-	refs.cd = UI.Text({ Text = "", Font = UI.F.Title, Size = 180, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Box = UDim2.fromOffset(600, 220), TextTransparency = 1, TextStrokeTransparency = 0.4, Parent = sg })
+	refs.cd = UI.Text({ Text = "", Font = UI.F.Title, Size = 180, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Box = UDim2.fromOffset(1100, 220), TextTransparency = 1, TextStrokeTransparency = 0.4, Parent = sg })
 	refs.cdScale = UI.New("UIScale", { Parent = refs.cd })
 	refs.cdSub = UI.Text({ Text = "", Font = UI.F.Bold, Size = 18, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.66), Box = UDim2.fromOffset(700, 24), TextTransparency = 1, Parent = sg })
 end
@@ -154,6 +155,10 @@ local function buildLoading()
 	refs.introTitle = UI.Text({ Text = GameConfig.GameName, Font = UI.F.Title, Size = 110, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Box = UDim2.fromOffset(1000, 130), TextTransparency = 1, TextStrokeTransparency = 1, Parent = ls })
 	refs.introSub = UI.Text({ Text = GameConfig.ModeName, Font = UI.F.Bold, Size = 26, TextColor3 = UI.Accent, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.53), Box = UDim2.fromOffset(1000, 32), TextTransparency = 1, Parent = ls })
 	refs.introMap = UI.Text({ Text = "", Font = UI.F.Medium, Size = 18, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.6), Box = UDim2.fromOffset(1000, 24), TextTransparency = 1, Parent = ls })
+	-- cuenta 3-2-1-INICIAR dentro del mapa (fase Intro, jugadores ya colocados y congelados)
+	refs.goNum = UI.Text({ Text = "", Font = UI.F.Title, Size = 200, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Box = UDim2.fromOffset(1200, 240), TextTransparency = 1, TextStrokeTransparency = 1, Parent = ls })
+	refs.goScale = UI.New("UIScale", { Parent = refs.goNum })
+	refs.goSub = UI.Text({ Text = "", Font = UI.F.Bold, Size = 24, TextColor3 = UI.Accent, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.6), Box = UDim2.fromOffset(1000, 30), TextTransparency = 1, Parent = ls })
 	refs.loadBg = bg
 end
 
@@ -295,14 +300,18 @@ local function countdownStep()
 	Effects.SetSaturation(sat, 0.2)
 	if n ~= lastTick and n > 0 then
 		lastTick = n
-		refs.cd.Text = tostring(n)
+		-- en la sala solo se avisa; la cuenta 3-2-1-INICIAR con sonido ocurre ya dentro del mapa
+		refs.cd.Text = "PARTIDA ENCONTRADA"
+		refs.cd.TextSize = 64
 		refs.cd.TextTransparency = 0
-		refs.cdScale.Scale = 1.6
-		UI.Tween(refs.cdScale, 0.5, { Scale = 1 }, Enum.EasingStyle.Back)
-		refs.cd.TextColor3 = if n <= GameConfig.ColorReturnAt then UI.Accent:Lerp(Color3.new(1, 1, 1), (n - 1) / 5) else Color3.new(1, 1, 1)
-		refs.cdSub.Text = "LA PARTIDA COMIENZA"
+		refs.cd.TextColor3 = Color3.new(1, 1, 1)
+		if n == GameConfig.Countdown then
+			refs.cdScale.Scale = 1.3
+			UI.Tween(refs.cdScale, 0.5, { Scale = 1 }, Enum.EasingStyle.Back)
+			Audio.Play("UiJoin")
+		end
+		refs.cdSub.Text = string.format("ENTRANDO AL MAPA EN %d", n)
 		refs.cdSub.TextTransparency = 0
-		Audio.Play(if n == 1 then "CdFinal" else "CdTick", 1 - (n - 1) * 0.02)
 	end
 end
 
@@ -390,7 +399,7 @@ function Lobby.RunIntro()
 	local sc = refs.introTitle:FindFirstChildOfClass("UIScale") or UI.New("UIScale", { Parent = refs.introTitle })
 	sc.Scale = 2.2
 	refs.introTitle.TextTransparency = 1
-	Audio.Play("MatchStart")
+	Audio.Play("Intro")
 	task.delay(0.6, function()
 		UI.Tween(refs.introTitle, 0.35, { TextTransparency = 0, TextStrokeTransparency = 0.5 })
 		UI.Tween(sc, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -399,12 +408,51 @@ function Lobby.RunIntro()
 		UI.Tween(refs.introSub, 0.4, { TextTransparency = 0 })
 		UI.Tween(refs.introMap, 0.4, { TextTransparency = 0 })
 	end)
-	task.delay(GameConfig.IntroDuration - 1, function()
+	task.delay(GameConfig.IntroFlyover - 0.6, function()
 		for _, t in { refs.introTitle, refs.introSub, refs.introMap } do
 			UI.Tween(t, 0.5, { TextTransparency = 1, TextStrokeTransparency = 1 })
 		end
 	end)
-	task.delay(GameConfig.IntroDuration, function()
+	-- cuenta 3-2-1-INICIAR: ya estamos en el mapa, en primera persona y congelados
+	goShowing = true
+	task.spawn(function()
+		local last = -1
+		local function pop(text: string, color: Color3, sub: string)
+			refs.goNum.Text = text
+			refs.goNum.TextColor3 = color
+			refs.goNum.TextTransparency = 0
+			refs.goNum.TextStrokeTransparency = 0.35
+			refs.goScale.Scale = 1.8
+			UI.Tween(refs.goScale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
+			refs.goSub.Text = sub
+			refs.goSub.TextTransparency = 0
+			task.delay(0.7, function()
+				if refs.goNum.Text == text then
+					UI.Tween(refs.goNum, 0.25, { TextTransparency = 1, TextStrokeTransparency = 1 })
+				end
+			end)
+		end
+		while State.Match.phase == "Intro" do
+			local left = (State.Match.phaseEndsAt or 0) - State.Now()
+			local n = math.ceil(left)
+			if n <= 3 and n >= 1 and n ~= last then
+				last = n
+				pop(tostring(n), if n == 1 then UI.Accent else Color3.new(1, 1, 1), "PREPÁRATE")
+				Audio.Play("CdTick", 1 + (3 - n) * 0.06)
+			end
+			task.wait(0.03)
+		end
+		if State.Match.phase == "Playing" then
+			pop("¡INICIAR!", UI.Accent, GameConfig.ModeName)
+			Audio.Play("CdFinal")
+			Audio.Play("MatchStart")
+			task.wait(1.1)
+			UI.Tween(refs.goSub, 0.3, { TextTransparency = 1 })
+			task.wait(0.3)
+		end
+		goShowing = false
+		refs.goNum.TextTransparency = 1
+		refs.goSub.TextTransparency = 1
 		ls.Enabled = false
 		-- restaurar opacidades para la próxima carga
 		refs.loadBg.BackgroundTransparency = 0
@@ -427,7 +475,9 @@ function Lobby.Show(v: boolean)
 end
 
 function Lobby.HideLoading()
-	refs.loading.Enabled = false
+	if not goShowing then
+		refs.loading.Enabled = false
+	end
 end
 
 function Lobby.Start()
