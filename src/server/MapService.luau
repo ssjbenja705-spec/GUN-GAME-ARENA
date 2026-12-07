@@ -8,6 +8,9 @@ local ServerStorage = game:GetService("ServerStorage")
 local Lighting = game:GetService("Lighting")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("GunGame"):WaitForChild("Shared")
 local MapConfig = require(Shared.MapConfig)
+local GameConfig = require(Shared.GameConfig)
+local SkinData = require(Shared.MapSkinData)
+local InsertService = game:GetService("InsertService")
 
 local MapService = {}
 local ctx: any
@@ -21,6 +24,76 @@ local killY = -50
 
 local function container(): Instance
 	return workspace:WaitForChild("ActiveMap")
+end
+
+------------------------------------------------------------------ piel detallada (mallas de Blender)
+-- GameConfig.MapSkins[id] = modelo subido con las mallas; MapSkinData[id] = dónde va cada una y qué
+-- piezas de colisión se ocultan. Las mallas se cargan una vez por servidor.
+local skinCache: { [string]: { [string]: MeshPart } } = {}
+
+local function skinMeshes(id: string): { [string]: MeshPart }?
+	if skinCache[id] then
+		return skinCache[id]
+	end
+	local assetId = (GameConfig.MapSkins :: any)[id]
+	if not assetId or assetId <= 0 then
+		return nil
+	end
+	local ok, model = pcall(function()
+		return InsertService:LoadAsset(assetId)
+	end)
+	if not ok or not model then
+		warn("[GunGame] No se pudo cargar la piel del mapa", id, model)
+		return nil
+	end
+	local t: { [string]: MeshPart } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("MeshPart") then
+			t[d.Name] = d
+		end
+	end
+	skinCache[id] = t
+	return t
+end
+
+local function applySkin(id: string, m: Model)
+	local data = SkinData[id]
+	local meshes = data and skinMeshes(id)
+	if not data or not meshes then
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Skin"
+	local n = 0
+	for _, p in data.Pieces do
+		local src = meshes[p.Name]
+		if src then
+			local mp = src:Clone()
+			mp.Size = Vector3.new(p.Size[1], p.Size[2], p.Size[3])
+			mp.CFrame = CFrame.new(p.Center[1], p.Center[2], p.Center[3])
+			mp.Color = Color3.new(p.Color[1], p.Color[2], p.Color[3])
+			mp.Material = (Enum.Material :: any)[p.Material] or Enum.Material.SmoothPlastic
+			mp.Transparency = p.Transparency
+			mp.Anchored = true
+			mp.CanCollide = p.Collide
+			mp.CanQuery = p.Collide
+			mp.CanTouch = false
+			mp:ClearAllChildren()
+			mp.Parent = folder
+			n += 1
+		end
+	end
+	local hide = {}
+	for _, name in data.Hide do
+		hide[name] = true
+	end
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") and hide[d.Name] then
+			d.Transparency = 1
+		end
+	end
+	folder.Parent = m
+	print(string.format("[GunGame] Piel del mapa %s: %d mallas", id, n))
 end
 
 function MapService.Validate(id: string): (boolean, string?)
@@ -67,6 +140,7 @@ function MapService.Load(id: string): boolean
 	b.CanTouch = false
 	boundsCF, boundsSize = b.CFrame, b.Size
 	killY = (m:GetAttribute("KillY") :: number?) or (b.Position.Y - b.Size.Y / 2)
+	applySkin(id, m)
 	m.Parent = container()
 	active = m
 	activeId = id

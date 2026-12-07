@@ -12,6 +12,8 @@ local GameConfig = {
 	-- Armas del paquete "Arsenal" (john95, CC-BY 3.0; assets/blender/build_arsenal.py): 15 niveles
 	ArsenalPackAssetId = 104001921081790,
 	WeaponPackMeshTurn = false, -- true si al importar las mallas quedaron giradas 180°
+	-- Pieles detalladas de los mapas (assets/blender/build_yacht_skin.py → modelo subido)
+	MapSkins = { MareaNegra = 78035241967400 } :: { [string]: number },
 	-- Armas reales: false = textura de color (funciona en todos los equipos); true = usar las versiones
 	-- con SurfaceAppearance de Assets.RealWeaponsPBR (tools/studio/build_real_weapons.luau)
 	UseRealPBR = false,
