@@ -44,7 +44,7 @@ local GameConfig = {
 
 	-- Bots: rellenan la partida hasta FillTo participantes cuando no hay suficientes jugadores.
 	-- Dificultad: "Facil" | "Normal" | "Dificil" | "Experto" (ver BotManager).
-	Bots = { Enabled = true, FillTo = 6, Difficulty = "Normal", QueueWait = 20 },
+	Bots = { Enabled = true, FillTo = 6, Difficulty = "Normal", QueueWait = 20, VsBotAccuracy = 0.55 }, -- VsBotAccuracy: puntería entre bots (frena que se "farmeen" entre ellos)
 
 	-- Carga y presentación
 	MapLoadTimeout = 20, -- espera máxima a que los clientes confirmen la carga

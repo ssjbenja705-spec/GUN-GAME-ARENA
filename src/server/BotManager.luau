@@ -447,13 +447,13 @@ local function pickTarget(bot: any, b: Brain, char: Model, hrp: BasePart, eye: V
 			if ochar and ohrp and not ochar:FindFirstChild("SpawnProtection") then
 				local d = (ohrp.Position - hrp.Position).Magnitude
 				if d <= range then
-					table.insert(cands, { p = op, char = ochar, hrp = ohrp, d = d })
+					table.insert(cands, { p = op, char = ochar, hrp = ohrp, d = d, score = if Bots.IsBot(op) then d * 1.6 else d })
 				end
 			end
 		end
 	end
 	table.sort(cands, function(a, c)
-		return a.d < c.d
+		return a.score < c.score -- los jugadores reales tienen prioridad sobre otros bots
 	end)
 	local hurt = os.clock() - b.LastHurtAt < 2
 	for i = 1, math.min(#cands, 4) do
@@ -514,7 +514,8 @@ end
 -- Dirección con error de puntería según la dificultad
 local function aimDir(b: Brain, origin: Vector3, point: Vector3): Vector3
 	local base = CFrame.lookAt(origin, point)
-	local err = if rng:NextNumber() < b.Diff.Accuracy then rng:NextNumber() * 0.5 else 1.8 + rng:NextNumber() * 4
+	local acc = b.Diff.Accuracy * (if Bots.IsBot(b.Target) then GameConfig.Bots.VsBotAccuracy else 1)
+	local err = if rng:NextNumber() < acc then rng:NextNumber() * 0.5 else 1.8 + rng:NextNumber() * 4
 	local a = rng:NextNumber() * math.pi * 2
 	local r = math.rad(err)
 	return (base * CFrame.Angles(math.sin(a) * r, math.cos(a) * r, 0)).LookVector
