@@ -35,11 +35,11 @@ local function invisible(name: string, cf: CFrame, parent: Instance): Part
 	return p
 end
 
-local function build(id: string, data: any, meshes: { [string]: MeshPart }): Model?
+local function build(id: string, data: any, meshes: { [string]: MeshPart }, turnMesh: boolean): Model?
 	local m = Instance.new("Model")
 	m.Name = id
 	local grip = invisible("Grip", CFrame.identity, m)
-	local turn = if GameConfig.WeaponPackMeshTurn then CFrame.Angles(0, math.pi, 0) else CFrame.identity
+	local turn = if turnMesh then CFrame.Angles(0, math.pi, 0) else CFrame.identity
 	for _, piece in data.Pieces do
 		local src = meshes[piece.Name]
 		if not src then
@@ -73,7 +73,7 @@ local function build(id: string, data: any, meshes: { [string]: MeshPart }): Mod
 end
 
 -- carga un paquete (modelo subido con mallas "<Id>__<n>") y sustituye los modelos de sus niveles
-local function loadPack(assetId: number?, data: { [string]: any }, label: string, folder: Instance)
+local function loadPack(assetId: number?, data: { [string]: any }, label: string, folder: Instance, turnMesh: boolean)
 	if not assetId or assetId <= 0 then
 		return
 	end
@@ -92,7 +92,7 @@ local function loadPack(assetId: number?, data: { [string]: any }, label: string
 	end
 	local replaced = 0
 	for id, def in data do
-		local model = build(id, def, meshes)
+		local model = build(id, def, meshes, turnMesh)
 		if model then
 			local old = folder:FindFirstChild(id)
 			if old then
@@ -110,8 +110,8 @@ end
 
 -- orden: Quaternius (todas) → Arsenal (15 niveles, más detalle) → armas reales con textura
 function Loader.LoadAll(folder: Instance)
-	loadPack(GameConfig.WeaponPackAssetId, PackData, "Quaternius", folder)
-	loadPack(GameConfig.ArsenalPackAssetId, ArsenalData, "Arsenal", folder)
+	loadPack(GameConfig.WeaponPackAssetId, PackData, "Quaternius", folder, GameConfig.WeaponPackMeshTurn)
+	loadPack(GameConfig.ArsenalPackAssetId, ArsenalData, "Arsenal", folder, GameConfig.ArsenalMeshTurn)
 	Loader.LoadReal(folder)
 end
 
