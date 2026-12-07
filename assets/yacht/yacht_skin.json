@@ -1,0 +1,244 @@
+[
+ {
+  "name": "YS_HullWhite",
+  "center": [
+   12.309,
+   4.4,
+   0.0
+  ],
+  "size": [
+   352.299,
+   20.8,
+   79.353
+  ],
+  "color": [
+   0.95,
+   0.95,
+   0.93
+  ],
+  "material": "SmoothPlastic",
+  "collide": false,
+  "transparency": 0,
+  "tris": 5160
+ },
+ {
+  "name": "YS_HullBlue",
+  "center": [
+   12.529,
+   7.262,
+   0.0
+  ],
+  "size": [
+   351.859,
+   4.277,
+   78.969
+  ],
+  "color": [
+   0.17,
+   0.35,
+   0.7
+  ],
+  "material": "SmoothPlastic",
+  "collide": false,
+  "transparency": 0,
+  "tris": 2056
+ },
+ {
+  "name": "YS_HullNavy",
+  "center": [
+   12.53,
+   -2.0,
+   0.0
+  ],
+  "size": [
+   351.859,
+   8.0,
+   76.762
+  ],
+  "color": [
+   0.07,
+   0.1,
+   0.17
+  ],
+  "material": "SmoothPlastic",
+  "collide": false,
+  "transparency": 0,
+  "tris": 2060
+ },
+ {
+  "name": "YS_BowDeck",
+  "center": [
+   151.5,
+   10.53,
+   0.0
+  ],
+  "size": [
+   71.0,
+   1.0,
+   73.8
+  ],
+  "color": [
+   0.62,
+   0.36,
+   0.2
+  ],
+  "material": "WoodPlanks",
+  "collide": true,
+  "transparency": 0,
+  "tris": 196
+ },
+ {
+  "name": "YS_Canopy",
+  "center": [
+   -142.505,
+   18.81,
+   0.0
+  ],
+  "size": [
+   39.01,
+   2.82,
+   58.458
+  ],
+  "color": [
+   0.95,
+   0.95,
+   0.93
+  ],
+  "material": "SmoothPlastic",
+  "collide": false,
+  "transparency": 0,
+  "tris": 744
+ },
+ {
+  "name": "YS_FasciaUpper",
+  "center": [
+   32.0,
+   21.75,
+   0.0
+  ],
+  "size": [
+   74.4,
+   1.7,
+   71.2
+  ],
+  "color": [
+   0.95,
+   0.95,
+   0.93
+  ],
+  "material": "SmoothPlastic",
+  "collide": false,
+  "transparency": 0,
+  "tris": 224
+ },
+ {
+  "name": "YS_FasciaBlueUpper",
+  "center": [
+   32.0,
+   21.878,
+   0.0
+  ],
+  "size": [
+   74.6,
+   0.425,
+   71.4
+  ],
+  "color": [
+   0.17,
+   0.35,
+   0.7
+  ],
+  "material": "SmoothPlastic",
+  "collide": false,
+  "transparency": 0,
+  "tris": 224
+ },
+ {
+  "name": "YS_FasciaSun",
+  "center": [
+   -100.0,
+   21.65,
+   0.0
+  ],
+  "size": [
+   46.4,
+   1.5,
+   62.4
+  ],
+  "color": [
+   0.95,
+   0.95,
+   0.93
+  ],
+  "material": "SmoothPlastic",
+  "collide": false,
+  "transparency": 0,
+  "tris": 224
+ },
+ {
+  "name": "YS_FasciaBlueSun",
+  "center": [
+   -100.0,
+   21.763,
+   0.0
+  ],
+  "size": [
+   46.6,
+   0.375,
+   62.6
+  ],
+  "color": [
+   0.17,
+   0.35,
+   0.7
+  ],
+  "material": "SmoothPlastic",
+  "collide": false,
+  "transparency": 0,
+  "tris": 224
+ },
+ {
+  "name": "YS_FasciaBridge",
+  "center": [
+   52.4,
+   30.65,
+   0.0
+  ],
+  "size": [
+   36.8,
+   1.5,
+   40.0
+  ],
+  "color": [
+   0.95,
+   0.95,
+   0.93
+  ],
+  "material": "SmoothPlastic",
+  "collide": false,
+  "transparency": 0,
+  "tris": 224
+ },
+ {
+  "name": "YS_FasciaBlueBridge",
+  "center": [
+   52.4,
+   30.763,
+   0.0
+  ],
+  "size": [
+   37.0,
+   0.375,
+   40.2
+  ],
+  "color": [
+   0.17,
+   0.35,
+   0.7
+  ],
+  "material": "SmoothPlastic",
+  "collide": false,
+  "transparency": 0,
+  "tris": 224
+ }
+]
