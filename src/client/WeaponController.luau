@@ -511,8 +511,15 @@ local function updateMovement(dt: number)
 end
 
 local function updateVM(dt: number)
-	if not vm or not arms then
+	if not vm then
 		return
+	end
+	-- los brazos se reconstruyen si faltan (p. ej. al reaparecer el personaje se destruyen)
+	if not arms or not armSides.R then
+		arms = buildArms()
+	end
+	if (arms :: Model).Parent ~= camera then
+		(arms :: Model).Parent = camera
 	end
 	local def = Weapon.Def
 	local aiming = Cam.Aiming and os.clock() >= reloadUntil and meleeT >= 1

@@ -29,14 +29,20 @@ local DIFF = {
 Bots.Difficulties = DIFF
 
 local NAMES = { "Halcón", "Cobra", "Lince", "Tormenta", "Sombra", "Fénix", "Coyote", "Raptor", "Titán", "Vórtice", "Jaguar", "Centella", "Granito", "Brasa" }
-local SKIN = { Color3.fromRGB(234, 184, 146), Color3.fromRGB(204, 142, 105), Color3.fromRGB(160, 110, 80), Color3.fromRGB(110, 75, 55), Color3.fromRGB(245, 205, 170) }
-local UNIFORM = {
-	{ Color3.fromRGB(88, 96, 62), Color3.fromRGB(60, 64, 44) }, -- oliva
-	{ Color3.fromRGB(150, 130, 95), Color3.fromRGB(105, 90, 66) }, -- desierto
-	{ Color3.fromRGB(70, 80, 95), Color3.fromRGB(45, 50, 60) }, -- azul grisáceo
-	{ Color3.fromRGB(45, 45, 48), Color3.fromRGB(30, 30, 32) }, -- negro
-	{ Color3.fromRGB(115, 115, 112), Color3.fromRGB(75, 75, 75) }, -- urbano
+-- Aspecto: avatares típicos de Roblox con objetos gratuitos del catálogo oficial.
+-- Pelo: Pal Hair ("pelo tocino") 63690008 · Brown Charmer Hair 376548738 · Lavender Updo 451220849
+-- Ropa por defecto: Green Jersey 382538059 · Black Jeans with Sneakers 382538503 · Jean Shorts 382537806
+-- Si algún id falla al crear el avatar, se usa el siguiente aspecto (al final, el "noob" clásico sin objetos).
+local CLASSIC_SKIN = Color3.fromRGB(234, 184, 146)
+local LOOKS = {
+	{ Name = "Tocino", Hair = "63690008", Shirt = 382538059, Pants = 382538503 },
+	{ Name = "Tocina", Hair = "451220849", Shirt = 382538059, Pants = 382537806 },
+	{ Name = "Charmer", Hair = "376548738", Shirt = 382538059, Pants = 382538503 },
+	{ Name = "TocinoShorts", Hair = "63690008", Shirt = 382538059, Pants = 382537806 },
+	-- noob clásico: cabeza y brazos amarillos, torso azul, piernas verdes, sin ropa
+	{ Name = "Noob", Noob = true },
 }
+local SKIN = { Color3.fromRGB(234, 184, 146), Color3.fromRGB(204, 142, 105), Color3.fromRGB(160, 110, 80), Color3.fromRGB(110, 75, 55), Color3.fromRGB(245, 205, 170) }
 -- animaciones R15 estándar de Roblox (se usan si el rig no trae las suyas)
 local DEFAULT_ANIMS = {
 	idle = "rbxassetid://507766666",
@@ -72,7 +78,6 @@ type Brain = {
 local bots: { any } = {}
 local brains: { [any]: Brain } = {}
 local byChar: { [Model]: any } = {}
-local template: Model? = nil
 local animIds: { [string]: string } = table.clone(DEFAULT_ANIMS)
 local nextId = 0
 local rng = Random.new()
@@ -87,19 +92,36 @@ local function folder(): Folder
 	return f :: Folder
 end
 
--- Rig R15 base, creado una vez y clonado en cada aparición
-local function getTemplate(): Model?
-	if template then
-		return template
+local function describe(look: any): HumanoidDescription
+	local d = Instance.new("HumanoidDescription")
+	if look.Noob then
+		local yellow, blue, green = Color3.fromRGB(245, 205, 48), Color3.fromRGB(13, 105, 172), Color3.fromRGB(75, 151, 75)
+		d.HeadColor, d.LeftArmColor, d.RightArmColor = yellow, yellow, yellow
+		d.TorsoColor = blue
+		d.LeftLegColor, d.RightLegColor = green, green
+	else
+		d.HeadColor, d.LeftArmColor, d.RightArmColor, d.TorsoColor, d.LeftLegColor, d.RightLegColor = CLASSIC_SKIN, CLASSIC_SKIN, CLASSIC_SKIN, CLASSIC_SKIN, CLASSIC_SKIN, CLASSIC_SKIN
+		d.HairAccessory = look.Hair
+		d.Shirt = look.Shirt
+		d.Pants = look.Pants
 	end
+	return d
+end
+
+-- Un rig R15 por aspecto, creado una vez y clonado en cada aparición
+local templates: { [number]: Model | false } = {}
+local function buildTemplate(i: number): Model?
+	local look = LOOKS[i]
 	local ok, model = pcall(function()
-		return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+		return Players:CreateHumanoidModelFromDescription(describe(look), Enum.HumanoidRigType.R15)
 	end)
 	if not ok or not model then
-		warn("[GunGame] No se pudo crear el rig de los bots:", model)
+		warn("[GunGame] Aspecto de bot no disponible:", look.Name, model)
 		return nil
 	end
 	local m = model :: Model
+	m:SetAttribute("GGNoob", look.Noob == true)
+	print(string.format("[GunGame] Aspecto de bot listo: %s (pelo=%s camisa=%s pantalón=%s)", look.Name, tostring(m:FindFirstChildOfClass("Accessory") ~= nil), tostring(m:FindFirstChildOfClass("Shirt") ~= nil), tostring(m:FindFirstChildOfClass("Pants") ~= nil)))
 	local animate = m:FindFirstChild("Animate")
 	if animate then
 		for _, sv in animate:GetChildren() do
@@ -115,40 +137,41 @@ local function getTemplate(): Model?
 			d:Destroy()
 		end
 	end
-	template = m
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			-- los accesorios (pelo) no deben bloquear disparos ni empujar
+			if d.Parent and d.Parent:IsA("Accessory") then
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+				d.Massless = true
+			end
+		end
+	end
 	return m
 end
 
-local function gear(char: Model, uniform: { Color3 })
-	local torso = char:FindFirstChild("UpperTorso") :: BasePart?
-	local head = char:FindFirstChild("Head") :: BasePart?
-	local function piece(name: string, parent: BasePart, size: Vector3, offset: CFrame, color: Color3, shape: Enum.PartType?)
-		local p = Instance.new("Part")
-		p.Name = name
-		p.Size = size
-		if shape then
-			p.Shape = shape
+-- Devuelve el rig del aspecto pedido; si no se pudo crear, el siguiente que funcione
+local function getTemplate(i: number?): Model?
+	local start = i or 1
+	for k = 0, #LOOKS - 1 do
+		local idx = ((start - 1 + k) % #LOOKS) + 1
+		local t = templates[idx]
+		if t == nil then
+			t = buildTemplate(idx) or false
+			templates[idx] = t
 		end
-		p.Color = color
-		p.Material = Enum.Material.Fabric
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.Massless = true
-		p.CFrame = parent.CFrame * offset
-		local w = Instance.new("WeldConstraint")
-		w.Part0 = parent
-		w.Part1 = p
-		w.Parent = p
-		p.Parent = char
+		if t then
+			return t :: Model
+		end
 	end
-	if torso then
-		-- chaleco táctico
-		piece("Vest", torso, torso.Size + Vector3.new(0.18, -0.25, 0.22), CFrame.new(0, -0.05, 0), uniform[2])
-	end
-	if head then
-		-- casco
-		piece("Helmet", head, Vector3.new(1.35, 0.75, 1.4), CFrame.new(0, 0.38, 0.03), uniform[2])
+	return nil
+end
+
+-- Prepara todos los aspectos (en segundo plano al arrancar el servidor)
+local function warmTemplates()
+	for i = 1, #LOOKS do
+		getTemplate(i)
 	end
 end
 
@@ -193,7 +216,7 @@ function BotMethods.LoadCharacter(self: any)
 		old:Destroy()
 		self.Character = nil
 	end
-	local base = getTemplate()
+	local base = getTemplate(self.Look)
 	if not base then
 		error("sin rig de bot")
 	end
@@ -203,15 +226,13 @@ function BotMethods.LoadCharacter(self: any)
 	char:SetAttribute("GGBot", true)
 	local hum = char:FindFirstChildOfClass("Humanoid") :: Humanoid
 	hum.DisplayName = self.DisplayName
-	local bc = char:FindFirstChildOfClass("BodyColors") or Instance.new("BodyColors", char)
-	local skin, uni = self.Skin, self.Uniform
-	bc.HeadColor3 = skin
-	bc.LeftArmColor3 = uni[1]
-	bc.RightArmColor3 = uni[1]
-	bc.TorsoColor3 = uni[1]
-	bc.LeftLegColor3 = uni[2]
-	bc.RightLegColor3 = uni[2]
-	gear(char, uni)
+	-- tono de piel variado (el noob clásico conserva sus colores)
+	local bc = char:FindFirstChildOfClass("BodyColors")
+	if bc and not char:GetAttribute("GGNoob") then
+		local skin = self.Skin
+		bc.HeadColor3, bc.LeftArmColor3, bc.RightArmColor3 = skin, skin, skin
+		bc.TorsoColor3, bc.LeftLegColor3, bc.RightLegColor3 = skin, skin, skin
+	end
 	local hrp = char:FindFirstChild("HumanoidRootPart") :: BasePart
 	local att = Instance.new("Attachment")
 	att.Name = "GGBotAim"
@@ -268,7 +289,7 @@ local function newBot(i: number): any
 		Parent = Players,
 		Character = nil,
 		Skin = SKIN[rng:NextInteger(1, #SKIN)],
-		Uniform = UNIFORM[((i - 1) % #UNIFORM) + 1],
+		Look = ((i - 1) % #LOOKS) + 1,
 		_attrs = {},
 	}, BotMethods)
 	return bot
@@ -716,7 +737,7 @@ function Bots.Init(c: any)
 end
 
 function Bots.Start()
-	task.spawn(getTemplate) -- prepara el rig antes de la primera partida
+	task.spawn(warmTemplates) -- prepara los aspectos antes de la primera partida
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
