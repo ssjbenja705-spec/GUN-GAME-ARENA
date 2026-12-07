@@ -108,13 +108,16 @@ local function loadPack(assetId: number?, data: { [string]: any }, label: string
 	print(string.format("[GunGame] Armas del paquete %s cargadas: %d", label, replaced))
 end
 
+-- orden: Quaternius (todas) → Arsenal (15 niveles, más detalle) → armas reales con textura
+function Loader.LoadAll(folder: Instance)
+	loadPack(GameConfig.WeaponPackAssetId, PackData, "Quaternius", folder)
+	loadPack(GameConfig.ArsenalPackAssetId, ArsenalData, "Arsenal", folder)
+	Loader.LoadReal(folder)
+end
+
 function Loader.Start()
 	task.spawn(function()
-		local folder = Root:WaitForChild("Assets"):WaitForChild("Weapons")
-		-- orden: Quaternius (todas) → Arsenal (15 niveles, más detalle) → armas reales con textura
-		loadPack(GameConfig.WeaponPackAssetId, PackData, "Quaternius", folder)
-		loadPack(GameConfig.ArsenalPackAssetId, ArsenalData, "Arsenal", folder)
-		Loader.LoadReal(folder)
+		Loader.LoadAll(Root:WaitForChild("Assets"):WaitForChild("Weapons"))
 	end)
 end
 
