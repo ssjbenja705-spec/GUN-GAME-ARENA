@@ -9,6 +9,8 @@ local GameConfig = {
 
 	-- Armas del paquete CC0 de Quaternius: id del modelo subido a Roblox (0 = usar los modelos básicos)
 	WeaponPackAssetId = 101537139927899,
+	-- Armas del paquete "Arsenal" (john95, CC-BY 3.0; assets/blender/build_arsenal.py): 15 niveles
+	ArsenalPackAssetId = 104001921081790,
 	WeaponPackMeshTurn = false, -- true si al importar las mallas quedaron giradas 180°
 	-- Armas reales: false = textura de color (funciona en todos los equipos); true = usar las versiones
 	-- con SurfaceAppearance de Assets.RealWeaponsPBR (tools/studio/build_real_weapons.luau)

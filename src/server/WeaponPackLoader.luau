@@ -11,6 +11,7 @@ local Root = ReplicatedStorage:WaitForChild("GunGame")
 local Shared = Root:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 local PackData = require(Shared.WeaponPackData)
+local ArsenalData = require(Shared.ArsenalPackData)
 
 local Loader = {}
 
@@ -71,47 +72,52 @@ local function build(id: string, data: any, meshes: { [string]: MeshPart }): Mod
 	return m
 end
 
-function Loader.Start()
-	local assetId = GameConfig.WeaponPackAssetId
+-- carga un paquete (modelo subido con mallas "<Id>__<n>") y sustituye los modelos de sus niveles
+local function loadPack(assetId: number?, data: { [string]: any }, label: string, folder: Instance)
 	if not assetId or assetId <= 0 then
 		return
 	end
+	local ok, pack = pcall(function()
+		return InsertService:LoadAsset(assetId)
+	end)
+	if not ok or not pack then
+		warn("[GunGame] No se pudo cargar el paquete de armas", label, pack)
+		return
+	end
+	local meshes: { [string]: MeshPart } = {}
+	for _, d in pack:GetDescendants() do
+		if d:IsA("MeshPart") then
+			meshes[d.Name] = d
+		end
+	end
+	local replaced = 0
+	for id, def in data do
+		local model = build(id, def, meshes)
+		if model then
+			local old = folder:FindFirstChild(id)
+			if old then
+				old:Destroy()
+			end
+			model.Parent = folder
+			replaced += 1
+		else
+			warn("[GunGame] Faltan mallas para", id, "en", label, "(se mantiene el modelo anterior)")
+		end
+	end
+	pack:Destroy()
+	print(string.format("[GunGame] Armas del paquete %s cargadas: %d", label, replaced))
+end
+
+function Loader.Start()
 	task.spawn(function()
-		local ok, pack = pcall(function()
-			return InsertService:LoadAsset(assetId)
-		end)
-		if not ok or not pack then
-			warn("[GunGame] No se pudo cargar el paquete de armas:", pack)
-			return
-		end
-		local meshes: { [string]: MeshPart } = {}
-		for _, d in pack:GetDescendants() do
-			if d:IsA("MeshPart") then
-				meshes[d.Name] = d
-			end
-		end
 		local folder = Root:WaitForChild("Assets"):WaitForChild("Weapons")
-		local replaced = 0
-		for id, data in PackData do
-			local model = build(id, data, meshes)
-			if model then
-				local old = folder:FindFirstChild(id)
-				if old then
-					old:Destroy()
-				end
-				model.Parent = folder
-				replaced += 1
-			else
-				warn("[GunGame] Faltan mallas para", id, "(se mantiene el modelo básico)")
-			end
-		end
-		pack:Destroy()
-		print(string.format("[GunGame] Armas del paquete cargadas: %d", replaced))
+		-- orden: Quaternius (todas) → Arsenal (15 niveles, más detalle) → armas reales con textura
+		loadPack(GameConfig.WeaponPackAssetId, PackData, "Quaternius", folder)
+		loadPack(GameConfig.ArsenalPackAssetId, ArsenalData, "Arsenal", folder)
 		Loader.LoadReal(folder)
 	end)
 end
 
--- calcomanía → id de imagen ("rbxassetid://…") usando InsertService (recursos de la misma cuenta)
 local function decalImage(decalId: number?): string?
 	if not decalId then
 		return nil
