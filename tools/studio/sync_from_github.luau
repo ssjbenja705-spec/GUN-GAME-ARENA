@@ -4,7 +4,8 @@
 -- Mapeo: src/shared → ReplicatedStorage.GunGame.Shared · src/server → ServerScriptService.GunGameServer
 --        src/client → StarterPlayer.StarterPlayerScripts.GunGameClient
 -- *.server.luau → Script · *.client.luau → LocalScript · resto → ModuleScript
-local REPO, BRANCH = "ssjbenja705-spec/GUN-GAME-ARENA", "main"
+-- _G.GGREF permite fijar un commit concreto (evita la caché de raw.githubusercontent.com)
+local REPO, BRANCH = "ssjbenja705-spec/GUN-GAME-ARENA", (_G :: any).GGREF or "main"
 local HttpService = game:GetService("HttpService")
 local wasEnabled = HttpService.HttpEnabled
 HttpService.HttpEnabled = true
