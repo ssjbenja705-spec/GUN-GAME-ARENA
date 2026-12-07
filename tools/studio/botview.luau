@@ -1,6 +1,9 @@
 -- botview.luau — muestra los bots en fila para revisar su aspecto (barra de comandos, modo edición).
 -- Usa una COPIA del módulo (la barra de comandos guarda en caché los require).
 -- Borrar con: workspace.GGBotView:Destroy() ; workspace.GGBots:Destroy()
+-- la barra de comandos puede tener en caché un GameConfig anterior sin la sección Bots
+local GC = require(game.ReplicatedStorage.GunGame.Shared.GameConfig)
+GC.Bots = GC.Bots or { Enabled = true, FillTo = 6, Difficulty = "Normal", QueueWait = 20, VsBotAccuracy = 0.55 }
 local src = game.ServerScriptService.GunGameServer.BotManager
 local copy = src:Clone()
 copy.Parent = src.Parent
