@@ -102,17 +102,21 @@ end
 -- Botones táctiles: pequeños, circulares y translúcidos, con iconos vectoriales renderizados en
 -- Blender (assets/blender/render_touch_icons.py). dx = distancia al borde de su lado (R/L),
 -- y = desde abajo (negativo) o desde arriba (positivo). icon = celda de la hoja 4 x 3 (128 px).
+-- Medidas pensadas para una pantalla de 400 puntos de alto (teléfono horizontal); se escalan con la
+-- altura real. Todo queda por encima del panel de munición (abajo a la derecha) y del joystick
+-- (abajo a la izquierda). Cada botón lleva su nombre debajo para que se entienda a la primera.
+local REF_H = 400
 local LAYOUT = {
-	{ name = "Fire", side = "R", dx = 100, y = -110, size = 80, icon = 0, accent = true },
-	{ name = "Aim", side = "R", dx = 200, y = -66, size = 58, icon = 1, toggle = true },
-	{ name = "Jump", side = "R", dx = 62, y = -215, size = 54, icon = 6 },
-	{ name = "Crouch", side = "R", dx = 152, y = -196, size = 50, icon = 5, toggle = true },
-	{ name = "Reload", side = "R", dx = 262, y = -150, size = 48, icon = 2 },
-	{ name = "Melee", side = "R", dx = 236, y = -240, size = 46, icon = 3 },
-	{ name = "Fire2", side = "L", dx = 78, y = -250, size = 56, icon = 0, accent = true },
-	{ name = "Sprint", side = "L", dx = 168, y = -300, size = 46, icon = 4, toggle = true },
-	{ name = "Board", side = "R", dx = 54, y = 58, size = 38, icon = 7 },
-	{ name = "Pause", side = "R", dx = 102, y = 58, size = 38, icon = 8 },
+	{ name = "Fire", side = "R", dx = 92, y = -150, size = 96, icon = 0, accent = true, label = "DISPARAR" },
+	{ name = "Aim", side = "R", dx = 205, y = -112, size = 70, icon = 1, toggle = true, label = "APUNTAR" },
+	{ name = "Reload", side = "R", dx = 205, y = -208, size = 60, icon = 2, label = "RECARGAR" },
+	{ name = "Melee", side = "R", dx = 302, y = -152, size = 56, icon = 3, label = "CUCHILLO" },
+	{ name = "Jump", side = "R", dx = 72, y = -264, size = 62, icon = 6, label = "SALTAR" },
+	{ name = "Crouch", side = "R", dx = 152, y = -296, size = 54, icon = 5, toggle = true, label = "AGACHAR" },
+	{ name = "Fire2", side = "L", dx = 82, y = -252, size = 66, icon = 0, accent = true, label = "DISPARAR" },
+	{ name = "Sprint", side = "L", dx = 178, y = -292, size = 54, icon = 4, toggle = true, label = "CORRER" },
+	{ name = "Board", side = "R", dx = 112, y = 36, size = 40, icon = 7 },
+	{ name = "Pause", side = "R", dx = 62, y = 36, size = 40, icon = 8 },
 }
 local GLYPH = { Fire = "●", Fire2 = "●", Aim = "◎", Reload = "↻", Melee = "✕", Sprint = "»", Crouch = "▼", Jump = "▲", Board = "☰", Pause = "II" }
 local DARK = Color3.fromRGB(12, 14, 18)
@@ -130,22 +134,25 @@ function Input.RefreshTouch()
 		local s = State.Settings
 		local op = s.TouchOpacity
 		local sheet = iconSheet()
+		local vp = workspace.CurrentCamera.ViewportSize
+		local k = math.clamp(vp.Y / REF_H, 0.85, 1.8) -- teléfonos pequeños ↔ tabletas
 		for _, b in LAYOUT do
 			local btn = buttons[b.name]
 			if btn then
-				local size = b.size * s.TouchScale
+				local size = b.size * k * s.TouchScale
 				local right = (b.side == "R") ~= (s.LeftHanded == true)
 				btn.AnchorPoint = Vector2.new(0.5, 0.5)
-				btn.Position = UDim2.new(if right then 1 else 0, if right then -b.dx else b.dx, if b.y < 0 then 1 else 0, b.y)
+				btn.Position = UDim2.new(if right then 1 else 0, (if right then -b.dx else b.dx) * k, if b.y < 0 then 1 else 0, b.y * k)
 				btn.Size = UDim2.fromOffset(size, size)
 				local action = if b.name == "Fire2" then "Fire" else b.name
 				local on = b.toggle and held[action] == true
 				btn.BackgroundColor3 = if on then UI.Accent else DARK
-				btn.BackgroundTransparency = if on then 1 - 0.55 * op else 1 - 0.45 * op
+				btn.BackgroundTransparency = if on then 1 - 0.7 * op else 1 - 0.55 * op
 				local stroke = btn:FindFirstChildOfClass("UIStroke")
 				if stroke then
 					stroke.Color = if b.accent or on then UI.Accent else Color3.new(1, 1, 1)
-					stroke.Transparency = 1 - (if b.accent then 0.85 else 0.5) * op
+					stroke.Transparency = 1 - (if b.accent then 0.95 else 0.7) * op
+					stroke.Thickness = if b.accent then 3 else 2
 				end
 				local img = btn:FindFirstChild("Icon") :: ImageLabel?
 				local glyph = btn:FindFirstChild("Glyph") :: TextLabel?
@@ -154,11 +161,18 @@ function Input.RefreshTouch()
 					if sheet then
 						img.Image = sheet
 					end
-					img.ImageTransparency = 1 - 0.95 * op
+					img.ImageTransparency = 1 - op
 				end
 				if glyph then
 					glyph.Visible = sheet == nil
-					glyph.TextTransparency = 1 - 0.95 * op
+					glyph.TextTransparency = 1 - op
+				end
+				local cap = btn:FindFirstChild("Caption") :: TextLabel?
+				if cap then
+					cap.TextSize = math.floor(10 * k + 0.5)
+					cap.Size = UDim2.fromOffset(110 * k, 13 * k)
+					cap.TextTransparency = 1 - op
+					cap.TextStrokeTransparency = 1 - 0.7 * op
 				end
 			end
 		end
@@ -179,6 +193,13 @@ local function buildTouch()
 				ImageRectSize = Vector2.new(128, 128), ScaleType = Enum.ScaleType.Fit, Visible = false,
 			}),
 			UI.New("TextLabel", { Name = "Glyph", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.5, 0.5), Text = GLYPH[b.name] or "", TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = Color3.new(1, 1, 1) }),
+			if b.label
+				then UI.New("TextLabel", {
+					Name = "Caption", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 2),
+					Size = UDim2.fromOffset(110, 13), Text = b.label, TextSize = 10, Font = Enum.Font.GothamBold,
+					TextColor3 = Color3.new(1, 1, 1), TextStrokeColor3 = Color3.new(0, 0, 0), TextStrokeTransparency = 0.4,
+				})
+				else nil,
 		})
 		buttons[b.name] = btn
 		local action = if b.name == "Fire2" then "Fire" else b.name
@@ -209,6 +230,7 @@ local function buildTouch()
 	end
 	local root = game:GetService("ReplicatedStorage"):WaitForChild("GunGame")
 	root:GetAttributeChangedSignal("TouchIcons"):Connect(Input.RefreshTouch)
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(Input.RefreshTouch)
 	Input.RefreshTouch()
 end
 
