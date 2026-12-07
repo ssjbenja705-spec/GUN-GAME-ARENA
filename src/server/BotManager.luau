@@ -110,7 +110,8 @@ local function getTemplate(): Model?
 		end
 	end
 	for _, d in m:GetDescendants() do
-		if d:IsA("Script") or d:IsA("LocalScript") then
+		-- sin scripts ni capas de ropa (WrapTarget/WrapLayer llenan el registro de avisos y no se usan)
+		if d:IsA("Script") or d:IsA("LocalScript") or d:IsA("WrapTarget") or d:IsA("WrapLayer") then
 			d:Destroy()
 		end
 	end
