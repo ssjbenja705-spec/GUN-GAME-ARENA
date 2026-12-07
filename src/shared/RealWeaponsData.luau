@@ -36,7 +36,7 @@ local Data: { [string]: Def } = {
 	Avispa = {
 		Source = "MP5",
 		Model = 125253793008330,
-		Maps = { Color = 112715000820198, Normal = 107858209455421, Metal = 93147480307718, Rough = 120706798338720 },
+		Maps = { Color = 112608513279667, Normal = 107858209455421, Metal = 93147480307718, Rough = 120706798338720 },
 		Size = { 0.216, 0.948, 2.4 },
 		Rot = { 0, 0, 0 },
 		Offset = { 0, 0.15, -0.24 },
