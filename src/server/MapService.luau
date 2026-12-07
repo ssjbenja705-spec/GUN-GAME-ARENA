@@ -70,7 +70,9 @@ local function applySkin(id: string, m: Model)
 		if src then
 			local mp = src:Clone()
 			mp.Size = Vector3.new(p.Size[1], p.Size[2], p.Size[3])
-			mp.CFrame = CFrame.new(p.Center[1], p.Center[2], p.Center[3])
+			-- el importador FBX de Roblox deja la malla girada 180° (proa↔popa); las piezas son simétricas
+			-- respecto a la crujía, así que basta con girarlas sobre el eje vertical
+			mp.CFrame = CFrame.new(p.Center[1], p.Center[2], p.Center[3]) * CFrame.Angles(0, math.pi, 0)
 			mp.Color = Color3.new(p.Color[1], p.Color[2], p.Color[3])
 			mp.Material = (Enum.Material :: any)[p.Material] or Enum.Material.SmoothPlastic
 			mp.Transparency = p.Transparency
