@@ -113,8 +113,8 @@ local LAYOUT = {
 	{ name = "Melee", side = "R", dx = 302, y = -152, size = 56, icon = 3, label = "CUCHILLO" },
 	{ name = "Jump", side = "R", dx = 72, y = -264, size = 62, icon = 6, label = "SALTAR" },
 	{ name = "Crouch", side = "R", dx = 152, y = -296, size = 54, icon = 5, toggle = true, label = "AGACHAR" },
-	{ name = "Fire2", side = "L", dx = 82, y = -252, size = 66, icon = 0, accent = true, label = "DISPARAR" },
-	{ name = "Sprint", side = "L", dx = 178, y = -292, size = 54, icon = 4, toggle = true, label = "CORRER" },
+	{ name = "Fire2", side = "L", dx = 72, y = -200, size = 66, icon = 0, accent = true, label = "DISPARAR" },
+	{ name = "Sprint", side = "L", dx = 168, y = -236, size = 54, icon = 4, toggle = true, label = "CORRER" },
 	{ name = "Board", side = "R", dx = 112, y = 36, size = 40, icon = 7 },
 	{ name = "Pause", side = "R", dx = 62, y = 36, size = 40, icon = 8 },
 }
@@ -181,6 +181,12 @@ end
 
 local function buildTouch()
 	local sg = UI.Screen("TouchControls", 20, false)
+	-- los botones usan su propia escala por altura de pantalla (REF_H); sin la escala global de la UI,
+	-- que en un teléfono los reducía casi a la mitad y los bajaba encima del panel de munición
+	local globalScale = sg:FindFirstChildOfClass("UIScale")
+	if globalScale then
+		globalScale:Destroy()
+	end
 	sg.Enabled = false
 	touchGui = sg
 	for _, b in LAYOUT do
