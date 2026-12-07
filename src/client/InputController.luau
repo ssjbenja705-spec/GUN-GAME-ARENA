@@ -127,8 +127,20 @@ local function iconSheet(): string?
 	return if type(v) == "string" and v ~= "" then v else nil
 end
 
+-- El botón de salto nativo de Roblox queda encima del panel de munición: se usa el nuestro (SALTAR)
+local function hideNativeJump(show: boolean)
+	local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local tg = pg and pg:FindFirstChild("TouchGui")
+	local frame = tg and tg:FindFirstChild("TouchControlFrame")
+	local jump = frame and frame:FindFirstChild("JumpButton") :: GuiObject?
+	if jump then
+		jump.Visible = not show
+	end
+end
+
 function Input.RefreshTouch()
 	local show = Input.Enabled and Cam.InputType == "Touch" and not State.Paused
+	hideNativeJump(show)
 	if touchGui then
 		touchGui.Enabled = show
 		local s = State.Settings
@@ -237,6 +249,15 @@ local function buildTouch()
 	local root = game:GetService("ReplicatedStorage"):WaitForChild("GunGame")
 	root:GetAttributeChangedSignal("TouchIcons"):Connect(Input.RefreshTouch)
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(Input.RefreshTouch)
+	-- Roblox vuelve a mostrar su botón de salto al reaparecer: mantenerlo oculto mientras se juega en táctil
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			if Input.Enabled and Cam.InputType == "Touch" and not State.Paused then
+				hideNativeJump(true)
+			end
+		end
+	end)
 	Input.RefreshTouch()
 end
 
