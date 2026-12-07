@@ -1,0 +1,9 @@
+# Generados (se reconstruyen con build.ps1)
+GunGame.rbxl
+GunGame.rbxl.lock
+sourcemap.json
+build/blender/
+build/audio/voice_raw/
+# Paquete de terceros: solo FBX + licencia (CC0)
+assets/thirdparty/quaternius_guns/OBJ/
+assets/thirdparty/quaternius_guns/Blends/

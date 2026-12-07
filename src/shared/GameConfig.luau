@@ -1,0 +1,94 @@
+--!strict
+-- GameConfig: reglas centrales del modo GUN GAME. Cambiar valores aquí no requiere tocar los sistemas.
+-- Ubicación: ReplicatedStorage.GunGame.Shared.GameConfig (lo leen servidor y cliente)
+
+local GameConfig = {
+	GameName = "GUN GAME: ARENA",
+	ModeName = "JUEGO DE ARMAS",
+	Version = "1.1.0",
+
+	-- Armas del paquete CC0 de Quaternius: id del modelo subido a Roblox (0 = usar los modelos básicos)
+	WeaponPackAssetId = 101537139927899,
+	WeaponPackMeshTurn = false, -- true si al importar las mallas quedaron giradas 180°
+
+	-- Emparejamiento
+	MinPlayers = 2,
+	MaxPlayers = 10,
+	QueueWait = 60, -- segundos desde que entra el primer participante
+	Countdown = 10, -- cuenta regresiva de preparación
+	ColorReturnAt = 5, -- segundo en que empieza a volver el color
+	MaxPartySize = 5,
+
+	-- Carga y presentación
+	MapLoadTimeout = 20, -- espera máxima a que los clientes confirmen la carga
+	IntroDuration = 6,
+
+	-- Partida
+	MatchDuration = 600, -- 10 minutos
+	VictoryDuration = 7,
+	ResultsDuration = 18,
+	RespawnDelay = 3,
+	SpawnProtection = 2.5, -- termina antes si el jugador dispara
+	ReconnectGrace = 90, -- segundos para recuperar el progreso si se reconecta al mismo servidor
+	NearWinOffset = 0, -- 0 = avisar al llegar al último nivel
+
+	-- Retroceso de nivel por contacto
+	DemoteEnabled = true,
+	DemotePairCooldown = 15, -- un mismo atacante no puede volver a hacer retroceder a la misma víctima en este tiempo
+	MeleeRange = 6.5,
+	MeleeCooldown = 1.1,
+	MeleeDamage = 100,
+	MeleeConeDot = 0.55,
+	SuicideDemotes = false,
+
+	-- Personaje
+	MaxHealth = 100,
+	HealthRegenDelay = 5,
+	HealthRegenPerSecond = 25,
+	WalkSpeed = 16,
+	SprintSpeed = 22,
+	AimWalkMultiplier = 0.7,
+	JumpHeight = 7.2,
+	AccelTime = 0.18, -- tiempo de aceleración arcade
+	OutOfBoundsGrace = 3,
+	AllowThirdPerson = false,
+
+	-- Rachas y anuncios
+	MultiKillWindow = 4, -- segundos entre bajas para doble / múltiple
+	StreakAnnounce = { 5, 10, 15 },
+	LevelMilestones = { 5, 10, 15 },
+
+	-- Radar de actividad
+	RadarEnabled = true,
+	RadarSweepInterval = 30, -- barrido global periódico
+	RadarSweepDuration = 3,
+	ShotRevealTime = 2.5, -- quien dispara aparece en el radar este tiempo
+
+	-- Asistencia de apuntado (solo táctil y mando, para equilibrar con el ratón)
+	AimAssist = {
+		Enabled = true,
+		ConeDegrees = 7,
+		Strength = 0.28,
+		MaxDistance = 220,
+	},
+
+	-- Puntuación (independiente del progreso)
+	Score = { Kill = 100, Headshot = 25, Melee = 150, FirstBlood = 50, MultiKill = 50, Win = 500 },
+
+	-- Progresión de cuenta
+	XP = { Match = 100, Completed = 150, Kill = 25, Win = 500, PlaceBonus = { 300, 200, 100 } },
+	Credits = { Match = 20, Win = 100, PerKill = 2 },
+
+	-- Guardado
+	DataStoreName = "GunGameProfiles",
+	DataVersion = 1,
+	AutosaveInterval = 90,
+	SessionLockTimeout = 180,
+}
+
+-- Nivel de cuenta: XP necesaria para pasar del nivel n al n+1
+function GameConfig.XPForLevel(n: number): number
+	return 500 + 150 * (n - 1)
+end
+
+return GameConfig

@@ -1,0 +1,47 @@
+{
+  "name": "GunGame",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "GunGame": {
+        "$className": "Folder",
+        "Shared": { "$path": "src/shared" },
+        "Assets": {
+          "$className": "Folder",
+          "Weapons": { "$path": "build/Weapons.rbxm" },
+          "MapPreviews": { "$path": "build/MapPreviews.rbxm" }
+        }
+      }
+    },
+    "ServerScriptService": {
+      "GunGameServer": { "$path": "src/server" }
+    },
+    "ServerStorage": {
+      "Maps": { "$path": "build/Maps.rbxm" }
+    },
+    "StarterPlayer": {
+      "$properties": { "CameraMaxZoomDistance": 0.5, "CameraMinZoomDistance": 0.5 },
+      "StarterPlayerScripts": {
+        "GunGameClient": { "$path": "src/client" }
+      }
+    },
+    "Players": {
+      "$properties": { "CharacterAutoLoads": false, "RespawnTime": 3 }
+    },
+    "Workspace": {
+      "$properties": { "StreamingEnabled": false, "Gravity": 196.2 },
+      "LobbyPresentation": { "$path": "build/Lobby.rbxm" },
+      "ActiveMap": { "$className": "Folder" },
+      "EffectsContainer": { "$className": "Folder" }
+    },
+    "Lighting": {
+      "$properties": { "Brightness": 2, "ClockTime": 18.2, "GlobalShadows": true }
+    },
+    "SoundService": {
+      "$properties": { "RespectFilteringEnabled": true }
+    },
+    "StarterGui": {
+      "$properties": { "ResetPlayerGuiOnSpawn": false }
+    }
+  }
+}

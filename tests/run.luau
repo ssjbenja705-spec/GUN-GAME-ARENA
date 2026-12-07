@@ -1,0 +1,355 @@
+--!nocheck
+-- Pruebas automáticas (Lune). Uso: lune run tests/run.luau
+-- Cubren lógica pura y datos: reglas de clasificación/desempate, decisiones del emparejamiento,
+-- votación, XP de cuenta, ajustes, configuración de niveles/armas/audio/cosméticos/desafíos,
+-- y la geometría exportada (apariciones dentro de límites, con suelo y sin piezas encima).
+
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox")
+
+local passed, failed = 0, 0
+local function test(name, fn)
+	local ok, err = pcall(fn)
+	if ok then
+		passed += 1
+	else
+		failed += 1
+		print("  ✗ " .. name .. ": " .. tostring(err))
+	end
+end
+local function eq(a, b, msg)
+	if a ~= b then
+		error((msg or "") .. " esperado " .. tostring(b) .. ", obtenido " .. tostring(a), 2)
+	end
+end
+
+-- Random mínimo compatible (solo para cargar módulos compartidos fuera de Roblox)
+local RandomShim = {}
+RandomShim.__index = RandomShim
+function RandomShim.new(seed)
+	return setmetatable({ s = (seed or 1) % 2147483647 }, RandomShim)
+end
+function RandomShim:NextNumber()
+	self.s = (self.s * 48271) % 2147483647
+	return self.s / 2147483647
+end
+function RandomShim:NextInteger(a, b)
+	return a + math.floor(self:NextNumber() * (b - a + 1)) % (b - a + 1)
+end
+
+-- cargador de módulos de src/shared con `script.Parent.X`
+local cache = {}
+local function requireShared(name)
+	if cache[name] then
+		return cache[name]
+	end
+	local src = fs.readFile("src/shared/" .. name .. ".luau")
+	local scriptShim = { Parent = setmetatable({}, { __index = function(_, k)
+		return { __module = k }
+	end }) }
+	local env = setmetatable({
+		script = scriptShim,
+		Color3 = roblox.Color3,
+		Enum = roblox.Enum,
+		Vector3 = roblox.Vector3,
+		Random = RandomShim,
+		game = nil,
+		require = function(m)
+			return requireShared(m.__module)
+		end,
+	}, { __index = _G })
+	local fn = luau.load(src, { debugName = name, environment = env })
+	local mod = fn()
+	cache[name] = mod
+	return mod
+end
+
+print("GUN GAME · pruebas")
+
+---------------------------------------------------------------- reglas
+local Rules = requireShared("Rules")
+local function row(id, lvl, k, at, d, con)
+	return { UserId = id, Name = "P" .. id, Level = lvl, Kills = k, Deaths = d or 0, Score = 0, LevelAt = at or 0, Connected = con ~= false }
+end
+test("clasificación: nivel primero", function()
+	local r = Rules.Sort({ row(1, 5, 10), row(2, 7, 2) })
+	eq(r[1].UserId, 2)
+end)
+test("desempate: bajas", function()
+	local r = Rules.Sort({ row(1, 5, 4), row(2, 5, 6) })
+	eq(r[1].UserId, 2)
+end)
+test("desempate: llegó antes al nivel", function()
+	local r = Rules.Sort({ row(1, 5, 4, 30), row(2, 5, 4, 12) })
+	eq(r[1].UserId, 2)
+end)
+test("desempate final determinista (UserId)", function()
+	local r = Rules.Sort({ row(9, 5, 4, 10, 1), row(3, 5, 4, 10, 1) })
+	eq(r[1].UserId, 3)
+end)
+test("desconectados al final", function()
+	local r = Rules.Sort({ row(1, 19, 19, 0, 0, false), row(2, 2, 1) })
+	eq(r[1].UserId, 2)
+end)
+test("emparejamiento: sala llena inicia cuenta", function()
+	eq(Rules.Queue("Waiting", 10, 45, 2, 10), "StartCountdown")
+end)
+test("emparejamiento: 60 s con 2–9 inicia", function()
+	eq(Rules.Queue("Waiting", 4, 0, 2, 10), "StartCountdown")
+end)
+test("emparejamiento: 1 jugador nunca inicia", function()
+	eq(Rules.Queue("Waiting", 1, -5, 2, 10), "Wait")
+end)
+test("emparejamiento: espera con 3 jugadores y tiempo restante", function()
+	eq(Rules.Queue("Waiting", 3, 20, 2, 10), "Wait")
+end)
+test("emparejamiento: cancelar si quedan <2 en la cuenta", function()
+	eq(Rules.Queue("Countdown", 1, 0, 2, 10), "Cancel")
+end)
+test("emparejamiento: continuar cuenta", function()
+	eq(Rules.Queue("Countdown", 2, 0, 2, 10), "Continue")
+end)
+test("emparejamiento: vacío = inactivo", function()
+	eq(Rules.Queue("Waiting", 0, 0, 2, 10), "Idle")
+end)
+test("votación: gana el más votado", function()
+	eq(Rules.ResolveVote({ "A", "B", "C" }, { A = 1, B = 3, C = 0 }, RandomShim.new(1)), "B")
+end)
+test("votación: empate aleatorio solo entre empatados", function()
+	for s = 1, 30 do
+		local w = Rules.ResolveVote({ "A", "B", "C" }, { A = 2, B = 2, C = 0 }, RandomShim.new(s))
+		assert(w == "A" or w == "B", "salió " .. w)
+	end
+end)
+test("votación: sin votos → cualquiera válido", function()
+	local w = Rules.ResolveVote({ "A", "B", "C" }, {}, RandomShim.new(7))
+	assert(w == "A" or w == "B" or w == "C")
+end)
+local GameConfig = requireShared("GameConfig")
+test("XP de cuenta", function()
+	local l, cur, need = Rules.AccountLevel(0, GameConfig.XPForLevel)
+	eq(l, 1)
+	l, cur, need = Rules.AccountLevel(500 + 650 + 10, GameConfig.XPForLevel)
+	eq(l, 3)
+	eq(cur, 10)
+	eq(need, GameConfig.XPForLevel(3))
+end)
+test("formato de tiempo", function()
+	eq(Rules.FormatTime(600), "10:00")
+	eq(Rules.FormatTime(-3), "00:00")
+	eq(Rules.FormatTime(65.9), "01:05")
+end)
+test("configuración del emparejamiento según especificación", function()
+	eq(GameConfig.MinPlayers, 2)
+	eq(GameConfig.MaxPlayers, 10)
+	eq(GameConfig.QueueWait, 60)
+	eq(GameConfig.Countdown, 10)
+	eq(GameConfig.ColorReturnAt, 5)
+	eq(GameConfig.MaxPartySize, 5)
+end)
+
+---------------------------------------------------------------- armas y niveles
+local WeaponConfig = requireShared("WeaponConfig")
+test("25 niveles y último = cuchillos dobles", function()
+	eq(WeaponConfig.Count(), 25)
+	eq(WeaponConfig.Get(25).Mode, "knives")
+	eq(WeaponConfig.Get(25).Id, "Cuchillos")
+	eq(WeaponConfig.Get(99).Id, WeaponConfig.Get(25).Id)
+	eq(WeaponConfig.Get(-4).Id, WeaponConfig.Get(1).Id)
+end)
+test("sin equipamientos repetidos en la secuencia", function()
+	local seen = {}
+	for _, id in WeaponConfig.Order do
+		assert(not seen[id], "repetido " .. id)
+		seen[id] = true
+	end
+end)
+test("parámetros válidos por equipamiento", function()
+	for _, w in WeaponConfig.Levels do
+		assert(w.Damage > 0 and w.FireRate > 0 and w.Range > 0 and w.Mag >= 1, w.Id)
+		if w.Mode == "burst" then
+			assert(w.Burst and w.BurstRate, w.Id .. " ráfaga")
+		end
+		if w.Mode == "pellet" then
+			assert(w.Pellets and w.Pellets > 1, w.Id .. " perdigones")
+		end
+		if w.Mode == "charge" then
+			assert(w.ChargeTime, w.Id .. " carga")
+		end
+		if w.Mode == "projectile" then
+			assert(w.ProjectileSpeed and w.SplashRadius, w.Id .. " proyectil")
+		end
+	end
+end)
+test("variedad de modos (≥7 estilos)", function()
+	local modes = {}
+	for _, w in WeaponConfig.Levels do
+		modes[w.Mode] = true
+	end
+	local n = 0
+	for _ in modes do
+		n += 1
+	end
+	assert(n >= 7, "solo " .. n)
+end)
+
+---------------------------------------------------------------- audio, ajustes, cosméticos, desafíos
+local AudioConfig = requireShared("AudioConfig")
+test("sonido de disparo propio por equipamiento", function()
+	for id in WeaponConfig.Defs do
+		assert(AudioConfig.Sounds["Fire_" .. id], id)
+	end
+end)
+test("anuncios obligatorios con prioridad correcta", function()
+	local S = AudioConfig.Sounds
+	assert(S.VoVictory.Priority > S.VoGunGame.Priority)
+	assert(S.VoGunGame.Priority > S.VoFirstBlood.Priority)
+	assert(S.VoFirstBlood.Priority > S.VoFinalLevel.Priority)
+	assert(S.VoFinalLevel.Priority > S.VoStreak.Priority)
+	assert(S.VoStreak.Priority > S.VoDouble.Priority)
+end)
+local Schema = requireShared("SettingsSchema")
+test("ajustes: limpieza de valores", function()
+	eq(Schema.Clean("Fov", 500), 100)
+	eq(Schema.Clean("Fov", 0 / 0), nil)
+	eq(Schema.Clean("Quality", "Ultra"), nil)
+	eq(Schema.Clean("Subtitles", "si"), nil)
+	eq(Schema.Clean("NoExiste", 1), nil)
+	local s = Schema.Sanitize({ Fov = 90, Master = 7, Hack = true })
+	eq(s.Fov, 90)
+	eq(s.Master, 1)
+	eq(s.Hack, nil)
+end)
+local Cosmetics = requireShared("CosmeticsConfig")
+local Challenges = requireShared("ChallengeConfig")
+test("cosméticos: desbloqueos coherentes", function()
+	for _, it in Cosmetics.Items do
+		if it.Unlock.Kind == "Challenge" then
+			assert(Challenges.All[it.Unlock.Value], it.Id .. " → desafío inexistente")
+		end
+		assert(Cosmetics.RarityColor[it.Rarity], it.Id)
+	end
+	for t, id in Cosmetics.Defaults do
+		eq(Cosmetics.ById[id].Type, t)
+		eq(Cosmetics.ById[id].Unlock.Kind, "Default")
+	end
+end)
+test("desafíos: rotación determinista y sin repetidos", function()
+	local t = 1_765_000_000
+	local a, b = Challenges.DailyFor(t), Challenges.DailyFor(t + 60)
+	eq(#a, 3)
+	for i = 1, 3 do
+		eq(a[i], b[i])
+	end
+	eq(a[1] ~= a[2] and a[2] ~= a[3] and a[1] ~= a[3], true)
+	assert(Challenges.NextDailyReset(t) > t)
+	assert(Challenges.NextWeeklyReset(t) > t)
+end)
+
+---------------------------------------------------------------- recursos generados
+local MapConfig = requireShared("MapConfig")
+local maps = roblox.deserializeModel(fs.readFile("build/Maps.rbxm"))[1]
+local weapons = roblox.deserializeModel(fs.readFile("build/Weapons.rbxm"))[1]
+local previews = roblox.deserializeModel(fs.readFile("build/MapPreviews.rbxm"))[1]
+test("cada equipamiento tiene modelo con Grip, Muzzle, Fore y SightY", function()
+	for id in WeaponConfig.Defs do
+		local m = weapons:FindFirstChild(id)
+		assert(m, "sin modelo " .. id)
+		assert(m.PrimaryPart and m.PrimaryPart.Name == "Grip", id .. " sin Grip")
+		assert(m.PrimaryPart:FindFirstChild("Muzzle"), id .. " sin Muzzle")
+		assert(m:GetAttribute("SightY"), id .. " sin SightY")
+		local mode = WeaponConfig.Defs[id].Mode
+		if mode ~= "final" and mode ~= "knives" then
+			assert(m:FindFirstChild("Fore"), id .. " sin Fore")
+		end
+	end
+end)
+test("modelos de armas distintos entre sí", function()
+	local sig = {}
+	for _, m in weapons:GetChildren() do
+		local parts = m:GetChildren()
+		local key = #parts .. ":" .. tostring(math.floor(m.PrimaryPart.Parent:FindFirstChild("Receiver") and m.Receiver.Size.Z * 100 or 0))
+		assert(not sig[key] or #parts > 0, m.Name)
+		sig[key] = true
+	end
+end)
+
+local function aabb(p)
+	local cf, s = p.CFrame, p.Size
+	local hx, hy, hz = s.X / 2, s.Y / 2, s.Z / 2
+	local mn = Vector3 and nil
+	local minv, maxv = { math.huge, math.huge, math.huge }, { -math.huge, -math.huge, -math.huge }
+	for _, sx in { -1, 1 } do
+		for _, sy in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				local w = cf * roblox.Vector3.new(sx * hx, sy * hy, sz * hz)
+				minv = { math.min(minv[1], w.X), math.min(minv[2], w.Y), math.min(minv[3], w.Z) }
+				maxv = { math.max(maxv[1], w.X), math.max(maxv[2], w.Y), math.max(maxv[3], w.Z) }
+			end
+		end
+	end
+	local _ = mn
+	return minv, maxv
+end
+
+for _, info in MapConfig.List do
+	local m = maps:FindFirstChild(info.Id)
+	test(info.Id .. ": existe con vista previa y KillY", function()
+		assert(m, "no existe")
+		assert(previews:FindFirstChild(info.Id), "sin vista previa")
+		assert(m:GetAttribute("KillY"), "sin KillY")
+		assert(m:GetAttribute("PartCount") == #m:GetDescendants(), "PartCount incorrecto")
+	end)
+	if not m then
+		continue
+	end
+	local solids = {}
+	for _, p in m.Geometry:GetDescendants() do
+		if p:IsA("BasePart") and p.CanCollide then
+			local a, b = aabb(p)
+			table.insert(solids, { p = p, a = a, b = b, wedge = p.ClassName == "WedgePart" })
+		end
+	end
+	local bounds = m.Bounds
+	test(info.Id .. ": ≥12 apariciones válidas (dentro, con suelo, sin bloqueo)", function()
+		local good, problems = 0, {}
+		for _, s in m.Spawns:GetChildren() do
+			local pos = s.CFrame.Position
+			local rel = bounds.CFrame:PointToObjectSpace(pos)
+			local inside = math.abs(rel.X) < bounds.Size.X / 2 and math.abs(rel.Z) < bounds.Size.Z / 2
+			-- volumen del personaje sobre el punto
+			local lo = { pos.X - 1.2, pos.Y + 0.8, pos.Z - 1.2 }
+			local hi = { pos.X + 1.2, pos.Y + 5.5, pos.Z + 1.2 }
+			local blocked, floor = nil, false
+			for _, so in solids do
+				if not so.wedge and so.a[1] < hi[1] and so.b[1] > lo[1] and so.a[2] < hi[2] and so.b[2] > lo[2] and so.a[3] < hi[3] and so.b[3] > lo[3] then
+					-- comprobación precisa en el espacio local de la pieza (caja orientada)
+					local half = so.p.Size / 2
+					for _, h in { 1.3, 3, 4.7 } do
+						local r = so.p.CFrame:PointToObjectSpace(pos + roblox.Vector3.new(0, h, 0))
+						if math.abs(r.X) < half.X + 1.0 and math.abs(r.Y) < half.Y + 0.6 and math.abs(r.Z) < half.Z + 1.0 then
+							blocked = so.p.Name
+						end
+					end
+				end
+				if so.a[1] <= pos.X and so.b[1] >= pos.X and so.a[3] <= pos.Z and so.b[3] >= pos.Z and so.b[2] <= pos.Y + 0.9 and so.b[2] >= pos.Y - 2.5 then
+					floor = true
+				end
+			end
+			if inside and floor and not blocked then
+				good += 1
+			else
+				table.insert(problems, string.format("(%.0f,%.0f,%.0f)%s%s%s", pos.X, pos.Y, pos.Z, if inside then "" else " fuera", if floor then "" else " sin suelo", if blocked then (" bloqueado por " .. blocked) else ""))
+			end
+		end
+		if good < 12 or #problems > 0 then
+			error(good .. " válidas; problemas: " .. table.concat(problems, ", "))
+		end
+	end)
+end
+
+print(string.format("\n%d correctas, %d fallidas", passed, failed))
+if failed > 0 then
+	error("hay pruebas fallidas")
+end

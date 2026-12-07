@@ -1,0 +1,182 @@
+--!strict
+-- MapService: carga/descarga del mapa activo, validación de elementos, iluminación propia
+-- y límites del escenario. Solo existe un mapa cargado a la vez (ahorra memoria en móviles).
+-- Estructura esperada (generada por tools/build_assets.luau desde Blender):
+--   ServerStorage.Maps.<Id> (Model) { Geometry, Spawns (Parts "Spawn"), Bounds (Part), Lights?, Water? }
+
+local ServerStorage = game:GetService("ServerStorage")
+local Lighting = game:GetService("Lighting")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("GunGame"):WaitForChild("Shared")
+local MapConfig = require(Shared.MapConfig)
+
+local MapService = {}
+local ctx: any
+
+local active: Model? = nil
+local activeId: string? = nil
+local spawns: { BasePart } = {}
+local boundsCF: CFrame = CFrame.new()
+local boundsSize: Vector3 = Vector3.new(2048, 2048, 2048)
+local killY = -50
+
+local function container(): Instance
+	return workspace:WaitForChild("ActiveMap")
+end
+
+function MapService.Validate(id: string): (boolean, string?)
+	local maps = ServerStorage:FindFirstChild("Maps")
+	local m = maps and maps:FindFirstChild(id)
+	if not m then
+		return false, "Mapa inexistente: " .. id
+	end
+	local sp = m:FindFirstChild("Spawns")
+	if not sp or #sp:GetChildren() < 8 then
+		return false, "Mapa sin suficientes puntos de aparición: " .. id
+	end
+	if not m:FindFirstChild("Bounds") then
+		return false, "Mapa sin límites: " .. id
+	end
+	return true
+end
+
+function MapService.Load(id: string): boolean
+	MapService.Unload()
+	local ok, err = MapService.Validate(id)
+	if not ok then
+		warn("[GunGame]", err)
+		return false
+	end
+	local template = (ServerStorage :: any).Maps[id] :: Model
+	local m = template:Clone()
+	m.Name = id
+	spawns = {}
+	for _, s in (m :: any).Spawns:GetChildren() do
+		if s:IsA("BasePart") then
+			s.Transparency = 1
+			s.CanCollide = false
+			s.CanQuery = false
+			s.CanTouch = false
+			s.Anchored = true
+			table.insert(spawns, s)
+		end
+	end
+	local b = (m :: any).Bounds :: BasePart
+	b.Transparency = 1
+	b.CanCollide = false
+	b.CanQuery = false
+	b.CanTouch = false
+	boundsCF, boundsSize = b.CFrame, b.Size
+	killY = (m:GetAttribute("KillY") :: number?) or (b.Position.Y - b.Size.Y / 2)
+	m.Parent = container()
+	active = m
+	activeId = id
+	MapService.ApplyLighting(id)
+	return true
+end
+
+function MapService.ApplyLighting(id: string)
+	local info = MapConfig.ById[id]
+	if not info then
+		return
+	end
+	local L = info.Lighting
+	Lighting.ClockTime = L.ClockTime
+	Lighting.Brightness = L.Brightness
+	Lighting.Ambient = L.Ambient
+	Lighting.OutdoorAmbient = L.OutdoorAmbient
+	Lighting.FogColor = L.FogColor
+	Lighting.FogEnd = L.FogEnd
+	Lighting.ExposureCompensation = L.Exposure
+	local atmo = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
+	atmo.Density = L.Density
+	atmo.Haze = L.Haze
+	atmo.Color = L.AtmoColor
+	atmo.Decay = L.FogColor
+	atmo.Parent = Lighting
+	-- identidad visual del mapa: bloom moderado, corrección de color y reflejos ambientales
+	local bloom = Lighting:FindFirstChild("GGBloom") :: BloomEffect? or Instance.new("BloomEffect")
+	bloom.Name = "GGBloom"
+	bloom.Intensity = L.Bloom or 0.3
+	bloom.Threshold = 1.6
+	bloom.Size = 24
+	bloom.Parent = Lighting
+	local grade = Lighting:FindFirstChild("GGMapGrade") :: ColorCorrectionEffect? or Instance.new("ColorCorrectionEffect")
+	grade.Name = "GGMapGrade"
+	grade.TintColor = L.Tint or Color3.new(1, 1, 1)
+	grade.Contrast = L.Contrast or 0
+	grade.Saturation = L.Saturation or 0
+	grade.Brightness = 0
+	grade.Parent = Lighting
+	Lighting.EnvironmentSpecularScale = L.Specular or 0.4
+	Lighting.EnvironmentDiffuseScale = 0.6
+	Lighting.ShadowSoftness = 0.25
+	Lighting:SetAttribute("MapId", id)
+end
+
+function MapService.Unload()
+	if active then
+		active:Destroy()
+	end
+	for _, c in container():GetChildren() do
+		c:Destroy()
+	end
+	local fx = workspace:FindFirstChild("EffectsContainer")
+	if fx then
+		fx:ClearAllChildren()
+	end
+	active, activeId, spawns = nil, nil, {}
+	Lighting:SetAttribute("MapId", nil)
+	-- Iluminación nocturna del escenario cinematográfico del menú
+	Lighting.ClockTime = 20.5
+	Lighting.Brightness = 1.2
+	Lighting.Ambient = Color3.fromRGB(40, 45, 55)
+	Lighting.OutdoorAmbient = Color3.fromRGB(50, 55, 70)
+	Lighting.FogColor = Color3.fromRGB(15, 18, 24)
+	Lighting.FogEnd = 600
+	Lighting.ExposureCompensation = 0
+	local grade = Lighting:FindFirstChild("GGMapGrade") :: ColorCorrectionEffect?
+	if grade then
+		grade.TintColor = Color3.fromRGB(235, 240, 255)
+		grade.Contrast = 0.1
+		grade.Saturation = -0.1
+	end
+	local bloom = Lighting:FindFirstChild("GGBloom") :: BloomEffect?
+	if bloom then
+		bloom.Intensity = 0.4
+	end
+	local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
+	if atmo then
+		atmo.Density = 0.4
+		atmo.Haze = 2
+		atmo.Color = Color3.fromRGB(60, 70, 90)
+		atmo.Decay = Color3.fromRGB(20, 22, 30)
+	end
+end
+
+function MapService.Active(): (Model?, string?)
+	return active, activeId
+end
+
+function MapService.Spawns(): { BasePart }
+	return spawns
+end
+
+-- ¿La posición está dentro de los límites jugables?
+function MapService.InBounds(pos: Vector3): boolean
+	if pos.Y < killY then
+		return false
+	end
+	local rel = boundsCF:PointToObjectSpace(pos)
+	local h = boundsSize / 2
+	return math.abs(rel.X) <= h.X and math.abs(rel.Z) <= h.Z and rel.Y <= h.Y + 60
+end
+
+function MapService.KillY(): number
+	return killY
+end
+
+function MapService.Init(c: any)
+	ctx = c
+end
+
+return MapService
