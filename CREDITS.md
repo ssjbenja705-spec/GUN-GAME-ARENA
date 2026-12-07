@@ -9,3 +9,5 @@
 | Arsenal | john95 | CC-BY 3.0 (crédito obligatorio) | https://blendswap.com/blend/7113 |
 | Ultimate Gun Pack | Quaternius | CC0 1.0 | https://quaternius.com |
 | Earth at Night (Black Marble) | NASA Earth Observatory | Dominio público | https://commons.wikimedia.org |
+| Beretta M9 pistol | MazenYasser | CC-BY (crédito obligatorio) | https://blendswap.com/blend/31031 |
+| Game-Ready MP5 | fakeblenderman | CC-BY (crédito obligatorio) | https://blendswap.com/blend/33068 |
