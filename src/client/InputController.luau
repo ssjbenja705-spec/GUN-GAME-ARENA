@@ -213,14 +213,17 @@ function Input.RefreshTouch()
 	end
 end
 
--- Botón táctil bajo un dedo (o nil). InputObject.Position no incluye la barra superior y la
--- ScreenGui ignora ese margen, así que se resta el inset. Zona táctil un 15 % mayor que el dibujo.
+-- Botón táctil bajo un dedo (o nil). Medido en Studio (simulador iPhone): InputObject.Position de un
+-- toque ya está en las mismas coordenadas que AbsolutePosition de una ScreenGui con IgnoreGuiInset
+-- (toque en 675,217 = centro de DISPARAR 676,217 con inset 58). Zona táctil un 15 % mayor que el dibujo.
 local function hitButton(pos: Vector3): any?
 	if not touchGui or not touchGui.Enabled then
 		return nil
 	end
-	local inset = if touchGui.IgnoreGuiInset then GuiService:GetGuiInset() else Vector2.zero
-	local p = Vector2.new(pos.X, pos.Y) + inset
+	local p = Vector2.new(pos.X, pos.Y)
+	if not touchGui.IgnoreGuiInset then
+		p -= GuiService:GetGuiInset()
+	end
 	local best, bestD = nil, math.huge
 	for _, b in LAYOUT do
 		local btn = buttons[b.name]
