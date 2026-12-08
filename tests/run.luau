@@ -426,6 +426,40 @@ test("ajustes: existe la sensibilidad táctil", function()
 	assert(found, "falta TouchSens")
 end)
 
+---------------------------------------------------------------- mapas desde módulos de datos (MapBuilder)
+do
+	local benv = setmetatable({ Instance = roblox.Instance, Vector3 = roblox.Vector3, CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum }, { __index = _G })
+	local MapBuilder = luau.load(luau.compile(fs.readFile("src/server/MapBuilder.luau")), { environment = benv, debugName = "MapBuilder" })()
+	for _, entry in fs.readDir("src/server") do
+		local id = string.match(entry, "^MapData_(.+)%.luau$")
+		if id then
+			test("MapData_" .. id .. " reconstruye el mismo mapa que Blender", function()
+				local data = luau.load(luau.compile(fs.readFile("src/server/" .. entry)), { debugName = entry })()
+				eq(data.Id, id, "Id")
+				local built = MapBuilder.Build(data)
+				local ref = maps:FindFirstChild(id)
+				assert(ref, "no está en Maps.rbxm")
+				local function count(m)
+					local n = 0
+					for _, d in m:GetDescendants() do
+						if d:IsA("BasePart") then
+							n += 1
+						end
+					end
+					return n
+				end
+				eq(count(built), count(ref), "piezas")
+				assert(#built.Spawns:GetChildren() >= 8, "pocas apariciones")
+				assert(built:FindFirstChild("Bounds"), "sin Bounds")
+				eq(built:GetAttribute("KillY"), ref:GetAttribute("KillY"), "KillY")
+				eq(#built.Lights:GetChildren(), #ref.Lights:GetChildren(), "luces")
+				local pv = MapBuilder.Preview(built)
+				assert(#pv:GetChildren() > 100, "vista previa vacía")
+			end)
+		end
+	end
+end
+
 print(string.format("\n%d correctas, %d fallidas", passed, failed))
 if failed > 0 then
 	error("hay pruebas fallidas")

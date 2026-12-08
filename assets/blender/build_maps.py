@@ -69,161 +69,537 @@ def building(x0, y0, x1, y1, floors=2, color="#c9b79c", mat="Plaster", trim="#6b
         lamp(x0 + W / 2, y0 + D / 2, z + H - 1.6, "#ffe2b0", 22, 0.9, 0.6)
 
 # ==================================================================== MAPA 1: MAREA NEGRA
+# Mega yate de lujo (diseño propio inspirado en las fotos de referencia: piscina de popa con
+# escalera ancha iluminada, salón interior de madera con techo artesonado, pasillos laterales bajo
+# voladizo con puertas estancas, salón superior, puente de mando con parabrisas y mástil de radar).
+# Coordenadas "de plano": X e Y se multiplican por MAP_SCALE; Z (alturas) no.
+#   z = 1  cubierta inferior (máquinas, pasillos)   z = 11 cubierta principal
+#   z = 22 cubierta superior (salón alto)           z = 31 cubierta del puente
+WH, NAVY, TEAK, BLUE = "#f2f0ea", "#1d2a44", "#b9733f", "#2f5fb3"
+WIN = "#3f5468"          # cristal oscuro de las ventanas
+CREAM = "#ece4d6"        # techos interiores y voladizos
+WOOD_IN = "#6b4429"      # madera noble del interior
+MARBLE = "#e7e2da"
+
+def F(x0, y0, z0, x1, y1, z1, color, mat="SmoothPlastic", name="Struct", **kw):
+    """Caja estructural: siempre crece con la escala del mapa."""
+    kw.setdefault("scale", "force")
+    return box(x0, y0, z0, x1, y1, z1, color, mat, name=name, **kw)
+
+def prop(cx, cy, z0, sx, sy, h, color, mat="SmoothPlastic", name="Prop", yaw=0, **kw):
+    """Mobiliario de tamaño real (studs): centro en coordenadas de plano, medidas reales."""
+    kw.setdefault("scale", "none")
+    return part(name, "Block", (cx, cy, z0 + h / 2), (sx, sy, h), color, mat, rot=(0, 0, yaw), **kw)
+
+def disc(cx, cy, z, d, thick, color, mat="SmoothPlastic", name="Disc", scale="none", **kw):
+    """Cilindro vertical (eje Z) centrado en z."""
+    return part(name, "Cylinder", (cx, cy, z), (thick, d, d), color, mat, rot=(0, 90, 0), scale=scale, **kw)
+
+def tilt(deg):
+    """Ángulo de plano equivalente a una inclinación real (la escala horizontal x2 la aplana)."""
+    return math.degrees(math.atan(MAP_SCALE * math.tan(math.radians(deg))))
+
+def glazed(x0, y0, x1, y1, z0, h, doors=(), wins=(), color=WH, mat="SmoothPlastic", t=0.6, name="SuperWall",
+           dh=7.5, mull=4.0, frame="#2a2d33"):
+    """Muro con puertas [(desde, ancho)] y ventanas acristaladas [(desde, ancho, abajo, arriba)]."""
+    ops = [(o, w, 0, dh) for (o, w) in doors] + [tuple(wv) for wv in wins]
+    wall(x0, y0, x1, y1, z0, h, t=t, openings=ops, color=color, mat=mat, name=name)
+    dx, dy = x1 - x0, y1 - y0
+    L = math.hypot(dx, dy)
+    ux, uy = dx / L, dy / L
+    yaw = math.degrees(math.atan2(dy, dx))
+    for (o, w, b, tp) in wins:
+        c = o + w / 2
+        part("Window", "Block", (x0 + ux * c, y0 + uy * c, z0 + (b + tp) / 2), (w, 0.12, tp - b), WIN, "Glass",
+             rot=(0, 0, yaw), transp=0.45, refl=0.3, scale="force")
+        n = max(1, round(w / mull))
+        for i in range(1, n):
+            ci = o + w * i / n
+            part("Mullion", "Block", (x0 + ux * ci, y0 + uy * ci, z0 + (b + tp) / 2), (0.18, t * 0.8, tp - b), frame, "Metal",
+                 rot=(0, 0, yaw), scale="force")
+        part("Sill", "Block", (x0 + ux * c, y0 + uy * c, z0 + b - 0.1), (w, t * 1.2, 0.2), frame, "Metal", rot=(0, 0, yaw), scale="force")
+    for (o, w) in doors:
+        for side in (o - 0.1, o + w + 0.1):
+            part("DoorFrame", "Block", (x0 + ux * side, y0 + uy * side, z0 + dh / 2), (0.2, t * 1.3, dh), frame, "Metal",
+                 rot=(0, 0, yaw), scale="force")
+        c = o + w / 2
+        part("DoorFrame", "Block", (x0 + ux * c, y0 + uy * c, z0 + dh + 0.1), (w + 0.4, t * 1.3, 0.25), frame, "Metal",
+             rot=(0, 0, yaw), scale="force")
+
+def seg(p, q, z0, z1, t, color, mat="SmoothPlastic", name="Seg", **kw):
+    """Caja entre dos puntos del plano (para bordes curvos)."""
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    kw.setdefault("scale", "force")
+    return part(name, "Block", ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (z0 + z1) / 2), (math.hypot(dx, dy) + 0.08, t, z1 - z0),
+                color, mat, rot=(0, 0, math.degrees(math.atan2(dy, dx))), **kw)
+
+def half_ellipse(cx, a, b, n=18):
+    """Puntos de media elipse hacia -X (popa redondeada) de semiejes a (X) y b (Y)."""
+    return [(cx - a * math.cos(math.radians(-90 + 180 * i / n)), b * math.sin(math.radians(-90 + 180 * i / n))) for i in range(n + 1)]
+
+def round_cap(cx, a, b, z, t, color, mat, name):
+    """Relleno del voladizo redondeado (franjas) bajo el borde curvo."""
+    N = 16
+    for i in range(N):
+        xa, xb = cx - a * i / N, cx - a * (i + 1) / N
+        k = (i + 0.7) / N
+        hw = b * math.sqrt(max(0.0, 1 - k * k))
+        F(xb, -hw, z - t, xa, hw, z, color, mat, name=name)
+
+def fascia_line(pts, ztop, h=1.6, closed=False):
+    """Canto blanco de la cubierta con franja azul (como en las fotos)."""
+    for i in range(len(pts) - 1):
+        seg(pts[i], pts[i + 1], ztop - h, ztop, 0.5, WH, name="Fascia")
+        seg(pts[i], pts[i + 1], ztop - h * 0.55, ztop - h * 0.3, 0.56, BLUE, name="FasciaStripe", collide=False)
+
+def slope_rail(x0, y0, z0, x1, y1, z1, h=3.0):
+    """Barandilla de cristal inclinada que sigue una escalera."""
+    dx, dy, dz = x1 - x0, y1 - y0, z1 - z0
+    Lh = math.hypot(dx, dy)
+    yaw = math.degrees(math.atan2(dy, dx))
+    pitch = -math.degrees(math.atan2(dz, Lh))
+    L = math.hypot(Lh, dz)
+    cx, cy, cz = (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2
+    part("Rail", "Block", (cx, cy, cz + h), (L, 0.25, 0.25), "#d8d8d8", "Metal", rot=(0, pitch, yaw), scale="force")
+    part("RailGlass", "Block", (cx, cy, cz + h / 2), (L, 0.12, h), "#a8d8ff", "Glass", rot=(0, pitch, yaw), transp=0.6, scale="force")
+
+def step_lights(x0, y0, z0, x1, y1, z1, n=4):
+    """Luces LED cálidas en los peldaños (escalera de la piscina, fotos)."""
+    for i in range(n):
+        t = (i + 0.5) / n
+        lamp(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t + 0.5, "#ffc98a", 9, 0.7, 0.4)
+
+def lounger(cx, cy, z, yaw=0):
+    prop(cx, cy, z, 2.8, 7, 0.9, "#e9e4da", "SmoothPlastic", name="Lounger", yaw=yaw)
+    prop(cx, cy, z + 0.9, 2.6, 6.6, 0.4, "#5d5a55", "Fabric", name="Cushion", yaw=yaw, collide=False)
+    r = math.radians(yaw)
+    bx_, by_ = -math.sin(r) * 1.25 / MAP_SCALE, math.cos(r) * 1.25 / MAP_SCALE
+    part("Backrest", "Block", (cx + bx_, cy + by_, z + 1.9), (2.6, 2.6, 0.5), "#5d5a55", "Fabric", rot=(tilt(40), 0, yaw), scale="none")
+
+def umbrella(cx, cy, z, d=10, color="#d6c8ac"):
+    disc(cx, cy, z + 3.6, 0.35, 7.2, "#8a8a8a", "Metal", name="UmbrellaPole")
+    disc(cx, cy, z + 7.25, d, 0.3, color, "Fabric", name="Umbrella", collide=False)
+    disc(cx, cy, z + 7.55, d * 0.55, 0.3, color, "Fabric", name="Umbrella", collide=False)
+    disc(cx, cy, z + 0.2, 2.2, 0.4, "#3b3b3b", "Metal", name="UmbrellaBase")
+
+def planter(cx, cy, z, d=2.6, h=3, color=MARBLE):
+    disc(cx, cy, z + h / 2, d, h, color, "Marble", name="Planter")
+    ball(cx, cy, z + h + 1.0, 2.8, "#3f6b2a", "LeafyGrass", name="Plant", collide=False)
+    for k in range(3):
+        a = math.radians(k * 120 + 20)
+        part("Leaf", "Block", (cx + math.cos(a) * 0.5 / MAP_SCALE, cy + math.sin(a) * 0.5 / MAP_SCALE, z + h + 1.8),
+             (0.3, 0.9, 3.2), "#4f8a33", "LeafyGrass", rot=(tilt(25), 0, k * 120 + 20), scale="none", collide=False)
+
+def sofa(cx, cy, z, length, yaw=0, color="#d9d1c3"):
+    prop(cx, cy, z, length, 3, 1.4, color, "Fabric", name="Sofa", yaw=yaw)
+    r = math.radians(yaw)
+    ox, oy = -math.sin(r) * 1.2 / MAP_SCALE, math.cos(r) * 1.2 / MAP_SCALE
+    prop(cx + ox, cy + oy, z + 1.4, length, 0.7, 1.4, color, "Fabric", name="SofaBack", yaw=yaw)
+    for s in (-1, 1):
+        ax, ay = math.cos(r) * s * (length / 2 - 0.35) / MAP_SCALE, math.sin(r) * s * (length / 2 - 0.35) / MAP_SCALE
+        prop(cx + ax, cy + ay, z + 1.4, 0.7, 3, 0.7, color, "Fabric", name="SofaArm", yaw=yaw)
+
+def lifering(x, y, z, face):
+    """Salvavidas en la pared; face = +1/-1 hacia donde mira (eje Y)."""
+    part("LifeRing", "Cylinder", (x, y, z), (0.3, 2.6, 2.6), "#ff6a1a", "SmoothPlastic", rot=(0, 0, 90), scale="none", collide=False)
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        prop(x + math.cos(a) * 0.95 / MAP_SCALE, y + face * 0.04, z + math.sin(a) * 0.95 - 0.3, 0.6, 0.36, 0.6, "#f4f4f4", "SmoothPlastic",
+             name="LifeRingBand", collide=False)
+    part("LifeRingHole", "Cylinder", (x, y + face * 0.1, z), (0.34, 1.3, 1.3), "#d9d6cf", "SmoothPlastic", rot=(0, 0, 90), scale="none", collide=False)
+
+def vent(x, y, z, face):
+    prop(x, y, z, 2.6, 0.3, 1.8, "#c9c9c4", "Metal", name="Vent", collide=False)
+    for k in range(5):
+        prop(x, y + face * 0.1, z + 0.25 + k * 0.32, 2.3, 0.3, 0.1, "#55585c", "Metal", name="VentSlat", collide=False)
+
+def wall_light(x, y, z, face):
+    prop(x, y + face * 0.05, z, 0.8, 0.4, 0.5, "#fff2d6", "Neon", name="WallLight", collide=False)
+    lamp(x, y + face * 0.4, z, "#ffd9a0", 14, 0.7, 0.3)
+
+def watertight_door(x, y, z, face):
+    """Puerta estanca cerrada decorativa (marco + hoja con volante y cierres)."""
+    if True:
+        prop(x, y + face * 0.05, z, 4.6, 0.5, 7.6, "#d8d4cb", "Metal", name="WTFrame", collide=False)
+        if True:
+            prop(x, y + face * 0.25, z + 0.3, 3.8, 0.4, 6.9, "#e4e0d7", "Metal", name="WTDoor", collide=False)
+            part("WTWheel", "Cylinder", (x, y + face * 0.55 / MAP_SCALE, z + 3.6), (0.25, 1.6, 1.6), "#9a9da1", "Metal", rot=(0, 0, 90), scale="none", collide=False)
+            prop(x - 1.4 / MAP_SCALE, y + face * 0.4 / MAP_SCALE, z + 5.4, 0.3, 0.3, 0.9, "#9a9da1", "Metal", name="WTDog", collide=False)
+            prop(x - 1.4 / MAP_SCALE, y + face * 0.4 / MAP_SCALE, z + 1.4, 0.3, 0.3, 0.9, "#9a9da1", "Metal", name="WTDog", collide=False)
+
+# ------------------------------------------------------------------------------------------
 def map_marea():
     reset()
     set_scale(MAP_SCALE)
-    WHITE, NAVY, TEAK, GLASS = "#f4f4f0", "#1d2a44", "#c47a43", "#9fd6ff"
-    box(-500, -500, -40, 500, 500, 0, "#123a5c", "SmoothPlastic", name="Sea", folder="Water", collide=False, transp=0.08, refl=0.35)
-    # casco
+    box(-500, -500, -40, 500, 500, 0, "#0f3550", "SmoothPlastic", name="Sea", folder="Water", collide=False, transp=0.08, refl=0.4)
+
+    # ============================================================ CASCO (colisión; la piel de mallas lo viste)
     for sy in (-1, 1):
         y = sy * 18
         box(-80, y - 0.8, -6, 60, y + 0.8, 4, NAVY, "SmoothPlastic", name="Hull")
-        box(-80, y - 0.8, 4, 60, y + 0.8, 12, WHITE, "SmoothPlastic", name="Hull")
-        # proa en V
-        part("Bow", "Block", (76, sy * 9, 3), (36.5, 1.6, 18), WHITE, "SmoothPlastic", rot=(0, 0, -sy * 29.5))
+        box(-80, y - 0.8, 4, 60, y + 0.8, 12, WH, "SmoothPlastic", name="Hull")
+        part("Bow", "Block", (76, sy * 9, 3), (36.5, 1.6, 18), WH, "SmoothPlastic", rot=(0, 0, -sy * 29.5))
         part("BowLow", "Block", (76, sy * 9, -3.5), (36.5, 1.7, 5), NAVY, "SmoothPlastic", rot=(0, 0, -sy * 29.5))
-    box(-81.6, -18.8, -6, -80, 18.8, 12, WHITE, "SmoothPlastic", name="Stern")
+        box(-80, y - 0.85, 8.6, 60, y + 0.85, 9.4, BLUE, "SmoothPlastic", name="HullStripe", collide=False)
+    box(-81.6, -18.8, -6, -80, 18.8, 12, WH, "SmoothPlastic", name="Stern")
     box(-82, -18, -6, -80.5, 18, 2, NAVY, "SmoothPlastic", name="Stern")
-    # cubierta inferior (sala de máquinas, almacén, comedor) — suelo en z=1
-    box(-80, -17.2, 0, 60, 17.2, 1, "#5d5f63", "DiamondPlate", name="LowerDeck")
+
+    # ============================================================ CUBIERTA INFERIOR (z = 1)
+    STEEL, GREY = "#8c939c", "#5d5f63"
+    box(-80, -17.2, 0, 60, 17.2, 1, GREY, "DiamondPlate", name="LowerDeck")
     for (x0, x1, w) in ((60, 70, 15), (70, 80, 10), (80, 88, 5)):
-        box(x0, -w, 0, x1, w, 1, "#5d5f63", "DiamondPlate", name="LowerDeck")
-    # tabiques del pasillo central (y = ±4) con puertas
+        box(x0, -w, 0, x1, w, 1, GREY, "DiamondPlate", name="LowerDeck")
     for sy in (-1, 1):
         wall(-78, sy * 4, 58, sy * 4, 1, 9, t=0.8, openings=[(8, 5, 0, 7), (30, 5, 0, 7), (60, 5, 0, 7), (95, 5, 0, 7), (120, 5, 0, 7)],
-             color="#8c939c", mat="Metal", name="LowerWall")
-    wall(-10, 4, -10, 17.2, 1, 9, t=0.8, openings=[(5, 5, 0, 7)], color="#8c939c", mat="Metal", name="LowerWall")
-    wall(22, -4, 22, -17.2, 1, 9, t=0.8, openings=[(5, 5, 0, 7)], color="#8c939c", mat="Metal", name="LowerWall")
-    # sala de máquinas
-    for i, x in enumerate((-6, 4, 14)):
+             color=STEEL, mat="Metal", name="LowerWall")
+    wall(-38, 4, -38, 17.2, 1, 9, t=0.8, openings=[(5, 5, 0, 7)], color=STEEL, mat="Metal", name="LowerWall")
+    wall(-4, 4, -4, 17.2, 1, 9, t=0.8, openings=[(5, 5, 0, 7)], color=STEEL, mat="Metal", name="LowerWall")
+    wall(22, -4, 22, -17.2, 1, 9, t=0.8, openings=[(5, 5, 0, 7)], color=STEEL, mat="Metal", name="LowerWall")
+    # sala de máquinas (estribor, entre x -38 y -4)
+    for i, x in enumerate((-34, -24, -14)):
         box(x, 7, 1, x + 6, 14, 6, "#b33a2b" if i == 1 else "#6f7880", "Metal", name="Engine")
         cyl(x + 3, 10.5, 7.5, 3, 2, "#c7c7c7", "Metal", axis="X", name="Pipe")
-    box(-8, 6, 9.2, 30, 7, 9.8, "#a9a9a9", "Metal", name="Pipe")
+        disc(x + 1.5, 6.6, 4.2, 1.4, 0.25, "#c0392b", "Metal", name="Valve", collide=False)
+    F(-36, 6, 9.2, -6, 7, 9.8, "#a9a9a9", "Metal", name="Pipe")
+    # tuberías del techo de los pasillos y bandejas de cables
+    for sy in (-1, 1):
+        cyl(-10, sy * 3.2, 9.4, 136, 0.5, "#b8bcc0", "Metal", axis="X", name="CeilingPipe", scale="force", collide=False)
+        cyl(-10, sy * 2.6, 9.6, 136, 0.3, "#c46a2b", "Metal", axis="X", name="CeilingPipe", scale="force", collide=False)
     for x in range(-74, 56, 12):
         lamp(x, 0, 9.3, "#cfe3ff", 18, 0.8, 0.5)
-    for (x, y) in ((-60, -10), (-52, -12), (-46, -8), (-60, 10), (-48, 12), (30, -12), (40, -8)):
+    for x in (-60, -30, 0, 30):
+        lamp(x, -11, 9.3, "#cfe3ff", 16, 0.6, 0.4)
+        lamp(x + 10, 11, 9.3, "#cfe3ff", 16, 0.6, 0.4)
+    for (x, y) in ((-60, -10), (-52, -12), (-46, -8), (-60, 10), (-66, 12), (30, -12), (40, -8)):
         crate(x, y, 1, 3.5)
     box(28, -15, 1, 44, -11, 4, "#7b5a3c", "Wood", name="MessTable")
-    # cubierta principal z=11 con huecos: piscina y dos escaleras
-    holes = [(-28, -7, -8, 7), (-36, 10, -18, 15.5), (34, -15.5, 52, -10)]
+    for (x, y) in ((-77, -3), (21.4, -6), (-37.4, 16)):
+        disc(x, y, 2.4, 0.9, 2.6, "#c0392b", "Metal", name="Extinguisher")
+    # franjas de seguridad al pie de las escaleras
+    for (x0, y0, x1, y1) in ((-26, -10.5, -24.5, -5.5), (22, 5, 23.5, 10), (58, 10, 59.5, 15.5)):
+        F(x0, y0, 1, x1, y1, 1.05, "#f2c200", "SmoothPlastic", name="HazardStripe", collide=False)
+
+    # ============================================================ CUBIERTA PRINCIPAL (z = 11)
+    holes = [(-72, -7, -54, 7), (-40.5, -10.5, -25.5, -5.5), (9.5, 5, 23.5, 10), (40, 10, 58, 15.5)]
     floor_holes(-80, -17.2, 60, 17.2, 11, t=1, holes=holes, color=TEAK, mat="WoodPlanks", name="MainDeck")
     for (x0, x1, w) in ((60, 70, 15), (70, 80, 10), (80, 88, 5)):
         box(x0, -w, 10, x1, w, 11, TEAK, "WoodPlanks", name="MainDeck")
-    stairs(-18, 12.75, 1, -36, 12.75, 11, 5.0, "#8c939c", "Metal")
-    stairs(52, -12.75, 1, 34, -12.75, 11, 5.0, "#8c939c", "Metal")
-    # piscina
-    box(-28, -7, 7.5, -8, 7, 8.5, "#2a9fd6", "CeramicTiles", name="PoolFloor")
-    for (a, b, c, d) in ((-28.6, -7.6, -8, -7), (-28.6, 7, -8, 7.6), (-28.6, -7.6, -28, 7.6), (-8, -7.6, -7.4, 7.6)):
-        box(a, b, 7.5, c, d, 11, "#e8f4fb", "CeramicTiles", name="PoolWall")
-    box(-28, -7, 8.5, -8, 7, 10.4, "#3fc3ff", "Glass", name="PoolWater", collide=False, transp=0.55)
-    for x in (-24, -18, -12):
-        box(x - 1, -11, 11, x + 1, -9, 11.8, "#ffffff", "Fabric", name="Lounger")
-        box(x - 1, 9, 11, x + 1, 11, 11.8, "#ffffff", "Fabric", name="Lounger")
-    # barandillas laterales
+    stairs(-26, -8, 1, -40, -8, 11, 4.5, "#8c939c", "Metal")       # salón -> inferior
+    stairs(22, 7.5, 1, 10, 7.5, 11, 4.5, "#8c939c", "Metal")        # vestíbulo -> inferior
+    stairs(58, 12.75, 1, 40, 12.75, 11, 5.0, "#8c939c", "Metal")    # escotilla de proa -> inferior
     for sy in (-1, 1):
         railing(-80, sy * 17.4, 60, sy * 17.4, 11)
-    # botes salvavidas (cobertura)
-    for x in (-50, 40):
-        for sy in (-1, 1):
-            box(x, sy * 15, 11, x + 9, sy * 15 + sy * 2.4, 14.2, "#ff7a1a", "SmoothPlastic", name="Lifeboat")
-    # proa: cabrestantes y cajas
-    cyl(70, -5, 12.5, 3, 3, "#555", "Metal", axis="Y", name="Winch")
-    cyl(70, 5, 12.5, 3, 3, "#555", "Metal", axis="Y", name="Winch")
-    crate(64, 0, 11, 4)
-    crate(76, -3, 11, 3)
-    box(84, -0.4, 11, 92, 0.4, 13, "#d8d8d8", "Metal", name="BowRail")
-    # popa: helipuerto
-    cyl(-70, 0, 11.15, 0.3, 18, "#2d2f33", "Concrete", axis="Z", name="Helipad")
-    box(-73, -3.5, 11.3, -72, 3.5, 11.35, "#ffd21a", "Neon", name="HMark", collide=False)
-    box(-68, -3.5, 11.3, -67, 3.5, 11.35, "#ffd21a", "Neon", name="HMark", collide=False)
-    box(-73, -0.5, 11.3, -67, 0.5, 11.35, "#ffd21a", "Neon", name="HMark", collide=False)
-    # camarotes de popa (habitaciones) x[-60,-40], techo-solárium accesible por rampa
-    wall(-60, -14, -40, -14, 11, 9, openings=[(8, 5, 0, 7.5)], color=WHITE, name="CabinWall")
-    wall(-60, 14, -40, 14, 11, 9, openings=[(8, 5, 0, 7.5)], color=WHITE, name="CabinWall")
-    wall(-60, -14, -60, 14, 11, 9, openings=[(4, 4, 3, 7), (12, 5, 0, 7.5), (21, 4, 3, 7)], color=WHITE, name="CabinWall")
-    wall(-40, -14, -40, 14, 11, 9, openings=[(3, 4, 3, 7), (12, 5, 0, 7.5), (22, 4, 3, 7)], color=WHITE, name="CabinWall")
-    wall(-60, -4, -40, -4, 11, 9, t=0.6, openings=[(3, 4, 0, 7.5), (13, 4, 0, 7.5)], color="#e8dccb", name="CabinWall")
-    wall(-60, 4, -40, 4, 11, 9, t=0.6, openings=[(3, 4, 0, 7.5), (13, 4, 0, 7.5)], color="#e8dccb", name="CabinWall")
-    for (x, y) in ((-56, -10), (-46, 10), (-56, 10)):
-        box(x - 2.5, y - 2, 11, x + 2.5, y + 2, 12.6, "#2f4e7a", "Fabric", name="Bed")
-    floor_holes(-61, -15, -39, 15, 21, t=1, color=TEAK, mat="WoodPlanks", name="SunDeck")
-    stairs(-78, -15.5, 11, -61, -15.5, 21, 3.4, "#d8d8d8", "Metal")
-    railing(-61, 15, -39, 15, 21)
-    railing(-39, -15, -39, 15, 21)
-    lamp(-50, 0, 18.6, "#fff0d0", 20, 0.9, 0.6)
-    # salón acristalado x[0,32]
-    for (x0, y0, x1, y1, ops) in ((0, -12, 32, -12, [(13.5, 5, 0, 8)]), (0, 12, 32, 12, [(13.5, 5, 0, 8)]),
-                                  (0, -12, 0, 12, [(3, 5, 0, 8), (16, 5, 0, 8)]), (32, -12, 32, 12, [(9.5, 5, 0, 8)])):
-        wall(x0, y0, x1, y1, 11, 10, t=0.6, openings=ops, color=GLASS, mat="Glass", name="SalonGlass", transp=0.55)
-    for (x, y) in ((0, -12), (0, 12), (32, -12), (32, 12), (16, -12), (16, 12)):
-        box(x - 0.6, y - 0.6, 11, x + 0.6, y + 0.6, 21, WHITE, "SmoothPlastic", name="Column")
-    box(6, -3, 11, 9, 3, 14.6, "#3a2a1f", "Wood", name="Bar")
-    for (x, y) in ((14, -7), (22, -7), (14, 7), (22, 7)):
-        box(x - 3, y - 1.5, 11, x + 3, y + 1.5, 13, "#efe6d8", "Fabric", name="Sofa")
-    box(25, -2, 11, 29, 2, 13.4, "#111111", "SmoothPlastic", name="Piano")
-    lamp(16, 0, 19.6, "#fff2d2", 26, 1.1, 1.2)
-    # techo del salón = cubierta superior z=22, con huecos para las escaleras exteriores
-    floor_holes(-2, -17.2, 34, 17.2, 22, t=1, holes=[(14, -17.2, 34, -12.6), (-2, 12.6, 18, 17.2)], color=TEAK, mat="WoodPlanks", name="UpperDeck")
-    stairs(36, -14.9, 11, 15, -14.9, 22, 4.2, "#d8d8d8", "Metal")
-    stairs(-4, 14.9, 11, 17, 14.9, 22, 4.2, "#d8d8d8", "Metal")
-    railing(-2, -17.2, 14, -17.2, 22)
-    railing(18, 17.2, 34, 17.2, 22)
-    railing(-2, -12.6, -2, 12.6, 22)
-    # puente de mando
-    wall(18, -9, 34, -9, 22, 8, openings=[(5, 5, 0, 7)], color=WHITE, name="Bridge")
-    wall(18, 9, 34, 9, 22, 8, openings=[(5, 5, 0, 7)], color=WHITE, name="Bridge")
-    wall(18, -9, 18, 9, 22, 8, openings=[(6.5, 5, 0, 7)], color=WHITE, name="Bridge")
-    wall(34, -9, 34, 9, 22, 8, openings=[(2, 14, 3, 6.5)], color=WHITE, name="Bridge")
-    box(17.5, -9.5, 30, 34.5, 9.5, 31, WHITE, "SmoothPlastic", name="BridgeRoof")
-    box(30, -6, 22, 33, 6, 25, "#2b2f36", "Metal", name="Console")
-    cyl(26, 0, 34, 6, 0.5, "#d8d8d8", "Metal", axis="Z", name="Mast")
-    lamp(26, 0, 37.5, "#ff3b3b", 10, 1, 0.5)
-    for x in (2, 10):
-        box(x - 1, -10, 22, x + 1, -8, 22.8, "#ffffff", "Fabric", name="Lounger")
-    lamp(26, 0, 29.2, "#d8f0ff", 18, 0.8, 0.5)
-    # luces de cubierta
-    for x in range(-76, 60, 16):
-        for sy in (-1, 1):
-            lamp(x, sy * 16.8, 12.2, "#fff0c8", 14, 0.6, 0.4)
-    # --- detalle de lujo (diseño propio): franjas azules, toldo, jacuzzi, escotillas, bolardos ---
-    BLUE = "#2f5fb3"
+    railing(-79.8, -17.2, -79.8, 17.2, 11)
+
+    # ---------------- piscina de popa (borde redondeado de piedra, agua iluminada, escalones)
+    F(-72, -7, 8, -54, 7, 8.5, "#2c9cc4", "CeramicTiles", name="PoolFloor")
+    for (a, b, c, d) in ((-72.4, -7.4, -54, -7), (-72.4, 7, -54, 7.4), (-72.4, -7.4, -72, 7.4), (-54, -7.4, -53.6, 7.4)):
+        F(a, b, 8, c, d, 11, "#cfe8f0", "CeramicTiles", name="PoolWall")
+    F(-72, -7, 8.5, -54, 7, 10.5, "#3fc0e8", "Glass", name="PoolWater", collide=False, transp=0.5, refl=0.25)
+    for (a, b, c, d) in ((-73.4, -8.4, -52.6, -7), (-73.4, 7, -52.6, 8.4), (-73.4, -8.4, -72, 8.4), (-54, -8.4, -52.6, 8.4)):
+        F(a, b, 11, c, d, 11.3, MARBLE, "Marble", name="PoolCoping")
+    for k in range(3):   # escalones dentro de la piscina (lado de proa)
+        F(-55.2 - 1.2 * k, -4, 8.5, -54, 4, 10.4 - k * 0.65, "#d9eef5", "CeramicTiles", name="PoolStep")
+    for (x, y) in ((-68, -6.6), (-58, -6.6), (-68, 6.6), (-58, 6.6)):
+        lamp(x, y, 9.4, "#6fe0ff", 16, 1.2, 0.5)
+    # tumbonas, sombrillas, macetas (lado de babor)
+    for x in (-77, -70, -63, -56):
+        lounger(x, -11.6, 11, yaw=0)
+    umbrella(-73.5, -14.6, 11)
+    umbrella(-59.5, -14.6, 11)
+    for (x, y) in ((-78.4, -15.8), (-78.4, 8.6), (-46.6, -15.8), (-46.6, 9.6)):
+        planter(x, y, 11)
+    sofa(-77.6, 0, 11, 9, yaw=90, color="#e6e0d4")
+    prop(-75.4, 0, 11, 4, 4, 1.4, "#3b2a1e", "Wood", name="CoffeeTable")
+    # escalera ancha iluminada a la cubierta superior (estribor)
+    stairs(-76, 15.25, 11, -56, 15.25, 22, 3.5, "#c9a27a", "WoodPlanks")
+    F(-56, 13.3, 21, -50, 17.2, 22, TEAK, "WoodPlanks", name="UpperDeck")     # rellano superior
+    slope_rail(-76, 13.4, 11, -56, 13.4, 22)
+    slope_rail(-76, 17.1, 11, -56, 17.1, 22)
+    step_lights(-76, 13.6, 11, -56, 13.6, 22, 5)
+    step_lights(-76, 16.9, 11, -56, 16.9, 22, 5)
+
+    # ---------------- superestructura de la cubierta principal x[-44, 36], y[-11, 11]
+    # babor (y = -11): ventanales del salón, puerta, puerta estanca del vestíbulo, comedor
+    glazed(-44, -11, 36, -11, 11, 10, doors=[(20, 5), (58, 4)],
+           wins=[(2, 6, 2.5, 8.5), (10, 6, 2.5, 8.5), (28, 6, 2.5, 8.5), (44, 6, 2.5, 8.5), (70, 6, 2.5, 8.5)])
+    glazed(-44, 11, 36, 11, 11, 10, doors=[(20, 5), (70, 4)],
+           wins=[(2, 6, 2.5, 8.5), (10, 6, 2.5, 8.5), (28, 6, 2.5, 8.5), (36, 6, 2.5, 8.5), (44, 6, 2.5, 8.5), (56, 8, 2.5, 8.5)])
+    glazed(-44, -11, -44, 11, 11, 10, doors=[(2, 6), (14, 6)], wins=[(8.6, 4.8, 0.4, 9.2)], dh=8)       # popa, cristal
+    glazed(36, -11, 36, 11, 11, 10, doors=[(8, 6)], wins=[(1.5, 5, 2.5, 8.5), (15.5, 5, 2.5, 8.5)])     # frente
+    wall(8, -11, 8, 11, 11, 10, t=0.6, openings=[(7, 8, 0, 8)], color="#d8c6a5", mat="Wood", name="InnerWall")
+    wall(24, -11, 24, 11, 11, 10, t=0.6, openings=[(7, 8, 0, 8)], color="#d8c6a5", mat="Wood", name="InnerWall")
+    # puerta estanca abierta del vestíbulo (babor) y una cerrada decorativa
+    prop(12.0, -11.45, 11.2, 7.6, 0.4, 6.9, "#e4e0d7", "Metal", name="WTDoorOpen", collide=False)
+    part("WTWheel", "Cylinder", (12.0, -11.6, 14.8), (0.25, 1.6, 1.6), "#9a9da1", "Metal", rot=(0, 0, 90), scale="none", collide=False)
+    watertight_door(-5, -11.35, 11, -1)
+    # equipamiento de los pasillos laterales (fotos: salvavidas, rejillas, apliques, armarios)
     for sy in (-1, 1):
-        y = sy * 18
-        box(-80, y - 0.85, 8.6, 60, y + 0.85, 9.4, BLUE, "SmoothPlastic", name="HullStripe", collide=False)
-        box(-80, y - 0.86, 5.2, 60, y + 0.86, 5.6, BLUE, "SmoothPlastic", name="HullStripe", collide=False)
-    for (x0, y0, x1, y1) in ((-2.2, -17.4, 34.2, -17.0), (-2.2, 17.0, 34.2, 17.4), (-2.2, -17.4, -1.8, 17.4)):
-        box(x0, y0, 20.4, x1, y1, 21.0, BLUE, "SmoothPlastic", name="SalonStripe", collide=False)
-    box(17.3, -9.6, 29.2, 34.7, 9.6, 29.8, BLUE, "SmoothPlastic", name="BridgeStripe", collide=False)
-    # toldo blanco curvo sobre la popa (sombra para la zona del helipuerto)
-    for i, (x0, x1, z) in enumerate(((-80, -74, 17.2), (-74, -68, 17.8), (-68, -62, 18.1))):
-        box(x0, -14, z, x1, 14, z + 0.4, WHITE, "SmoothPlastic", name="Canopy")
+        face = sy
+        yw = sy * 11.35
+        for x in (-38, -12, 4, 30):
+            wall_light(x, yw, 20.0, face)
+        lifering(-26, yw, 16, face)
+        lifering(23, yw, 16, face)
+        vent(-17.5, yw, 16.6, face)
+        vent(19.5 if sy < 0 else 33, yw, 16.6, face)
+        prop(-40, sy * 16.2, 11, 6, 2.2, 2.6, "#e8e6e0", "SmoothPlastic", name="DeckLocker")
+        prop(12, sy * 16.2, 11, 6, 2.2, 2.6, "#e8e6e0", "SmoothPlastic", name="DeckLocker")
+        prop(-2, sy * 11.9, 11, 1.8, 0.8, 3.2, "#b3261e", "Metal", name="FireCabinet")
+        planter(32, sy * 15.8, 11)
+        planter(-26 if sy > 0 else -48, sy * 15.8, 11)
+    # columnas del voladizo de popa
     for sy in (-1, 1):
-        box(-80, sy * 13.6 - 0.4, 11, -79.2, sy * 13.6 + 0.4, 17.2, WHITE, "Metal", name="CanopyPost")
-        box(-62.8, sy * 13.6 - 0.4, 11, -62, sy * 13.6 + 0.4, 18.1, WHITE, "Metal", name="CanopyPost")
-    # jacuzzi redondo en la proa
-    cyl(78, 3, 11.9, 1.8, 7, WHITE, "SmoothPlastic", axis="Z", name="JacuzziRim")
-    cyl(78, 3, 12.5, 0.4, 6, "#46c6e8", "Glass", axis="Z", name="JacuzziWater", collide=False, transp=0.35)
-    # escotillas de cubierta y bolardos (detalle náutico)
-    for (x, y) in ((-46, 6), (-6, -12), (24, 14), (52, 4), (70, -6)):
-        box(x - 1.6, y - 1.1, 11, x + 1.6, y + 1.1, 11.12, "#9aa3ab", "DiamondPlate", name="Hatch", collide=False)
+        disc(-49, sy * 16.4, 16, 1.4, 10, WH, "SmoothPlastic", name="Column")
+        disc(-49, sy * 6, 16, 1.4, 10, WH, "SmoothPlastic", name="Column")
+
+    # ---------------- salón interior x[-44, 8]: suelo de madera, techo artesonado, sofás, TV, bar
+    F(-43.7, -10.7, 11, 7.7, 10.7, 11.05, "#6e4325", "WoodPlanks", name="SalonFloor", collide=False)
+    F(-38, 0.5, 11.05, -26, 9.5, 11.1, "#6d6e70", "Fabric", name="Rug", collide=False)
+    floor_holes(-43.7, -10.7, 7.7, 10.7, 21, t=0.5, holes=[(-41, -6.5, -35, -1.5), (-27, -6.5, -21, -1.5), (-13, -6.5, -7, -1.5),
+                                                          (-41, 1.5, -35, 6.5), (-27, 1.5, -21, 6.5), (-13, 1.5, -7, 6.5)],
+                color=CREAM, mat="SmoothPlastic", name="Ceiling", collide=False)
+    for (x0, y0, x1, y1) in ((-41, -6.5, -35, -1.5), (-27, -6.5, -21, -1.5), (-13, -6.5, -7, -1.5),
+                             (-41, 1.5, -35, 6.5), (-27, 1.5, -21, 6.5), (-13, 1.5, -7, 6.5)):
+        F(x0, y0, 20.9, x1, y1, 21, "#d9cbb0", "SmoothPlastic", name="Coffer", collide=False)
+        disc((x0 + x1) / 2, (y0 + y1) / 2, 20.85, 6, 0.15, "#5a3d26", "Wood", name="CofferRing", collide=False)
+        disc((x0 + x1) / 2, (y0 + y1) / 2, 20.8, 4.2, 0.15, "#fff1d6", "Neon", name="CofferLight", collide=False)
+        lamp((x0 + x1) / 2, (y0 + y1) / 2, 20.2, "#ffe2b8", 22, 0.85, 0.3)
+    for sy in (-1, 1):   # banda LED perimetral y zócalo de madera
+        F(-43.4, sy * 10.3 - 0.1, 20.2, 7.4, sy * 10.3 + 0.1, 20.4, "#ffd9a0", "Neon", name="Cove", collide=False)
+        for (x0, x1) in ((-43.7, -24.2), (-18.8, 7.7)):
+            F(x0, sy * 10.55 - 0.15, 11, x1, sy * 10.55 + 0.15, 13.4, WOOD_IN, "Wood", name="Wainscot", collide=False)
+    # zona de estar (estribor, popa)
+    sofa(-32, 9.2, 11, 12, yaw=0)
+    sofa(-24.4, 5, 11, 8, yaw=-90)
+    prop(-32, 5, 11, 6, 3.2, 1.3, "#2b1d14", "Wood", name="CoffeeTable")
+    prop(-32, 5, 12.3, 5.6, 2.8, 0.1, "#9fb8c8", "Glass", name="TableGlass", transp=0.4, collide=False)
+    prop(-32, -3.2, 11, 9, 1.6, 2.2, "#2b1d14", "Wood", name="TVUnit")
+    prop(-32, -3.5, 13.6, 8, 0.3, 4.4, "#0e1822", "Glass", name="TV", refl=0.3)
+    prop(-32, -3.32, 13.9, 7.4, 0.1, 3.8, "#2c6f9e", "Neon", name="TVScreen", collide=False, transp=0.35)
+    # comedor central y columnas de mármol
+    prop(-12, 0, 11, 13, 4.4, 2.9, WOOD_IN, "Wood", name="DiningTable")
+    for k in range(4):
+        for sy in (-1, 1):
+            prop(-15.6 + k * 2.4, sy * 2.2, 11, 1.6, 1.6, 1.6, "#d9d1c3", "Fabric", name="Chair")
+            prop(-15.6 + k * 2.4, sy * 2.75, 12.6, 1.6, 0.4, 2, "#d9d1c3", "Fabric", name="ChairBack", collide=False)
+    for sy in (-1, 1):
+        disc(-20, sy * 7, 16, 1.8, 10, MARBLE, "Marble", name="Column")
+    # bar y piano (proa del salón)
+    prop(1, 7.5, 11, 10, 2.4, 3.6, "#2b1d14", "Wood", name="Bar")
+    prop(1, 7.5, 14.6, 10.4, 2.8, 0.25, MARBLE, "Marble", name="BarTop")
+    prop(1, 10.4, 14, 11, 0.8, 5, "#3b2a1e", "Wood", name="BarShelf", collide=False)
+    for k in range(8):
+        disc(-3.5 + k * 1.3, 10.25, 16.9, 0.45, 1.2, ("#2f7d4f", "#8c2d2d", "#c9a227", "#2a5d8c")[k % 4], "Glass", name="Bottle", collide=False)
+    for k in range(4):
+        disc(-2.5 + k * 1.8, 5.2, 12.4, 1.2, 2.8, "#3a3a3a", "Metal", name="Stool")
+    prop(-1, -6.5, 11, 5.5, 3.6, 3.1, "#0c0c0c", "SmoothPlastic", name="Piano", refl=0.15)
+    for (x, y) in ((-42.4, -9.4), (-42.4, 9.4), (6.6, -9.6)):
+        planter(x, y, 11)
+    # barandilla de cristal del hueco de escalera del salón
+    railing(-40.5, -5.5, -25.5, -5.5, 11)
+    railing(-25.5, -10.5, -25.5, -5.5, 11)
+
+    # ---------------- vestíbulo x[8, 24]: escalera al salón superior (babor) y a la inferior (estribor)
+    F(8.3, -10.7, 11, 23.7, 10.7, 11.05, MARBLE, "Marble", name="FoyerFloor", collide=False)
+    stairs(10, -7.5, 11, 23, -7.5, 22, 4.5, "#5a3d26", "WoodPlanks")
+    railing(11, 5, 23.5, 5, 11)
+    railing(23.5, 5, 23.5, 10, 11)
+    floor_holes(8.3, -10.7, 23.7, 10.7, 21, t=0.4, holes=[(9.5, -10.7, 23.7, -5)], color=CREAM, name="Ceiling", collide=False)
+    lamp(16, 0, 20.2, "#ffe2b8", 22, 0.9, 0.5)
+    lamp(16, 7.5, 18, "#ffe2b8", 14, 0.6, 0.3)
+    # comedor de proa x[24, 36]
+    F(24.3, -10.7, 11, 35.7, 10.7, 11.05, "#6e4325", "WoodPlanks", name="SalonFloor", collide=False)
+    F(24.3, -10.7, 20.6, 35.7, 10.7, 21, CREAM, "SmoothPlastic", name="Ceiling", collide=False)
+    prop(30, -9.4, 11, 14, 2.4, 3.4, "#e9e6df", "SmoothPlastic", name="Galley")
+    prop(30, -9.4, 14.4, 14.2, 2.6, 0.2, "#2b2b2b", "Granite", name="GalleyTop")
+    prop(25.6, -9.6, 11, 3, 2.4, 7, "#b9bcc0", "Metal", name="Fridge")
+    prop(30, 4, 11, 9, 4, 2.9, WOOD_IN, "Wood", name="DiningTable")
+    for k in range(3):
+        for sy in (-1, 1):
+            prop(28.4 + k * 1.6, 4 + sy * 1.9, 11, 1.5, 1.5, 1.6, "#cbbfa8", "Fabric", name="Chair")
+    lamp(30, 0, 20.2, "#ffe2b8", 22, 0.9, 0.5)
+
+    # ---------------- proa (cubierta principal) x[36, 94]
+    stairs(54, -15.25, 11, 37, -15.25, 22, 3.5, "#c9a27a", "WoodPlanks")   # a la terraza superior
+    slope_rail(54, -13.4, 11, 37, -13.4, 22)
+    slope_rail(54, -17.1, 11, 37, -17.1, 22)
+    step_lights(54, -13.6, 11, 37, -13.6, 22, 4)
+    railing(40, 10, 58, 10, 11)
+    railing(58, 10, 58, 15.5, 11)
+    # lancha auxiliar sobre calzos (cobertura central)
+    prop(48, 0, 11, 2, 7, 1.4, "#3b3b3b", "Metal", name="Chock")
+    prop(48, 0, 12.4, 22, 8, 2.6, "#f4f4f0", "SmoothPlastic", name="Tender")
+    prop(48, 0, 11.9, 21, 7.6, 0.6, "#1d2a44", "SmoothPlastic", name="TenderKeel")
+    prop(48.5, 0, 15, 5, 6, 0.3, "#9fb8c8", "Glass", name="TenderScreen", collide=False, transp=0.4, yaw=0)
+    prop(46, 0, 15, 7, 6.4, 1.2, "#5d5a55", "Fabric", name="TenderSeat")
+    # solárium de proa, jacuzzi, chigres, bolardos y taquillas
+    for sy in (-1, 1):
+        prop(64, sy * 5.2, 11, 9, 7, 1.0, "#e9e4da", "SmoothPlastic", name="SunPad")
+        prop(64, sy * 5.2, 12, 8.6, 6.6, 0.6, "#5d5a55", "Fabric", name="SunPadCushion")
+        cyl(80, sy * 3, 12.5, 3, 3, "#555", "Metal", axis="Y", name="Winch")
+        prop(84, sy * 1.8, 11, 10, 0.5, 0.3, "#6d6d6d", "Metal", name="AnchorChain", yaw=sy * 12, collide=False)
+        prop(58, sy * 9.5, 11, 5, 2.6, 3, "#e8e6e0", "SmoothPlastic", name="DeckLocker")
+    disc(74, 0, 12.2, 11, 2.4, WH, "SmoothPlastic", name="JacuzziRim")
+    disc(74, 0, 13.2, 9.4, 0.4, "#46c6e8", "Glass", name="JacuzziWater", collide=False, transp=0.35)
+    lamp(74, 0, 12.8, "#6fe0ff", 14, 1, 0.4)
+    disc(91, 0, 15, 0.35, 8, "#d8d8d8", "Metal", name="Flagpole")
     for x in (-74, -40, 0, 30, 56):
         for sy in (-1, 1):
             cyl(x, sy * 16.4, 11.6, 1.2, 1.1, "#d9dde2", "Metal", axis="Z", name="Bollard")
-    # macetas blancas redondas con arbustos
-    for (x, y) in ((-34, -14), (-2, 14.5), (36, -14.5), (58, 12)):
-        cyl(x, y, 12, 2, 2.6, WHITE, "SmoothPlastic", axis="Z", name="Planter")
-        ball(x, y, 13.6, 2.4, "#4f7a33", "LeafyGrass", collide=False)
-    # mástil con radar sobre el puente
-    box(25.4, -0.4, 31, 26.6, 0.4, 33, WHITE, "Metal", name="RadarBase")
-    box(23, -0.2, 33.2, 29, 0.2, 33.5, "#2b2f36", "Metal", name="Radar")
+    for x in range(-76, 60, 16):
+        for sy in (-1, 1):
+            if not (-50 < x < 38):
+                lamp(x, sy * 16.8, 12.2, "#fff0c8", 14, 0.6, 0.4)
 
-    # apariciones
-    for (x, y, z) in ((-74, -10, 11), (-74, 10, 11), (-66, 0, 11.3), (-50, -9, 11), (-50, 9, 11), (-32, -12, 11), (-4, 12, 11),
-                      (-4, -14, 11), (7, -8, 11), (20, 0, 11), (44, 6, 11), (66, -8, 11), (66, 8, 11), (-66, 0, 1),
-                      (-30, 0, 1), (8, 0, 1), (40, 0, 1), (-50, 8, 21), (6, 4, 22), (-22, 14, 1), (50, -12, 1)):
+    # ============================================================ CUBIERTA SUPERIOR (z = 22)
+    floor_holes(-50, -17.2, 38, 17.2, 22, t=1, holes=[(9.5, -10, 23.5, -5)], color=TEAK, mat="WoodPlanks", name="UpperDeck")
+    round_cap(-50, 8, 17.2, 22, 1, TEAK, "WoodPlanks", "UpperDeck")
+    cap = half_ellipse(-50, 8, 17.2)
+    fascia_line(cap, 22)
+    fascia_line([(-50, 17.45), (38, 17.45)], 22)
+    fascia_line([(-50, -17.45), (38, -17.45)], 22)
+    fascia_line([(38.2, -17.45), (38.2, 17.45)], 22)
+    # voladizo: techo claro con focos sobre los pasillos y la popa
+    for sy in (-1, 1):
+        F(-50, sy * 11.3, 20.6, 38, sy * 17.2, 20.95, CREAM, name="Soffit", collide=False)
+        for x in (-46, -34, -22, -10, 2, 14, 26, 36):
+            disc(x, sy * 14.2, 20.55, 1.2, 0.1, "#fff4dc", "Neon", name="Downlight", collide=False)
+        for x in (-40, -16, 8, 32):
+            lamp(x, sy * 14.2, 20.2, "#ffd9a0", 16, 0.8, 0.3)
+    F(-50, -11.3, 20.6, -44.3, 11.3, 20.95, CREAM, name="Soffit", collide=False)
+    lamp(-47, 0, 20.2, "#ffd9a0", 18, 0.8, 0.3)
+    # barandillas (hueco en la llegada de las escaleras)
+    for i in range(len(cap) - 1):
+        my = (cap[i][1] + cap[i + 1][1]) / 2
+        if my < 12.8:
+            railing(cap[i][0], cap[i][1], cap[i + 1][0], cap[i + 1][1], 22)
+    railing(-56, 17.2, 38, 17.2, 22)
+    railing(-50, -17.2, 38, -17.2, 22)
+    railing(38, -13.1, 38, 17.2, 22)
+    railing(9.5, -5, 23.5, -5, 22)
+    railing(9.5, -10, 9.5, -5, 22)
+    # salón superior x[-30, 6] y vestíbulo alto x[6, 30]
+    glazed(-30, -10, 30, -10, 22, 8, doors=[(22, 5)], wins=[(2, 8, 2, 7), (12, 8, 2, 7), (29, 7, 2, 7), (40, 8, 2, 7), (50, 8, 2, 7)], dh=6.8)
+    glazed(-30, 10, 30, 10, 22, 8, doors=[(22, 5)], wins=[(2, 8, 2, 7), (12, 8, 2, 7), (29, 7, 2, 7), (40, 8, 2, 7), (50, 8, 2, 7)], dh=6.8)
+    glazed(-30, -10, -30, 10, 22, 8, doors=[(2, 5), (13, 5)], wins=[(7.4, 5.2, 0.4, 7.4)], dh=6.8)
+    glazed(30, -10, 30, 10, 22, 8, doors=[(7.5, 5)], wins=[(1, 5.5, 2, 7), (13.5, 5.5, 2, 7)], dh=6.8)
+    wall(6, -10, 6, 10, 22, 8, t=0.6, openings=[(6, 8, 0, 6.8)], color="#d8c6a5", mat="Wood", name="InnerWall")
+    F(-29.7, -9.7, 22, 29.7, 9.7, 22.05, "#5f3b22", "WoodPlanks", name="SalonFloor", collide=False)
+    F(-29.7, -9.7, 29.6, 29.7, 9.7, 30, CREAM, name="Ceiling", collide=False)
+    for x in (-22, -10, 16):
+        disc(x, 0, 29.55, 5, 0.12, "#fff1d6", "Neon", name="CofferLight", collide=False)
+        lamp(x, 0, 29, "#ffe2b8", 22, 0.85, 0.3)
+    sofa(-22, -7.6, 22, 11, yaw=180, color="#cfc6b6")
+    sofa(-22, 3.6, 22, 11, yaw=0, color="#cfc6b6")
+    prop(-22, -2, 22, 6, 3, 1.3, "#2b1d14", "Wood", name="CoffeeTable")
+    prop(-29.2, -2, 23.8, 0.3, 8, 4.4, "#0e1822", "Glass", name="TV")
+    prop(-29.05, -2, 24.1, 0.1, 7.4, 3.8, "#2c6f9e", "Neon", name="TVScreen", collide=False, transp=0.35)
+    prop(-6, 4, 22, 5, 5, 2.9, "#1f4d2c", "Fabric", name="CardTable")
+    for (dx, dy) in ((-3.4, 0), (3.4, 0), (0, -3.4), (0, 3.4)):
+        prop(-6 + dx / MAP_SCALE, 4 + dy / MAP_SCALE, 22, 1.6, 1.6, 1.6, "#3b2a1e", "Leather", name="Chair")
+    prop(-2, -8.4, 22, 8, 2.2, 3.6, "#2b1d14", "Wood", name="Bar")
+    prop(-2, -8.4, 25.6, 8.4, 2.6, 0.25, MARBLE, "Marble", name="BarTop")
+    for (x, y) in ((4.6, 8.6), (-28.6, 8.6), (28.4, 8.4), (28.4, -8.4)):
+        planter(x, y, 22)
+    # cubierta de popa superior: mesa redonda, butacas, sombrilla
+    disc(-40, -5, 23.45, 5, 0.3, "#f0ede6", "Marble", name="RoundTable")
+    disc(-40, -5, 22.7, 0.8, 1.4, "#8a8a8a", "Metal", name="TableLeg")
+    for k in range(5):
+        a = math.radians(k * 72)
+        prop(-40 + math.cos(a) * 3.6 / MAP_SCALE, -5 + math.sin(a) * 3.6 / MAP_SCALE, 22, 1.8, 1.8, 1.7, "#d6cdbd", "Fabric", name="Chair")
+    umbrella(-40, -5, 22, d=11)
+    sofa(-53, 0, 22, 12, yaw=90, color="#e6e0d4")
+    lounger(-38, 7, 22, yaw=0)
+    lounger(-34, 7, 22, yaw=0)
+    for sy in (-1, 1):   # pasillos altos
+        wall_light(-12, sy * 10.35, 27, sy)
+        wall_light(18, sy * 10.35, 27, sy)
+        lifering(-26, sy * 10.35, 25.5, sy)
+        prop(26, sy * 16.4, 22, 5, 1.6, 2.4, "#e8e6e0", "SmoothPlastic", name="DeckLocker")
+    # escaleras exteriores al puente (ambos lados)
+    for sy in (-1, 1):
+        stairs(-44, sy * 13.5, 22, -22, sy * 13.5, 31, 3.5, "#c9a27a", "WoodPlanks")
+        slope_rail(-44, sy * 11.7, 22, -22, sy * 11.7, 31)
+        step_lights(-44, sy * 11.9, 22, -22, sy * 11.9, 31, 4)
+
+    # ============================================================ CUBIERTA DEL PUENTE (z = 31)
+    F(-30, -10.6, 30, 32, 10.6, 31, TEAK, "WoodPlanks", name="BridgeDeck")
+    for sy in (-1, 1):
+        F(-22, sy * 10.6, 30, 32, sy * 15.5, 31, TEAK, "WoodPlanks", name="BridgeDeck")
+        F(-21.6, sy * 10.6, 29.6, 32, sy * 15.5, 29.95, CREAM, name="Soffit", collide=False)
+        lamp(0, sy * 13, 29.4, "#ffd9a0", 14, 0.7, 0.3)
+        lamp(22, sy * 13, 29.4, "#ffd9a0", 14, 0.7, 0.3)
+        fascia_line([(-22, sy * 15.7), (32.2, sy * 15.7)], 31, h=1.4)
+        fascia_line([(-30.2, sy * 10.8), (-22, sy * 10.8)], 31, h=1.4)
+        railing(-21.5, sy * 15.5, 32, sy * 15.5, 31)
+        railing(-30, sy * 10.6, -22.5, sy * 10.6, 31)
+        railing(32, sy * 9.2, 32, sy * 15.5, 31)
+    fascia_line([(-30.2, -10.8), (-30.2, 10.8)], 31, h=1.4)
+    railing(-30, -10.6, -30, 10.6, 31)
+    # puente de mando x[16, 32]
+    glazed(16, -9, 16, 9, 31, 7, doors=[(6.5, 5)], wins=[(1, 4, 2.5, 5.6), (13, 4, 2.5, 5.6)], dh=6.4)
+    glazed(16, -9, 32, -9, 31, 7, doors=[(3, 4.5)], wins=[(9, 6, 2.5, 5.6)], dh=6.4)
+    glazed(16, 9, 32, 9, 31, 7, doors=[(3, 4.5)], wins=[(9, 6, 2.5, 5.6)], dh=6.4)
+    wall(32, -9, 32, 9, 31, 7, t=0.6, openings=[(0.8, 16.4, 2.4, 6.4)], color=WH, name="SuperWall")
+    part("Windscreen", "Block", (32.15, 0, 35.4), (0.15, 16.4, 4.1), WIN, "Glass", rot=(0, tilt(-14), 0), transp=0.45, refl=0.35, scale="force")
+    for yy in (-4.1, 0, 4.1):
+        part("Mullion", "Block", (32.2, yy, 35.4), (0.2, 0.3, 4.1), "#2a2d33", "Metal", rot=(0, tilt(-14), 0), scale="force")
+    F(15, -10, 38, 34, 10, 39, WH, name="BridgeRoof")
+    fascia_line([(15, -10.1), (34.1, -10.1), (34.1, 10.1), (15, 10.1), (15, -10.1)], 39.1, h=1.3)
+    F(16.3, -8.7, 31, 31.7, 8.7, 31.05, "#3a3d42", "Fabric", name="BridgeFloor", collide=False)
+    prop(30.6, 0, 31, 2.4, 15, 3.0, "#23272d", "Metal", name="Console")
+    for k in range(5):
+        prop(30.1, -5.6 + k * 2.8, 34, 0.2, 2.2, 1.4, ("#2c9e6f", "#2c6f9e", "#c98a2c", "#2c6f9e", "#2c9e6f")[k], "Neon",
+             name="ConsoleScreen", collide=False, transp=0.2)
+    disc(28.4, 0, 32.4, 1.8, 2.8, "#1b1b1b", "Leather", name="HelmChair")
+    prop(20, -6, 31, 4, 3, 3.2, "#3b2a1e", "Wood", name="ChartTable")
+    lamp(24, 0, 37.2, "#d8f0ff", 18, 0.8, 0.4)
+    # solárium del puente: jacuzzi elevado, colchonetas, bar
+    disc(-14, 0, 32.2, 12, 2.4, WH, "SmoothPlastic", name="JacuzziRim")
+    disc(-14, 0, 33.2, 10.4, 0.4, "#46c6e8", "Glass", name="JacuzziWater", collide=False, transp=0.35)
+    lamp(-14, 0, 32.8, "#6fe0ff", 14, 1, 0.4)
+    for sy in (-1, 1):
+        prop(-25, sy * 5.5, 31, 7, 6, 1.0, "#e9e4da", name="SunPad")
+        prop(-25, sy * 5.5, 32, 6.6, 5.6, 0.6, "#5d5a55", "Fabric", name="SunPadCushion")
+        lounger(0, sy * 7.5, 31, yaw=0)
+        lounger(4, sy * 7.5, 31, yaw=0)
+    prop(9, -5.5, 31, 7, 2.2, 3.6, "#2b1d14", "Wood", name="Bar")
+    prop(9, -5.5, 34.6, 7.4, 2.6, 0.25, MARBLE, "Marble", name="BarTop")
+    umbrella(6, 6, 31, d=10)
+    # mástil de radar sobre el puente
+    for sy in (-1, 1):
+        F(21, sy * 7.6, 39, 23, sy * 6.4, 45, WH, name="Mast")
+    F(20.6, -8, 45, 23.4, 8, 46.2, WH, name="Mast")
+    F(21.2, -0.8, 46.2, 22.8, 0.8, 49, WH, name="Mast")
+    for sy in (-1, 1):
+        disc(22, sy * 4.8, 46.6, 1.2, 0.8, "#cfcfcf", "Metal", name="DomeBase")
+        ball(22, sy * 4.8, 48.6, 4.2, "#f4f4f2", "SmoothPlastic", name="RadarDome")
+    prop(22, 0, 49, 9, 0.8, 0.5, "#2b2f36", "Metal", name="Radar")
+    for (yy, hh) in ((-2.5, 7), (2.5, 9)):
+        disc(22.8, yy, 46.2 + hh / 2, 0.25, hh, "#d8d8d8", "Metal", name="Antenna", collide=False)
+    lamp(22, 0, 50.4, "#ff3b3b", 10, 1, 0.5)
+
+    # ============================================================ APARICIONES
+    for (x, y, z) in (
+            # popa / piscina
+            (-77, -6, 11), (-76, 10, 11), (-66.5, -12.5, 11), (-48, 2, 11),
+            # pasillos laterales
+            (-30, -14, 11), (-10, 14, 11), (20, -14, 11), (30, 14, 11),
+            # salón, vestíbulo, comedor
+            (-12, -6, 11), (-38, 4, 11), (16, 0, 11), (30, -4, 11),
+            # proa
+            (42, -6, 11), (62, 10, 11), (62, -10, 11), (82, 0, 11),
+            # cubierta superior y salón alto
+            (-46, -9, 22), (-44, 8, 22), (-14, 4, 22), (24, 4, 22), (34, 8, 22), (0, 13.5, 22),
+            # puente
+            (-26, 0, 31), (2, -2, 31), (24, 0, 31),
+            # cubierta inferior
+            (-66, 0, 1), (-30, 0, 1), (8, 0, 1), (40, 0, 1), (-70, -10, 1), (34, 8, 1), (-36, 12, 1)):
         spawn(x, y, z)
     bounds(-100, -38, -6, 100, 38, 60)
-    return {"MareaNegra": {"KillY": -3}}
+    skip = "YS_Canopy,YS_FasciaUpper,YS_FasciaBlueUpper,YS_FasciaSun,YS_FasciaBlueSun,YS_FasciaBridge,YS_FasciaBlueBridge"
+    return {"MareaNegra": {"KillY": -3, "SkinSkip": skip}}
 
 # ==================================================================== MAPA 2: PRUEBA 59
 def house(cx, cy, yaw, wall_col, trim, roof):

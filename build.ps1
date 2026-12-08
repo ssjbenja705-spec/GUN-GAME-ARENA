@@ -25,6 +25,7 @@ if ($Audio) {
 Push-Location $root
 Write-Host "3/5 Lune: modelos de Roblox"
 & "$tools\lune.exe" run tools/build_assets.luau
+& "$tools\lune.exe" run tools/gen_map_data.luau
 Write-Host "4/5 Pruebas"
 & "$tools\lune.exe" run tests/run.luau
 if ($LASTEXITCODE -ne 0) { Pop-Location; throw "Pruebas fallidas" }

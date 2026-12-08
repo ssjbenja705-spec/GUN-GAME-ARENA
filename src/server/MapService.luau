@@ -11,6 +11,7 @@ local MapConfig = require(Shared.MapConfig)
 local GameConfig = require(Shared.GameConfig)
 local SkinData = require(Shared.MapSkinData)
 local InsertService = game:GetService("InsertService")
+local MapBuilder = require(script.Parent:WaitForChild("MapBuilder"))
 
 local MapService = {}
 local ctx: any
@@ -62,11 +63,16 @@ local function applySkin(id: string, m: Model)
 	if not data or not meshes then
 		return
 	end
+	-- piezas de la piel que el mapa reconstruido ya no usa (p. ej. cantos de cubiertas antiguas)
+	local skip: { [string]: boolean } = {}
+	for name in string.gmatch((m:GetAttribute("SkinSkip") :: string?) or "", "[^,]+") do
+		skip[name] = true
+	end
 	local folder = Instance.new("Folder")
 	folder.Name = "Skin"
 	local n = 0
 	for _, p in data.Pieces do
-		local src = meshes[p.Name]
+		local src = not skip[p.Name] and meshes[p.Name]
 		if src then
 			local mp = src:Clone()
 			mp.Size = Vector3.new(p.Size[1], p.Size[2], p.Size[3])
@@ -98,7 +104,53 @@ local function applySkin(id: string, m: Model)
 	print(string.format("[GunGame] Piel del mapa %s: %d mallas", id, n))
 end
 
+------------------------------------------------------------------ mapas desde módulos de datos
+-- Los módulos MapData_<Id> (junto a este script) contienen la geometría exportada desde Blender.
+-- Al arrancar se reconstruyen y sustituyen a la plantilla de ServerStorage.Maps y a la vista
+-- previa del menú, para que el juego publicado use siempre la versión más reciente del mapa.
+local templatesReady = false
+local function ensureTemplates()
+	if templatesReady then
+		return
+	end
+	templatesReady = true
+	local maps = ServerStorage:FindFirstChild("Maps")
+	if not maps then
+		maps = Instance.new("Folder")
+		maps.Name = "Maps"
+		maps.Parent = ServerStorage
+	end
+	local assets = game:GetService("ReplicatedStorage"):WaitForChild("GunGame"):FindFirstChild("Assets")
+	for _, mod in script.Parent:GetChildren() do
+		local id = mod:IsA("ModuleScript") and string.match(mod.Name, "^MapData_(.+)$")
+		if id then
+			local ok, res = pcall(function()
+				return MapBuilder.Build(require(mod) :: any)
+			end)
+			if ok then
+				local old = (maps :: Instance):FindFirstChild(id)
+				if old then
+					old:Destroy()
+				end
+				res.Parent = maps
+				local previews = assets and assets:FindFirstChild("MapPreviews")
+				if previews then
+					local oldPreview = previews:FindFirstChild(id)
+					if oldPreview then
+						oldPreview:Destroy()
+					end
+					MapBuilder.Preview(res).Parent = previews
+				end
+				print(string.format("[GunGame] Mapa %s reconstruido desde datos: %d piezas", id, #res:GetDescendants()))
+			else
+				warn("[GunGame] No se pudo reconstruir el mapa " .. id .. ": " .. tostring(res))
+			end
+		end
+	end
+end
+
 function MapService.Validate(id: string): (boolean, string?)
+	ensureTemplates()
 	local maps = ServerStorage:FindFirstChild("Maps")
 	local m = maps and maps:FindFirstChild(id)
 	if not m then
@@ -253,6 +305,7 @@ end
 
 function MapService.Init(c: any)
 	ctx = c
+	task.defer(ensureTemplates)
 end
 
 return MapService

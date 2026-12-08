@@ -1,0 +1,129 @@
+--!strict
+-- MapBuilder: reconstruye un mapa a partir de un módulo de datos MapData_<Id> (generado desde
+-- Blender por tools/gen_map_data.luau). Así la geometría viaja junto al código y el juego publicado
+-- recibe el mapa nuevo sin depender de ServerStorage.Maps.
+-- Formato de cada línea de Parts (separador ";"):
+--   forma(B/W/C/S) ; carpeta(G/S/B/L/W) ; nombre# ; px,py,pz ; sx,sy,sz ; rx,ry,rz (radianes, vacío = sin giro)
+--   ; color# ; material# ; transparencia ; colisión(1/0) ; reflectancia ; extra ("L<alcance>,<brillo>" = luz)
+
+local MapBuilder = {}
+
+local FOLDERS = { G = "Geometry", S = "Spawns", L = "Lights", W = "Water", B = "Bounds" }
+
+local function nums(s: string): { number }
+	local t = {}
+	for v in string.gmatch(s, "[^,]+") do
+		table.insert(t, tonumber(v) :: number)
+	end
+	return t
+end
+
+function MapBuilder.Build(data: any): Model
+	local m = Instance.new("Model")
+	m.Name = data.Id
+	local folders: { [string]: Instance } = {}
+	for _, n in { "Geometry", "Spawns", "Lights", "Water" } do
+		local f = Instance.new("Folder")
+		f.Name = n
+		f.Parent = m
+		folders[n] = f
+	end
+	local mats: { Enum.Material } = {}
+	for i, name in data.Materials do
+		mats[i] = (Enum.Material :: any)[name] or Enum.Material.SmoothPlastic
+	end
+	local cols: { Color3 } = {}
+	for i, c in data.Colors do
+		cols[i] = Color3.new(c[1], c[2], c[3])
+	end
+	for line in string.gmatch(data.Parts, "[^\n]+") do
+		local f = string.split(line, ";")
+		if #f < 11 then
+			continue
+		end
+		local shape = f[1]
+		local p = Instance.new(if shape == "W" then "WedgePart" else "Part") :: BasePart
+		if shape == "C" then
+			(p :: Part).Shape = Enum.PartType.Cylinder
+		elseif shape == "S" then
+			(p :: Part).Shape = Enum.PartType.Ball
+		end
+		p.Name = data.Names[tonumber(f[3]) :: number]
+		local pos, size = nums(f[4]), nums(f[5])
+		p.Size = Vector3.new(size[1], size[2], size[3])
+		local cf = CFrame.new(pos[1], pos[2], pos[3])
+		if f[6] ~= "" then
+			local r = nums(f[6])
+			cf *= CFrame.fromEulerAnglesXYZ(r[1], r[2], r[3])
+		end
+		p.CFrame = cf
+		p.Color = cols[tonumber(f[7]) :: number]
+		p.Material = mats[tonumber(f[8]) :: number]
+		p.Transparency = tonumber(f[9]) or 0
+		p.Anchored = true
+		p.CanCollide = f[10] == "1"
+		p.Reflectance = tonumber(f[11]) or 0
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		if not p.CanCollide and p.Transparency >= 0.99 then
+			p.CanQuery = false
+			p.CanTouch = false
+		end
+		local extra = f[12]
+		if extra and string.sub(extra, 1, 1) == "L" then
+			local lv = nums(string.sub(extra, 2))
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = false
+			local l = Instance.new("PointLight")
+			l.Range = lv[1] or 16
+			l.Brightness = lv[2] or 1
+			l.Color = p.Color
+			l.Shadows = false
+			l.Parent = p
+		end
+		local folder = FOLDERS[f[2]] or "Geometry"
+		if folder == "Bounds" then
+			p.Name = "Bounds"
+			p.Parent = m
+		elseif folder == "Spawns" then
+			p.Name = "Spawn"
+			p.Parent = folders.Spawns
+		else
+			if folder == "Water" then
+				p.CanQuery = false
+				p.CanTouch = false
+			end
+			p.Parent = folders[folder]
+		end
+	end
+	for k, v in data.Attrs do
+		m:SetAttribute(k, v)
+	end
+	return m
+end
+
+-- Vista previa ligera para el menú (solo piezas grandes y visibles, sin luces)
+function MapBuilder.Preview(m: Model): Model
+	local pm = Instance.new("Model")
+	pm.Name = m.Name
+	for _, folderName in { "Geometry", "Water" } do
+		local folder = m:FindFirstChild(folderName)
+		if folder then
+			for _, p in folder:GetChildren() do
+				if p:IsA("BasePart") and p.Transparency < 0.9 then
+					local big = math.max(p.Size.X, p.Size.Y, p.Size.Z)
+					if big >= 4 and big < 300 then
+						local q = p:Clone()
+						q:ClearAllChildren()
+						q.Parent = pm
+					end
+				end
+			end
+		end
+	end
+	return pm
+end
+
+return MapBuilder
