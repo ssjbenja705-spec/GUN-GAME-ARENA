@@ -20,7 +20,7 @@ local touchGui: ScreenGui? = nil
 -- Dedos que mueven la cámara (multitáctil): los que empiezan en la zona libre y también los que
 -- empiezan en DISPARAR / APUNTAR (se puede arrastrar el botón para mirar mientras se dispara).
 local lookTouches: { [InputObject]: Vector2 } = {}
-local buttons: { [string]: GuiButton } = {}
+local buttons: { [string]: GuiObject } = {}
 
 local function fire(name: string, began: boolean)
 	if held[name] == began and name ~= "Reload" and name ~= "Melee" then
@@ -213,6 +213,55 @@ function Input.RefreshTouch()
 	end
 end
 
+-- Botón táctil bajo un dedo (o nil). InputObject.Position no incluye la barra superior y la
+-- ScreenGui ignora ese margen, así que se resta el inset. Zona táctil un 15 % mayor que el dibujo.
+local function hitButton(pos: Vector3): any?
+	if not touchGui or not touchGui.Enabled then
+		return nil
+	end
+	local inset = if touchGui.IgnoreGuiInset then GuiService:GetGuiInset() else Vector2.zero
+	local p = Vector2.new(pos.X, pos.Y) + inset
+	local best, bestD = nil, math.huge
+	for _, b in LAYOUT do
+		local btn = buttons[b.name]
+		if btn and btn.Visible then
+			local c = btn.AbsolutePosition + btn.AbsoluteSize / 2
+			local r = btn.AbsoluteSize.X / 2 * 1.15
+			local d = (p - c).Magnitude
+			if d <= r and d < bestD then
+				best, bestD = b, d
+			end
+		end
+	end
+	return best
+end
+
+local function pressButton(b: any, io: InputObject)
+	local btn = buttons[b.name]
+	local action = if b.name == "Fire2" then "Fire" else b.name
+	if action == "Aim" or action == "Sprint" or action == "Crouch" then
+		fire(action, not held[action]) -- alternar en táctil
+	elseif action == "Board" then
+		fire("Board", not held.Board)
+	else
+		fire(action, true)
+		if RELEASE_ON_END[action] then
+			pressTouches[io] = action
+		end
+	end
+	if DRAG_LOOK[b.name] then
+		addLookTouch(io)
+	end
+	if btn then
+		btn.BackgroundColor3 = Color3.new(1, 1, 1)
+		UI.Tween(btn, 0.06, { BackgroundTransparency = 0.7 })
+		local sc = btn:FindFirstChildOfClass("UIScale") or UI.New("UIScale", { Parent = btn })
+		sc.Scale = 0.88
+		UI.Tween(sc, 0.18, { Scale = 1 }, Enum.EasingStyle.Back)
+		task.delay(0.15, Input.RefreshTouch)
+	end
+end
+
 local function buildTouch()
 	local sg = UI.Screen("TouchControls", 20, false)
 	-- los botones usan su propia escala por altura de pantalla (REF_H); sin la escala global de la UI,
@@ -224,7 +273,9 @@ local function buildTouch()
 	sg.Enabled = false
 	touchGui = sg
 	for _, b in LAYOUT do
-		local btn = UI.New("TextButton", { Name = b.name, Text = "", AutoButtonColor = false, BackgroundColor3 = DARK, Parent = sg }, {
+		-- Frame (no botón): la interfaz no captura el dedo, así se puede arrastrar para mirar.
+		-- La pulsación se detecta en UserInputService con hitButton().
+		local btn = UI.New("Frame", { Name = b.name, Active = false, BackgroundColor3 = DARK, Parent = sg }, {
 			UI.New("UICorner", { CornerRadius = UDim.new(1, 0) }),
 			UI.New("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.5, Thickness = 1.5 }),
 			UI.New("ImageLabel", {
@@ -242,35 +293,6 @@ local function buildTouch()
 				else nil,
 		})
 		buttons[b.name] = btn
-		local action = if b.name == "Fire2" then "Fire" else b.name
-		btn.InputBegan:Connect(function(io)
-			if io.UserInputType == Enum.UserInputType.Touch then
-				if action == "Aim" or action == "Sprint" or action == "Crouch" then
-					fire(action, not held[action]) -- alternar en táctil
-				elseif action == "Board" then
-					fire("Board", not held.Board)
-				else
-					fire(action, true)
-					if RELEASE_ON_END[action] then
-						pressTouches[io] = action
-					end
-				end
-				if DRAG_LOOK[b.name] then
-					addLookTouch(io)
-				end
-				btn.BackgroundColor3 = Color3.new(1, 1, 1)
-				UI.Tween(btn, 0.06, { BackgroundTransparency = 0.7 })
-				local sc = btn:FindFirstChildOfClass("UIScale") or UI.New("UIScale", { Parent = btn })
-				sc.Scale = 0.88
-				UI.Tween(sc, 0.18, { Scale = 1 }, Enum.EasingStyle.Back)
-			end
-		end)
-		btn.InputEnded:Connect(function(io)
-			if io.UserInputType == Enum.UserInputType.Touch then
-				-- soltar se gestiona en releaseTouch (el dedo puede salir del botón al arrastrar para mirar)
-				Input.RefreshTouch()
-			end
-		end)
 	end
 	local root = game:GetService("ReplicatedStorage"):WaitForChild("GunGame")
 	root:GetAttributeChangedSignal("TouchIcons"):Connect(Input.RefreshTouch)
@@ -321,11 +343,16 @@ function Input.Start()
 		elseif io.UserInputType == Enum.UserInputType.MouseButton2 then
 			fire("Aim", true)
 		elseif io.UserInputType == Enum.UserInputType.Touch then
-			local vp = workspace.CurrentCamera.ViewportSize
-			local onCamSide = if State.Settings.LeftHanded then io.Position.X < vp.X * 0.6 else io.Position.X > vp.X * 0.4
-			-- cualquier dedo libre en el lado de la cámara la mueve, aunque otro dedo esté disparando
-			if onCamSide then
-				addLookTouch(io)
+			local b = hitButton(io.Position)
+			if b then
+				pressButton(b, io)
+			else
+				local vp = workspace.CurrentCamera.ViewportSize
+				local onCamSide = if State.Settings.LeftHanded then io.Position.X < vp.X * 0.6 else io.Position.X > vp.X * 0.4
+				-- cualquier dedo libre en el lado de la cámara la mueve, aunque otro dedo esté disparando
+				if onCamSide then
+					addLookTouch(io)
+				end
 			end
 		elseif GAMEPAD[io.KeyCode] then
 			local a = GAMEPAD[io.KeyCode]
