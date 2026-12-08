@@ -344,6 +344,10 @@ function Input.Start()
 			fire("Aim", true)
 		elseif io.UserInputType == Enum.UserInputType.Touch then
 			local b = hitButton(io.Position)
+			if workspace:GetAttribute("GGTouchDebug") then
+				local f = buttons.Fire
+				print("GGTOUCH", io.Position, GuiService:GetGuiInset(), f and f.AbsolutePosition, f and f.AbsoluteSize, b and b.name)
+			end
 			if b then
 				pressButton(b, io)
 			else
