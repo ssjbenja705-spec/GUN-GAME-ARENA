@@ -373,15 +373,32 @@ function Input.Start()
 				local m = Input.MOUSE_DEG
 				Cam.AddLook(io.Delta.X * m, io.Delta.Y * m)
 			end
-		elseif io.UserInputType == Enum.UserInputType.Touch then
-			-- vale también para dedos que empezaron sobre DISPARAR/APUNTAR (eventos ya procesados por la UI)
-			local last = lookTouches[io]
-			if last then
+		end
+	end)
+
+	-- Dedos de cámara: se lee la posición de cada uno en cada fotograma. Roblox no envía InputChanged
+	-- al servicio global para un dedo que empezó sobre un botón, así que no se depende de ese evento.
+	-- También se detecta aquí el fin de cada toque (por si InputEnded no llega a un botón arrastrado).
+	game:GetService("RunService"):BindToRenderStep("GGTouchLook", Enum.RenderPriority.Input.Value, function()
+		for io in pressTouches do
+			if io.UserInputState == Enum.UserInputState.End or io.UserInputState == Enum.UserInputState.Cancel then
+				releaseTouch(io)
+			end
+		end
+		local active = Input.Enabled and Cam.Mode == "FPS" and not State.Paused
+		local m = Input.TOUCH_DEG * (State.Settings.TouchSens or 1)
+		for io, last in lookTouches do
+			if io.UserInputState == Enum.UserInputState.End or io.UserInputState == Enum.UserInputState.Cancel then
+				releaseTouch(io)
+			else
 				local p = Vector2.new(io.Position.X, io.Position.Y)
-				local d = p - last
 				lookTouches[io] = p
-				local m = Input.TOUCH_DEG * (State.Settings.TouchSens or 1)
-				Cam.AddLook(d.X * m, d.Y * m)
+				if active then
+					local d = p - last
+					if d.X ~= 0 or d.Y ~= 0 then
+						Cam.AddLook(d.X * m, d.Y * m)
+					end
+				end
 			end
 		end
 	end)
