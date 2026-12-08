@@ -135,6 +135,15 @@ local function buildArms(): Model
 		end
 		armSides[side] = { Hand = hand, Lower = lower, Upper = upper, Cuff = cuff, Mag = mag }
 	end
+	-- luz de relleno suave para que brazos y arma no queden negros en mapas oscuros
+	local lp = part("VMLight", Vector3.new(0.1, 0.1, 0.1), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
+	lp.Transparency = 1
+	local light = Instance.new("PointLight")
+	light.Range = 5
+	light.Brightness = 1.4
+	light.Color = Color3.fromRGB(255, 236, 214)
+	light.Shadows = false
+	light.Parent = lp
 	return m
 end
 
@@ -677,8 +686,16 @@ local function updateVM(dt: number)
 	limb(armSides.R, handR, elbowR, 1)
 	limb(armSides.L, handL, elbowL, -1)
 	local hide = Cam.ThirdPerson
+	local lp = (arms :: Model):FindFirstChild("VMLight") :: BasePart?
+	if lp then
+		lp.CFrame = camera.CFrame * CFrame.new(0.3, 0.5, -0.6)
+		local light = lp:FindFirstChildOfClass("PointLight")
+		if light then
+			light.Enabled = not hide
+		end
+	end
 	for _, p in (arms :: Model):GetChildren() do
-		if p:IsA("BasePart") then
+		if p:IsA("BasePart") and p.Name ~= "VMLight" then
 			local hidden = hide or (p.Name == "Mag" and not showMag)
 			p.LocalTransparencyModifier = if hidden then 1 else 0
 		end
