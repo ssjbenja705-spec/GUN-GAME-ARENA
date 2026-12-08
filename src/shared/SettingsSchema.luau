@@ -19,6 +19,7 @@ local List: { Setting } = {
 	{ Key = "SensX", Label = "Sensibilidad horizontal", Section = "CÁMARA", Kind = "number", Default = 1, Min = 0.1, Max = 3, Step = 0.05 },
 	{ Key = "SensY", Label = "Sensibilidad vertical", Section = "CÁMARA", Kind = "number", Default = 1, Min = 0.1, Max = 3, Step = 0.05 },
 	{ Key = "AimSens", Label = "Sensibilidad al apuntar", Section = "CÁMARA", Kind = "number", Default = 0.7, Min = 0.2, Max = 1.5, Step = 0.05 },
+	{ Key = "TouchSens", Label = "Sensibilidad táctil", Section = "CÁMARA", Kind = "number", Default = 1, Min = 0.3, Max = 3, Step = 0.05 },
 	{ Key = "Fov", Label = "Campo de visión", Section = "CÁMARA", Kind = "number", Default = 80, Min = 70, Max = 100, Step = 1 },
 	{ Key = "InvertY", Label = "Invertir eje vertical", Section = "CÁMARA", Kind = "bool", Default = false },
 	{ Key = "AimAssist", Label = "Asistencia de apuntado (táctil/mando)", Section = "CÁMARA", Kind = "bool", Default = true },

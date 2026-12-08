@@ -1,7 +1,8 @@
 -- InputController: traduce teclado/ratón, mando y pantalla táctil a acciones del juego:
 --   Fire, Aim, Reload, Melee, Sprint, Board, Pause, View (+ movimiento/salto nativos de Roblox).
--- Teclas configurables desde Ajustes. En móvil crea botones grandes, separados, con tamaño,
--- opacidad y modo zurdo configurables, y mueve la cámara arrastrando en la zona libre.
+-- Teclas configurables desde Ajustes. En móvil crea un grupo compacto de botones (tamaño, opacidad
+-- y modo zurdo configurables) y mueve la cámara con cualquier dedo de la zona libre o arrastrando
+-- desde DISPARAR/APUNTAR, de modo que se puede disparar y girar a la vez (multitáctil).
 
 local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
@@ -16,8 +17,9 @@ Input.Enabled = false -- solo en combate
 
 local held: { [string]: boolean } = {}
 local touchGui: ScreenGui? = nil
-local cameraTouch: InputObject? = nil
-local lastTouchPos: Vector2? = nil
+-- Dedos que mueven la cámara (multitáctil): los que empiezan en la zona libre y también los que
+-- empiezan en DISPARAR / APUNTAR (se puede arrastrar el botón para mirar mientras se dispara).
+local lookTouches: { [InputObject]: Vector2 } = {}
 local buttons: { [string]: GuiButton } = {}
 
 local function fire(name: string, began: boolean)
@@ -26,6 +28,35 @@ local function fire(name: string, began: boolean)
 	end
 	held[name] = began
 	Input.Action:Fire(name, began)
+end
+
+-- grados por punto de pantalla / por píxel de ratón con sensibilidad 1 (valores base de la cámara
+-- por defecto de Roblox: ~0,36°/px con ratón; el táctil algo más rápido porque el dedo recorre menos)
+Input.MOUSE_DEG = 0.36
+Input.TOUCH_DEG = 0.45
+local DRAG_LOOK = { Fire = true, Fire2 = true, Aim = true }
+
+local function addLookTouch(io: InputObject)
+	lookTouches[io] = Vector2.new(io.Position.X, io.Position.Y)
+end
+
+-- botones que se sueltan al levantar el dedo (esté donde esté): dedo → acción
+local RELEASE_ON_END = { Fire = true, Reload = true, Melee = true, Pause = true, Jump = true }
+local pressTouches: { [InputObject]: string } = {}
+
+local function releaseTouch(io: InputObject)
+	lookTouches[io] = nil
+	local action = pressTouches[io]
+	if action then
+		pressTouches[io] = nil
+		-- con DISPARAR a ambos lados, seguir disparando mientras quede otro dedo encima
+		for _, a in pressTouches do
+			if a == action then
+				return
+			end
+		end
+		fire(action, false)
+	end
 end
 
 function Input.SetHeld(name: string, v: boolean)
@@ -37,6 +68,8 @@ function Input.IsHeld(name: string): boolean
 end
 
 function Input.ReleaseAll()
+	table.clear(lookTouches)
+	table.clear(pressTouches)
 	for k, v in held do
 		if v then
 			held[k] = false
@@ -102,22 +135,11 @@ end
 -- Botones táctiles: pequeños, circulares y translúcidos, con iconos vectoriales renderizados en
 -- Blender (assets/blender/render_touch_icons.py). dx = distancia al borde de su lado (R/L),
 -- y = desde abajo (negativo) o desde arriba (positivo). icon = celda de la hoja 4 x 3 (128 px).
--- Medidas pensadas para una pantalla de 400 puntos de alto (teléfono horizontal); se escalan con la
--- altura real. Todo queda por encima del panel de munición (abajo a la derecha) y del joystick
--- (abajo a la izquierda). Cada botón lleva su nombre debajo para que se entienda a la primera.
-local REF_H = 400
-local LAYOUT = {
-	{ name = "Fire", side = "R", dx = 92, y = -150, size = 96, icon = 0, accent = true, label = "DISPARAR" },
-	{ name = "Aim", side = "R", dx = 205, y = -112, size = 70, icon = 1, toggle = true, label = "APUNTAR" },
-	{ name = "Reload", side = "R", dx = 205, y = -208, size = 60, icon = 2, label = "RECARGAR" },
-	{ name = "Melee", side = "R", dx = 302, y = -152, size = 56, icon = 3, label = "CUCHILLO" },
-	{ name = "Jump", side = "R", dx = 72, y = -264, size = 62, icon = 6, label = "SALTAR" },
-	{ name = "Crouch", side = "R", dx = 152, y = -296, size = 54, icon = 5, toggle = true, label = "AGACHAR" },
-	{ name = "Fire2", side = "L", dx = 72, y = -200, size = 66, icon = 0, accent = true, label = "DISPARAR" },
-	{ name = "Sprint", side = "L", dx = 168, y = -236, size = 54, icon = 4, toggle = true, label = "CORRER" },
-	{ name = "Board", side = "R", dx = 112, y = 36, size = 40, icon = 7 },
-	{ name = "Pause", side = "R", dx = 62, y = 36, size = 40, icon = 8 },
-}
+-- La distribución vive en Shared/TouchLayout (los tests comprueban que no hay superposiciones).
+local TouchLayout = require(game:GetService("ReplicatedStorage"):WaitForChild("GunGame"):WaitForChild("Shared"):WaitForChild("TouchLayout"))
+local REF_H = TouchLayout.REF_H
+local LAYOUT = TouchLayout.Buttons
+Input.LAYOUT = LAYOUT
 local GLYPH = { Fire = "●", Fire2 = "●", Aim = "◎", Reload = "↻", Melee = "✕", Sprint = "»", Crouch = "▼", Jump = "▲", Board = "☰", Pause = "II" }
 local DARK = Color3.fromRGB(12, 14, 18)
 
@@ -147,7 +169,7 @@ function Input.RefreshTouch()
 		local op = s.TouchOpacity
 		local sheet = iconSheet()
 		local vp = workspace.CurrentCamera.ViewportSize
-		local k = math.clamp(vp.Y / REF_H, 0.85, 1.8) -- teléfonos pequeños ↔ tabletas
+		local k = TouchLayout.Scale(vp.X, vp.Y) -- teléfonos pequeños ↔ tabletas
 		for _, b in LAYOUT do
 			local btn = buttons[b.name]
 			if btn then
@@ -229,6 +251,12 @@ local function buildTouch()
 					fire("Board", not held.Board)
 				else
 					fire(action, true)
+					if RELEASE_ON_END[action] then
+						pressTouches[io] = action
+					end
+				end
+				if DRAG_LOOK[b.name] then
+					addLookTouch(io)
 				end
 				btn.BackgroundColor3 = Color3.new(1, 1, 1)
 				UI.Tween(btn, 0.06, { BackgroundTransparency = 0.7 })
@@ -239,9 +267,7 @@ local function buildTouch()
 		end)
 		btn.InputEnded:Connect(function(io)
 			if io.UserInputType == Enum.UserInputType.Touch then
-				if action == "Fire" or action == "Reload" or action == "Melee" or action == "Pause" or action == "Jump" then
-					fire(action, false)
-				end
+				-- soltar se gestiona en releaseTouch (el dedo puede salir del botón al arrastrar para mirar)
 				Input.RefreshTouch()
 			end
 		end)
@@ -297,9 +323,9 @@ function Input.Start()
 		elseif io.UserInputType == Enum.UserInputType.Touch then
 			local vp = workspace.CurrentCamera.ViewportSize
 			local onCamSide = if State.Settings.LeftHanded then io.Position.X < vp.X * 0.6 else io.Position.X > vp.X * 0.4
-			if not cameraTouch and onCamSide then
-				cameraTouch = io
-				lastTouchPos = Vector2.new(io.Position.X, io.Position.Y)
+			-- cualquier dedo libre en el lado de la cámara la mueve, aunque otro dedo esté disparando
+			if onCamSide then
+				addLookTouch(io)
 			end
 		elseif GAMEPAD[io.KeyCode] then
 			local a = GAMEPAD[io.KeyCode]
@@ -320,9 +346,9 @@ function Input.Start()
 			fire("Board", false)
 			return
 		end
-		if io == cameraTouch then
-			cameraTouch = nil
-			lastTouchPos = nil
+		if io.UserInputType == Enum.UserInputType.Touch then
+			releaseTouch(io)
+			return
 		end
 		if io.UserInputType == Enum.UserInputType.MouseButton1 then
 			fire("Fire", false)
@@ -344,13 +370,19 @@ function Input.Start()
 		end
 		if io.UserInputType == Enum.UserInputType.MouseMovement then
 			if UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
-				Cam.AddLook(io.Delta.X * 0.22, io.Delta.Y * 0.22)
+				local m = Input.MOUSE_DEG
+				Cam.AddLook(io.Delta.X * m, io.Delta.Y * m)
 			end
-		elseif io == cameraTouch and lastTouchPos then
-			local p = Vector2.new(io.Position.X, io.Position.Y)
-			local d = p - lastTouchPos
-			lastTouchPos = p
-			Cam.AddLook(d.X * 0.3, d.Y * 0.3)
+		elseif io.UserInputType == Enum.UserInputType.Touch then
+			-- vale también para dedos que empezaron sobre DISPARAR/APUNTAR (eventos ya procesados por la UI)
+			local last = lookTouches[io]
+			if last then
+				local p = Vector2.new(io.Position.X, io.Position.Y)
+				local d = p - last
+				lookTouches[io] = p
+				local m = Input.TOUCH_DEG * (State.Settings.TouchSens or 1)
+				Cam.AddLook(d.X * m, d.Y * m)
+			end
 		end
 	end)
 

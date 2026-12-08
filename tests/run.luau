@@ -358,6 +358,74 @@ for _, info in MapConfig.List do
 	end)
 end
 
+---------------------------------------------------------------- controles táctiles
+local TL = requireShared("TouchLayout")
+-- centro de cada botón en coordenadas de pantalla (origen abajo a la derecha/izquierda según lado)
+local function touchCenters(w, h)
+	local out = {}
+	for _, b in TL.Buttons do
+		local x = if b.side == "R" then w - b.dx else b.dx
+		local y = if b.y < 0 then h + b.y else b.y
+		out[b.name] = { x = x, y = y, r = b.size / 2, b = b }
+	end
+	return out
+end
+-- teléfono pequeño 16:9 (667x375), teléfono grande 19.5:9 (844x390), tableta 4:3 (1024x768),
+-- pasados a unidades de la distribución con el mismo factor de escala que usa el cliente
+for _, scr in { { 667, 375 }, { 844, 390 }, { 1024, 768 } } do
+	local k = TL.Scale(scr[1], scr[2])
+	local w, h = scr[1] / k, scr[2] / k
+	local aspect = scr[1] / scr[2]
+	test(string.format("táctil %.2f: sin botones superpuestos (margen 6)", aspect), function()
+		local c = touchCenters(w, h)
+		local list = {}
+		for _, v in c do
+			table.insert(list, v)
+		end
+		for i = 1, #list do
+			for j = i + 1, #list do
+				local a, b = list[i], list[j]
+				local d = math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2)
+				assert(d >= a.r + b.r + 6, a.b.name .. " y " .. b.b.name .. " se superponen")
+			end
+		end
+	end)
+	test(string.format("táctil %.2f: dentro de pantalla y fuera del panel de munición", aspect), function()
+		for name, v in touchCenters(w, h) do
+			assert(v.x - v.r >= 4 and v.x + v.r <= w - 4 and v.y - v.r >= 4 and v.y + v.r <= h - 4, name .. " se sale de la pantalla")
+			if v.b.side == "R" and v.b.y < 0 then
+				-- el panel de munición ocupa AMMO_W x AMMO_H abajo a la derecha
+				local inX = v.x + v.r > w - TL.AMMO_W
+				local inY = v.y + v.r > h - TL.AMMO_H
+				assert(not (inX and inY), name .. " tapa el panel de munición")
+			end
+		end
+	end)
+	test(string.format("táctil %.2f: queda zona libre para la cámara a la derecha", aspect), function()
+		-- lado derecho: el 40 % superior de la pantalla queda libre (la cámara se mueve ahí)
+		for name, v in touchCenters(w, h) do
+			if v.b.side == "R" and v.b.y < 0 then
+				assert(v.y - v.r > h * 0.4, name .. " invade la zona de cámara")
+			end
+		end
+		-- el grupo derecho no pasa de ~40 % del ancho
+		for name, v in touchCenters(w, h) do
+			if v.b.side == "R" and v.b.y < 0 then
+				assert(v.x - v.r > w * 0.55, name .. " se extiende demasiado hacia el centro")
+			end
+		end
+	end)
+end
+test("ajustes: existe la sensibilidad táctil", function()
+	local found = false
+	for _, s in Schema.List or Schema do
+		if type(s) == "table" and s.Key == "TouchSens" then
+			found = true
+		end
+	end
+	assert(found, "falta TouchSens")
+end)
+
 print(string.format("\n%d correctas, %d fallidas", passed, failed))
 if failed > 0 then
 	error("hay pruebas fallidas")
