@@ -279,8 +279,14 @@ def map_marea():
     for (x0, y0, x1, y1) in ((-26, -10.5, -24.5, -5.5), (22, 5, 23.5, 10), (58, 10, 59.5, 15.5)):
         F(x0, y0, 1, x1, y1, 1.05, "#f2c200", "SmoothPlastic", name="HazardStripe", collide=False)
 
-    # ============================================================ CUBIERTA PRINCIPAL (z = 11)
+    # techo técnico metálico de la cubierta inferior (tapa la madera de la cubierta) y depósito de la piscina
     holes = [(-72, -7, -54, 7), (-40.5, -10.5, -25.5, -5.5), (9.5, 5, 23.5, 10), (40, 10, 58, 15.5)]
+    floor_holes(-80, -17.2, 60, 17.2, 10, t=0.12, holes=holes, color="#7d8288", mat="Metal", name="LowerCeiling", collide=False)
+    F(-72.8, -7.8, 7.5, -53.2, 7.8, 8.0, "#6f757c", "Metal", name="PoolTank")
+    for (a, b, c, d) in ((-72.8, -7.8, -53.2, -7.4), (-72.8, 7.4, -53.2, 7.8), (-72.8, -7.8, -72.4, 7.8), (-53.6, -7.8, -53.2, 7.8)):
+        F(a, b, 7.5, c, d, 9.9, "#6f757c", "Metal", name="PoolTank")
+
+    # ============================================================ CUBIERTA PRINCIPAL (z = 11)
     floor_holes(-80, -17.2, 60, 17.2, 11, t=1, holes=holes, color=TEAK, mat="WoodPlanks", name="MainDeck")
     for (x0, x1, w) in ((60, 70, 15), (70, 80, 10), (80, 88, 5)):
         box(x0, -w, 10, x1, w, 11, TEAK, "WoodPlanks", name="MainDeck")
