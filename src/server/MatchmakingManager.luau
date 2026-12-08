@@ -213,6 +213,11 @@ local function tick()
 			end
 			local counts = MM.VoteCounts()
 			local mapId = Rules.ResolveVote(ids, counts, rng)
+			-- prueba en Studio: workspace:SetAttribute("GGForceMap", "<Id>") fija el mapa (sin efecto publicado)
+			local forced = game:GetService("RunService"):IsStudio() and workspace:GetAttribute("GGForceMap")
+			if type(forced) == "string" and MapConfig.ById[forced] then
+				mapId = forced
+			end
 			queue = {}
 			votes = {}
 			waitEndsAt = 0
