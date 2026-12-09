@@ -3,9 +3,9 @@
 --  * Las piezas del arma se unen al Grip con Weld y desplazamiento calculado (C0), no con
 --    WeldConstraint: así el arma sigue a la mano aunque se clone fuera de workspace (con
 --    WeldConstraint las mallas se quedaban en el origen del mundo y el arma no se veía).
---  * Motor6D.C0 es de solo lectura en el motor actual: la pose se hace desactivando los hombros y
---    poniendo en su lugar un Weld con el brazo levantado (si no, los brazos cuelgan y el arma
---    apunta hacia atrás o al suelo).
+--  * Motor6D.C0 es de solo lectura y los avatares nuevos usan AnimationConstraint en los hombros:
+--    la pose se hace desactivando el hombro (de cualquiera de los dos tipos) y poniendo en su lugar
+--    un Weld con el brazo levantado (si no, los brazos cuelgan y el arma apunta al suelo).
 -- Convención de los modelos: Grip en el origen, cañón hacia -Z, arriba +Y.
 
 local WeaponRig = {}
@@ -63,15 +63,30 @@ local ARMS = {
 function WeaponRig.AimPose(char: Model)
 	for _, a in ARMS do
 		local arm = char:FindFirstChild(a.Arm)
-		local motor = arm and arm:FindFirstChild(a.Joint) :: Motor6D?
-		if motor and motor:IsA("Motor6D") and not arm:FindFirstChild("GGAim" .. a.Joint) then
+		if not arm or arm:FindFirstChild("GGAim" .. a.Joint) then
+			continue
+		end
+		-- los avatares nuevos usan AnimationConstraint (con adjuntos) en lugar de Motor6D
+		local joint = arm:FindFirstChild(a.Joint)
+		local p0: BasePart?, p1: BasePart?, c0: CFrame?, c1: CFrame?
+		if joint and joint:IsA("Motor6D") then
+			p0, p1, c0, c1 = joint.Part0, joint.Part1, joint.C0, joint.C1
+		elseif joint and joint:IsA("AnimationConstraint") then
+			local a0, a1 = joint.Attachment0, joint.Attachment1
+			if a0 and a1 and a0.Parent and a1.Parent and a0.Parent:IsA("BasePart") and a1.Parent:IsA("BasePart") then
+				p0, p1, c0, c1 = a0.Parent :: BasePart, a1.Parent :: BasePart, a0.CFrame, a1.CFrame
+			end
+		end
+		if joint and p0 and p1 and c0 and c1 then
 			local w = Instance.new("Weld")
 			w.Name = "GGAim" .. a.Joint
-			w.Part0 = motor.Part0
-			w.Part1 = motor.Part1
-			w.C0 = motor.C0 * CFrame.Angles(math.rad(88), a.Yaw, 0)
-			w.C1 = motor.C1
-			motor.Enabled = false
+			w.Part0 = p0
+			w.Part1 = p1
+			w.C0 = c0 * CFrame.Angles(math.rad(88), a.Yaw, 0)
+			w.C1 = c1
+			pcall(function()
+				(joint :: any).Enabled = false
+			end)
 			w.Parent = arm
 		end
 	end
