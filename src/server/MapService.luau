@@ -202,6 +202,16 @@ function MapService.Load(id: string): boolean
 	return true
 end
 
+local function effect(className: string, name: string): Instance
+	local e = Lighting:FindFirstChild(name)
+	if not e then
+		e = Instance.new(className)
+		e.Name = name
+		e.Parent = Lighting
+	end
+	return e :: Instance
+end
+
 function MapService.ApplyLighting(id: string)
 	local info = MapConfig.ById[id]
 	if not info then
@@ -219,7 +229,9 @@ function MapService.ApplyLighting(id: string)
 	atmo.Density = L.Density
 	atmo.Haze = L.Haze
 	atmo.Color = L.AtmoColor
-	atmo.Decay = L.FogColor
+	atmo.Decay = L.Decay or L.FogColor
+	atmo.Glare = L.Glare or 0
+	atmo.Offset = L.Offset or 0
 	atmo.Parent = Lighting
 	-- identidad visual del mapa: bloom moderado, corrección de color y reflejos ambientales
 	local bloom = Lighting:FindFirstChild("GGBloom") :: BloomEffect? or Instance.new("BloomEffect")
@@ -236,8 +248,29 @@ function MapService.ApplyLighting(id: string)
 	grade.Brightness = 0
 	grade.Parent = Lighting
 	Lighting.EnvironmentSpecularScale = L.Specular or 0.4
-	Lighting.EnvironmentDiffuseScale = 0.6
+	Lighting.EnvironmentDiffuseScale = L.DiffuseScale or 0.6
 	Lighting.ShadowSoftness = 0.25
+	-- rayos de sol moderados, nubes y profundidad lejana (cada cliente los apaga en calidad baja)
+	local rays = effect("SunRaysEffect", "GGSunRays") :: SunRaysEffect
+	rays.Intensity = L.SunRays or 0
+	rays.Spread = 0.6
+	rays.Enabled = (L.SunRays or 0) > 0
+	local depth = effect("DepthOfFieldEffect", "GGDepth") :: DepthOfFieldEffect
+	depth.FocusDistance = 220
+	depth.InFocusRadius = 260
+	depth.NearIntensity = 0
+	depth.FarIntensity = L.Depth or 0
+	depth.Enabled = (L.Depth or 0) > 0
+	local clouds = workspace.Terrain:FindFirstChild("GGClouds") :: Clouds? or Instance.new("Clouds")
+	clouds.Name = "GGClouds"
+	if L.Clouds then
+		clouds.Cover = L.Clouds.Cover
+		clouds.Density = L.Clouds.Density
+		clouds.Color = L.Clouds.Color
+	end
+	clouds.Enabled = L.Clouds ~= nil
+	clouds.Parent = workspace.Terrain
+	Lighting:SetAttribute("Particles", L.Particles)
 	Lighting:SetAttribute("MapId", id)
 end
 
@@ -254,6 +287,17 @@ function MapService.Unload()
 	end
 	active, activeId, spawns = nil, nil, {}
 	Lighting:SetAttribute("MapId", nil)
+	Lighting:SetAttribute("Particles", nil)
+	for _, n in { "GGSunRays", "GGDepth" } do
+		local e = Lighting:FindFirstChild(n) :: PostEffect?
+		if e then
+			e.Enabled = false
+		end
+	end
+	local clouds = workspace.Terrain:FindFirstChild("GGClouds") :: Clouds?
+	if clouds then
+		clouds.Enabled = false
+	end
 	-- Iluminación nocturna del escenario cinematográfico del menú
 	Lighting.ClockTime = 20.5
 	Lighting.Brightness = 1.2
@@ -278,6 +322,8 @@ function MapService.Unload()
 		atmo.Haze = 2
 		atmo.Color = Color3.fromRGB(60, 70, 90)
 		atmo.Decay = Color3.fromRGB(20, 22, 30)
+		atmo.Glare = 0
+		atmo.Offset = 0
 	end
 end
 

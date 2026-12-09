@@ -27,6 +27,15 @@ export type MapInfo = {
 		Contrast: number?,
 		Saturation: number?,
 		Specular: number?,
+		-- identidad ambiental (opcionales)
+		Decay: Color3?, -- color de la atmósfera lejana (por defecto FogColor)
+		Glare: number?,
+		Offset: number?,
+		DiffuseScale: number?,
+		SunRays: number?, -- intensidad de los rayos de sol (0 = sin rayos)
+		Clouds: { Cover: number, Density: number, Color: Color3 }?,
+		Depth: number?, -- desenfoque solo a gran distancia (0 = nada); se apaga en calidad baja
+		Particles: string?, -- partículas ambientales del cliente: "Sea" | "Dust"
 	},
 }
 
@@ -40,7 +49,8 @@ local Maps: { MapInfo } = {
 		Ambient = "AmbOcean",
 		Size = "Grande",
 		Tips = { "La sala de máquinas conecta proa y popa por debajo.", "El puente tiene dos escaleras exteriores: vigila ambas.", "El vestíbulo comunica las tres cubiertas.", "Caer al mar elimina sin dar progreso a nadie." },
-		Lighting = { ClockTime = 17.85, Brightness = 2.6, Ambient = Color3.fromRGB(82, 76, 78), OutdoorAmbient = Color3.fromRGB(140, 128, 128), FogColor = Color3.fromRGB(214, 160, 120), FogEnd = 1500, Density = 0.3, Haze = 1.8, AtmoColor = Color3.fromRGB(235, 190, 150), Exposure = 0.05, Bloom = 0.4, Tint = Color3.fromRGB(255, 240, 226), Contrast = 0.1, Saturation = 0.12, Specular = 0.75 },
+		-- tarde luminosa y marítima: cielo azul con nubes, mar azul profundo, luz cálida suave
+		Lighting = { ClockTime = 16.4, Brightness = 2.4, Ambient = Color3.fromRGB(80, 82, 90), OutdoorAmbient = Color3.fromRGB(135, 140, 150), FogColor = Color3.fromRGB(150, 180, 210), FogEnd = 3000, Density = 0.27, Haze = 0.9, AtmoColor = Color3.fromRGB(200, 215, 232), Decay = Color3.fromRGB(120, 140, 165), Glare = 0.3, Offset = 0.1, Exposure = 0.05, Bloom = 0.35, Tint = Color3.fromRGB(255, 250, 244), Contrast = 0.08, Saturation = 0.08, Specular = 0.75, DiffuseScale = 0.7, SunRays = 0.05, Clouds = { Cover = 0.55, Density = 0.6, Color = Color3.fromRGB(255, 255, 255) }, Depth = 0.08, Particles = "Sea" },
 	},
 	{
 		Id = "Prueba59",
@@ -51,7 +61,7 @@ local Maps: { MapInfo } = {
 		Ambient = "AmbDesert",
 		Size = "Grande",
 		Tips = { "Es el mapa más rápido: muévete sin parar.", "La torre central da altura, pero se ve desde todas partes.", "Los garajes conectan los jardines traseros." },
-		Lighting = { ClockTime = 14.2, Brightness = 2.8, Ambient = Color3.fromRGB(95, 85, 75), OutdoorAmbient = Color3.fromRGB(150, 135, 120), FogColor = Color3.fromRGB(235, 200, 160), FogEnd = 900, Density = 0.38, Haze = 2.2, AtmoColor = Color3.fromRGB(255, 220, 180), Exposure = -0.1, Bloom = 0.3, Tint = Color3.fromRGB(255, 246, 232), Contrast = 0.06, Saturation = 0.12, Specular = 0.4 },
+		Lighting = { ClockTime = 14.2, Brightness = 2.8, Ambient = Color3.fromRGB(95, 85, 75), OutdoorAmbient = Color3.fromRGB(150, 135, 120), FogColor = Color3.fromRGB(235, 200, 160), FogEnd = 900, Density = 0.38, Haze = 2.2, AtmoColor = Color3.fromRGB(255, 220, 180), Exposure = -0.1, Bloom = 0.3, Tint = Color3.fromRGB(255, 246, 232), Contrast = 0.06, Saturation = 0.12, Specular = 0.4, SunRays = 0.06, Clouds = { Cover = 0.25, Density = 0.4, Color = Color3.fromRGB(255, 244, 230) }, Depth = 0.08, Particles = "Dust" },
 	},
 	{
 		Id = "Frontera",
@@ -62,7 +72,7 @@ local Maps: { MapInfo } = {
 		Ambient = "AmbTown",
 		Size = "Muy grande",
 		Tips = { "Los callejones rodean la calle principal.", "Las segundas plantas dominan la plaza; flanquea por los patios.", "El almacén es una ruta segura entre ambos extremos." },
-		Lighting = { ClockTime = 18.3, Brightness = 2.2, Ambient = Color3.fromRGB(90, 70, 70), OutdoorAmbient = Color3.fromRGB(140, 110, 100), FogColor = Color3.fromRGB(220, 150, 110), FogEnd = 1100, Density = 0.35, Haze = 2.4, AtmoColor = Color3.fromRGB(255, 180, 140), Exposure = 0, Bloom = 0.25, Tint = Color3.fromRGB(255, 236, 222), Contrast = 0.12, Saturation = 0.04, Specular = 0.35 },
+		Lighting = { ClockTime = 18.3, Brightness = 2.2, Ambient = Color3.fromRGB(90, 70, 70), OutdoorAmbient = Color3.fromRGB(140, 110, 100), FogColor = Color3.fromRGB(220, 150, 110), FogEnd = 1100, Density = 0.35, Haze = 2.4, AtmoColor = Color3.fromRGB(255, 180, 140), Exposure = 0, Bloom = 0.25, Tint = Color3.fromRGB(255, 236, 222), Contrast = 0.12, Saturation = 0.04, Specular = 0.35, SunRays = 0.08, Clouds = { Cover = 0.45, Density = 0.5, Color = Color3.fromRGB(255, 214, 190) }, Depth = 0.08, Particles = "Dust" },
 	},
 }
 

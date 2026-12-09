@@ -231,7 +231,12 @@ def watertight_door(x, y, z, face):
 def map_marea():
     reset()
     set_scale(MAP_SCALE)
-    box(-500, -500, -40, 500, 500, 0, "#0f3550", "SmoothPlastic", name="Sea", folder="Water", collide=False, transp=0.08, refl=0.4)
+    # mar azul profundo con reflejo moderado; ocho losas alrededor llevan el horizonte hasta ~3000 studs
+    box(-500, -500, -40, 500, 500, 0, "#164e6e", "SmoothPlastic", name="Sea", folder="Water", collide=False, transp=0, refl=0.25)
+    for ox in (-1000, 0, 1000):
+        for oy in (-1000, 0, 1000):
+            if ox or oy:
+                box(ox - 500, oy - 500, -40, ox + 500, oy + 500, 0, "#164e6e", "SmoothPlastic", name="SeaFar", folder="Water", collide=False, transp=0, refl=0.25)
 
     # ============================================================ CASCO (colisión; la piel de mallas lo viste)
     for sy in (-1, 1):
