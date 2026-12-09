@@ -25,7 +25,7 @@ local ctx: any
 -- que se mueven y el propio movimiento del bot añaden error. Reaction = segundos antes de disparar.
 local DIFF = {
 	Facil = { Reaction = 1.1, Start = 9, Settle = 1.3, Floor = 2.6, Jitter = 1.5, Recoil = 0.45, Head = 0.05, Fov = 0.2, Strafe = 0.5 },
-	Normal = { Reaction = 0.75, Start = 7, Settle = 0.9, Floor = 1.6, Jitter = 1.0, Recoil = 0.35, Head = 0.12, Fov = 0.05, Strafe = 0.8 },
+	Normal = { Reaction = 0.8, Start = 7.5, Settle = 1.0, Floor = 2.0, Jitter = 1.2, Recoil = 0.4, Head = 0.1, Fov = 0.05, Strafe = 0.8 },
 	Dificil = { Reaction = 0.5, Start = 5.5, Settle = 0.6, Floor = 1.0, Jitter = 0.7, Recoil = 0.25, Head = 0.2, Fov = -0.15, Strafe = 1 },
 	Experto = { Reaction = 0.35, Start = 4.5, Settle = 0.45, Floor = 0.7, Jitter = 0.5, Recoil = 0.2, Head = 0.28, Fov = -0.35, Strafe = 1 },
 }
