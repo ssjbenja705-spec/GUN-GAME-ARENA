@@ -707,10 +707,26 @@ local function updateVM(dt: number)
 	end
 end
 
+-- envía la inclinación de la mirada al servidor (pose de brazos que ven los demás)
+local lookSentAt, lookSent = 0, 0
+local function sendLook()
+	local now = os.clock()
+	if now - lookSentAt < 0.1 then
+		return
+	end
+	local pitch = math.asin(math.clamp(camera.CFrame.LookVector.Y, -1, 1))
+	if math.abs(pitch - lookSent) < 0.04 then
+		return
+	end
+	lookSentAt, lookSent = now, pitch
+	Remotes.Unreliable("Look"):FireServer(pitch)
+end
+
 local function step(dt: number)
 	if not active then
 		return
 	end
+	sendLook()
 	updateMovement(dt)
 	Cam.Aiming = Input.IsHeld("Aim") and canAct() and not Cam.Sprinting
 	updateVM(dt)

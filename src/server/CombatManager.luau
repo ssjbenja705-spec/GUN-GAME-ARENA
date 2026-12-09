@@ -203,6 +203,18 @@ function Combat.OnSpawned(p: Player, char: Model)
 			return
 		end
 		deathHandled[hum] = true
+		pcall(function()
+			local root = char:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root and not root.Anchored then
+				root:SetNetworkOwner(nil)
+			end
+			WeaponRig.Ragdoll(char)
+			if root then
+				-- pequeño empujón para que caiga hacia atrás de forma natural
+				local torso = (char:FindFirstChild("UpperTorso") or root) :: BasePart
+				torso:ApplyImpulse(-root.CFrame.LookVector * torso.AssemblyMass * 6)
+			end
+		end)
 		local rec = lastHit[p]
 		lastHit[p] = nil
 		local killer: Player? = nil
@@ -607,6 +619,26 @@ function Combat.Start()
 		if not ok then
 			warn("[GunGame] Action:", err)
 		end
+	end)
+	-- inclinación de la mirada de cada jugador (para que sus brazos y su arma apunten arriba/abajo)
+	local lastLook: { [Player]: number } = {}
+	Remotes.Unreliable("Look").OnServerEvent:Connect(function(p, pitch)
+		if type(pitch) ~= "number" or pitch ~= pitch then
+			return
+		end
+		local now = os.clock()
+		if now - (lastLook[p] or 0) < 0.08 then
+			return
+		end
+		lastLook[p] = now
+		local char = p.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if char and hum and hum.Health > 0 then
+			WeaponRig.SetPitch(char, pitch)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(p)
+		lastLook[p] = nil
 	end)
 	RunService.Heartbeat:Connect(stepProjectiles)
 	task.spawn(function()

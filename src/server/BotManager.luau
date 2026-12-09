@@ -15,6 +15,7 @@ local PathfindingService = game:GetService("PathfindingService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("GunGame"):WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 local WeaponConfig = require(Shared.WeaponConfig)
+local WeaponRig = require(Shared.WeaponRig)
 
 local Bots = {}
 local ctx: any
@@ -670,6 +671,16 @@ local function think(bot: any, b: Brain, now: number)
 		end
 	elseif target then
 		settleAim(b)
+	end
+	-- brazos y arma siguen la altura del objetivo
+	local pitch = 0
+	if target and tpos then
+		local to = tpos - eye
+		pitch = math.atan2(to.Y, Vector3.new(to.X, 0, to.Z).Magnitude)
+	end
+	if math.abs(pitch - ((b :: any).Pitch or 0)) > 0.06 then
+		(b :: any).Pitch = pitch
+		WeaponRig.SetPitch(char, pitch)
 	end
 	local ammo, mag = ctx.Combat.Ammo(bot)
 	local reloading = ctx.Combat.IsReloading(bot)

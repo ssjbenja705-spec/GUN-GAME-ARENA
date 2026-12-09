@@ -226,19 +226,28 @@ function Effects.Projectile(def: any, origin: Vector3, vel: Vector3, grav: numbe
 	end)
 end
 
--- Eliminación estilizada: el personaje se desvanece en fragmentos de luz
+-- Eliminación: el cuerpo cae como ragdoll (servidor) y, antes de reaparecer, se desvanece con un
+-- destello suave. Sin sangre ni desmembramiento.
 function Effects.Eliminated(char: Model)
 	local hrp = char:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not hrp then
 		return
 	end
-	burst(hrp.Position, Color3.fromRGB(255, 255, 255), 16, 10, SQUARE, 0.25, 0.8)
-	burst(hrp.Position, Color3.fromRGB(255, 176, 32), 10, 6, SPARK, 0.6, 0.6)
-	for _, d in char:GetDescendants() do
-		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
-			TweenService:Create(d, TweenInfo.new(1.2), { Transparency = 1 }):Play()
+	burst(hrp.Position, Color3.fromRGB(255, 176, 32), 6, 4, SPARK, 0.4, 0.4)
+	task.delay(1.9, function()
+		if not char.Parent then
+			return
 		end
-	end
+		local torso = (char:FindFirstChild("UpperTorso") or hrp) :: BasePart
+		burst(torso.Position, Color3.fromRGB(255, 255, 255), 10, 6, SQUARE, 0.2, 0.7)
+		for _, d in char:GetDescendants() do
+			if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
+				TweenService:Create(d, TweenInfo.new(0.9), { Transparency = 1 }):Play()
+			elseif d:IsA("Decal") then
+				TweenService:Create(d, TweenInfo.new(0.9), { Transparency = 1 }):Play()
+			end
+		end
+	end)
 end
 
 function Effects.Spawned(char: Model)

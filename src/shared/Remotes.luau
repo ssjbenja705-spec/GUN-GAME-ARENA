@@ -6,6 +6,7 @@
 --   Game    (S→C) acontecimientos (bajas, niveles, anuncios, notificaciones, impactos)
 --   Profile (S→C) perfil persistente del propio jugador
 --   Fx      (S→C, no fiable) efectos visuales de disparos de otros jugadores
+--   Look    (C→S, no fiable) inclinación vertical de la mirada (pose de brazos en tercera persona)
 --   Request (C→S) acciones de menú (cola, voto, grupo, equipar, comprar, ajustes, listo)
 --   Fire    (C→S) disparo con la información que el servidor valida
 --   Action  (C→S) recarga, contacto, inicio de carga
@@ -15,7 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local EVENTS = { "State", "Board", "Game", "Profile", "Request", "Fire", "Action" }
-local UNRELIABLE = { "Fx" }
+local UNRELIABLE = { "Fx", "Look" }
 local FUNCTIONS = { "Query" }
 
 local Remotes = {}

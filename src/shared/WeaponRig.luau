@@ -84,11 +84,104 @@ function WeaponRig.AimPose(char: Model)
 			w.Part1 = p1
 			w.C0 = c0 * CFrame.Angles(math.rad(88), a.Yaw, 0)
 			w.C1 = c1
+			w:SetAttribute("BaseC0", c0)
 			pcall(function()
 				(joint :: any).Enabled = false
 			end)
 			w.Parent = arm
 		end
+	end
+end
+
+-- Inclinación vertical de los brazos (radianes, positivo = arriba), para que el arma siga la
+-- mirada. Limitada a ±60°.
+function WeaponRig.SetPitch(char: Model, pitch: number)
+	if pitch ~= pitch then
+		return
+	end
+	pitch = math.clamp(pitch, -1.05, 1.05)
+	for _, a in ARMS do
+		local arm = char:FindFirstChild(a.Arm)
+		local w = arm and arm:FindFirstChild("GGAim" .. a.Joint)
+		local base = w and w:GetAttribute("BaseC0")
+		if w and w:IsA("Weld") and typeof(base) == "CFrame" then
+			w.C0 = base * CFrame.Angles(math.rad(88) + pitch, a.Yaw, 0)
+		end
+	end
+end
+
+-- Ragdoll al morir (sin desmembramiento): las articulaciones pasan a ser rótulas con límites,
+-- así el cuerpo cae entero de forma natural. Funciona con Motor6D y con AnimationConstraint.
+function WeaponRig.Ragdoll(char: Model)
+	if char:GetAttribute("GGRagdoll") then
+		return
+	end
+	char:SetAttribute("GGRagdoll", true)
+	local joints = {}
+	for _, d in char:GetDescendants() do
+		if d:IsA("Weld") and string.sub(d.Name, 1, 5) == "GGAim" then
+			d:Destroy()
+		elseif d:IsA("Motor6D") or d:IsA("AnimationConstraint") then
+			table.insert(joints, d)
+		end
+	end
+	for _, j in joints do
+		local a0: Attachment?, a1: Attachment?
+		if j:IsA("Motor6D") then
+			local p0, p1 = j.Part0, j.Part1
+			if p0 and p1 then
+				a0 = Instance.new("Attachment")
+				a0.Name = "GGRag0"
+				a0.CFrame = j.C0
+				a0.Parent = p0
+				a1 = Instance.new("Attachment")
+				a1.Name = "GGRag1"
+				a1.CFrame = j.C1
+				a1.Parent = p1
+			end
+		elseif j:IsA("AnimationConstraint") then
+			a0, a1 = j.Attachment0, j.Attachment1
+		end
+		if a0 and a1 then
+			local isRoot = j.Name == "Root" or j.Name == "RootJoint"
+			local s = Instance.new("BallSocketConstraint")
+			s.Name = "GGRagdoll"
+			s.Attachment0 = a0
+			s.Attachment1 = a1
+			s.LimitsEnabled = not isRoot
+			s.TwistLimitsEnabled = not isRoot
+			local neck = j.Name == "Neck"
+			s.UpperAngle = if neck then 30 else 55
+			s.TwistLowerAngle = if neck then -25 else -35
+			s.TwistUpperAngle = if neck then 25 else 35
+			s.Parent = j.Parent
+			if isRoot then
+				-- el raíz queda casi rígido con el torso
+				s.LimitsEnabled = true
+				s.UpperAngle = 5
+				s.TwistLimitsEnabled = true
+				s.TwistLowerAngle = -3
+				s.TwistUpperAngle = 3
+			end
+			pcall(function()
+				(j :: any).Enabled = false
+			end)
+		end
+	end
+	for _, d in char:GetDescendants() do
+		if d:IsA("BasePart") then
+			if d.Name == "HumanoidRootPart" then
+				d.CanCollide = false
+				d.Massless = true
+			elseif d.Parent == char then
+				d.CanCollide = true
+			end
+		end
+	end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.AutoRotate = false
+		hum.PlatformStand = true
 	end
 end
 
