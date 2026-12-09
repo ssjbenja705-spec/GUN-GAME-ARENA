@@ -6,7 +6,7 @@
 export type Unlock = { Kind: "Default" | "Level" | "Challenge" | "Store" | "Wins", Value: any }
 export type Item = {
 	Id: string,
-	Type: "Card" | "Emblem" | "Title" | "Frame" | "Theme" | "VictoryFx",
+	Type: "Card" | "Emblem" | "Title" | "Frame" | "Theme" | "VictoryFx" | "Camo" | "Uniform",
 	Name: string,
 	Desc: string,
 	Rarity: "Común" | "Raro" | "Épico" | "Legendario",
@@ -14,6 +14,8 @@ export type Item = {
 	B: Color3,
 	Glyph: string,
 	Unlock: Unlock,
+	Mat: string?, -- camuflajes y uniformes: material de Roblox (Enum.Material)
+	Helmet: boolean?, -- uniformes: casco
 }
 
 local function c(r: number, g: number, b: number): Color3
@@ -54,6 +56,23 @@ local Items: { Item } = {
 	{ Id = "FxConfeti", Type = "VictoryFx", Name = "Confeti", Desc = "Celebración clásica.", Rarity = "Común", A = c(255, 200, 60), B = c(60, 200, 255), Glyph = "✺", Unlock = { Kind = "Default", Value = true } },
 	{ Id = "FxFuegos", Type = "VictoryFx", Name = "Fuegos artificiales", Desc = "Estallidos de color.", Rarity = "Épico", A = c(255, 90, 90), B = c(255, 230, 90), Glyph = "✹", Unlock = { Kind = "Store", Value = 1500 } },
 	{ Id = "FxRelampago", Type = "VictoryFx", Name = "Relámpago", Desc = "Gana 5 partidas.", Rarity = "Raro", A = c(140, 200, 255), B = c(255, 255, 255), Glyph = "ϟ", Unlock = { Kind = "Wins", Value = 5 } },
+	-- Camuflajes de armas (se ven en primera persona y en lo que ven los demás)
+	{ Id = "CamoNone", Type = "Camo", Name = "Original", Desc = "El acabado de fábrica de cada arma.", Rarity = "Común", A = c(60, 62, 66), B = c(30, 32, 36), Glyph = "▣", Unlock = { Kind = "Default", Value = true } },
+	{ Id = "CamoBosque", Type = "Camo", Name = "Bosque", Desc = "Verdes de selva. Nivel de cuenta 3.", Rarity = "Común", A = c(86, 102, 62), B = c(48, 58, 36), Glyph = "♣", Mat = "Fabric", Unlock = { Kind = "Level", Value = 3 } },
+	{ Id = "CamoDesierto", Type = "Camo", Name = "Desierto", Desc = "Arena y polvo. Nivel de cuenta 6.", Rarity = "Raro", A = c(196, 164, 116), B = c(140, 110, 72), Glyph = "☀", Mat = "Sand", Unlock = { Kind = "Level", Value = 6 } },
+	{ Id = "CamoUrbano", Type = "Camo", Name = "Urbano", Desc = "Grises de ciudad.", Rarity = "Raro", A = c(118, 122, 128), B = c(58, 60, 66), Glyph = "▦", Mat = "Concrete", Unlock = { Kind = "Store", Value = 500 } },
+	{ Id = "CamoArtico", Type = "Camo", Name = "Ártico", Desc = "Blanco helado. Gana 3 partidas.", Rarity = "Raro", A = c(232, 240, 248), B = c(150, 180, 205), Glyph = "❄", Mat = "Ice", Unlock = { Kind = "Wins", Value = 3 } },
+	{ Id = "CamoCarbono", Type = "Camo", Name = "Carbono", Desc = "Fibra negra mate.", Rarity = "Épico", A = c(34, 36, 40), B = c(70, 74, 80), Glyph = "◼", Mat = "DiamondPlate", Unlock = { Kind = "Store", Value = 900 } },
+	{ Id = "CamoLava", Type = "Camo", Name = "Lava", Desc = "Roca fundida.", Rarity = "Épico", A = c(255, 110, 40), B = c(80, 20, 10), Glyph = "♨", Mat = "CrackedLava", Unlock = { Kind = "Store", Value = 1800 } },
+	{ Id = "CamoOro", Type = "Camo", Name = "Oro", Desc = "Gana 10 partidas.", Rarity = "Legendario", A = c(255, 205, 70), B = c(190, 140, 30), Glyph = "♛", Mat = "Foil", Unlock = { Kind = "Wins", Value = 10 } },
+	{ Id = "CamoDiamante", Type = "Camo", Name = "Diamante", Desc = "Gana 25 partidas.", Rarity = "Legendario", A = c(150, 235, 255), B = c(90, 170, 230), Glyph = "◆", Mat = "Ice", Unlock = { Kind = "Wins", Value = 25 } },
+	-- Uniformes de personaje (chaleco táctico y casco sobre el avatar)
+	{ Id = "UniEstandar", Type = "Uniform", Name = "Estándar", Desc = "Chaleco táctico oliva.", Rarity = "Común", A = c(84, 90, 64), B = c(52, 56, 40), Glyph = "⛨", Mat = "Fabric", Unlock = { Kind = "Default", Value = true } },
+	{ Id = "UniNegro", Type = "Uniform", Name = "Operaciones", Desc = "Negro de operaciones especiales. Nivel de cuenta 4.", Rarity = "Raro", A = c(36, 38, 42), B = c(20, 21, 24), Glyph = "⛨", Mat = "Fabric", Helmet = true, Unlock = { Kind = "Level", Value = 4 } },
+	{ Id = "UniDesierto", Type = "Uniform", Name = "Desierto", Desc = "Tonos arena. Nivel de cuenta 7.", Rarity = "Raro", A = c(176, 150, 108), B = c(120, 98, 66), Glyph = "⛨", Mat = "Fabric", Helmet = true, Unlock = { Kind = "Level", Value = 7 } },
+	{ Id = "UniArtico", Type = "Uniform", Name = "Ártico", Desc = "Blanco de montaña.", Rarity = "Épico", A = c(225, 230, 236), B = c(150, 160, 172), Glyph = "⛨", Mat = "Fabric", Helmet = true, Unlock = { Kind = "Store", Value = 700 } },
+	{ Id = "UniUrbano", Type = "Uniform", Name = "Urbano", Desc = "Gris de asalto urbano.", Rarity = "Épico", A = c(96, 100, 108), B = c(54, 56, 62), Glyph = "⛨", Mat = "Fabric", Helmet = true, Unlock = { Kind = "Store", Value = 1100 } },
+	{ Id = "UniElite", Type = "Uniform", Name = "Élite", Desc = "Negro y oro. Gana 15 partidas.", Rarity = "Legendario", A = c(30, 30, 34), B = c(220, 170, 60), Glyph = "⛨", Mat = "Fabric", Helmet = true, Unlock = { Kind = "Wins", Value = 15 } },
 }
 
 local ById: { [string]: Item } = {}
@@ -61,7 +80,7 @@ for _, it in Items do
 	ById[it.Id] = it
 end
 
-local Defaults = { Card = "CardRecluta", Emblem = "EmbMira", Title = "TitNovato", Frame = "FrmSimple", Theme = "Default", VictoryFx = "FxConfeti" }
+local Defaults = { Card = "CardRecluta", Emblem = "EmbMira", Title = "TitNovato", Frame = "FrmSimple", Theme = "Default", VictoryFx = "FxConfeti", Camo = "CamoNone", Uniform = "UniEstandar" }
 
 -- Paquetes de créditos con Robux (productos de desarrollador). ProductId 0 = no configurado aún.
 local CreditPacks = {
@@ -74,8 +93,8 @@ return {
 	Items = Items,
 	ById = ById,
 	Defaults = Defaults,
-	Types = { "Card", "Emblem", "Title", "Frame", "Theme", "VictoryFx" },
-	TypeNames = { Card = "TARJETAS", Emblem = "EMBLEMAS", Title = "TÍTULOS", Frame = "MARCOS", Theme = "TEMAS", VictoryFx = "EFECTOS DE VICTORIA" },
+	Types = { "Camo", "Uniform", "Card", "Emblem", "Title", "Frame", "Theme", "VictoryFx" },
+	TypeNames = { Card = "TARJETAS", Emblem = "EMBLEMAS", Title = "TÍTULOS", Frame = "MARCOS", Theme = "TEMAS", VictoryFx = "EFECTOS DE VICTORIA", Camo = "CAMUFLAJES", Uniform = "UNIFORMES" },
 	RarityColor = { ["Común"] = c(170, 175, 185), ["Raro"] = c(80, 170, 255), ["Épico"] = c(190, 100, 255), ["Legendario"] = c(255, 190, 40) },
 	CreditPacks = CreditPacks,
 }

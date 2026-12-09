@@ -149,6 +149,28 @@ function Combat.Damage(attacker: Player, victim: Player, hum: Humanoid, amount: 
 end
 
 -- Arma visible en la mano para los demás jugadores
+-- Cosmético equipado (camuflaje / uniforme). Los bots llevan uno fijo según su id, para variedad.
+local Cosmetics = require(Shared.CosmeticsConfig)
+local function equippedItem(p: any, kind: string): any
+	if typeof(p) == "Instance" then
+		local d = ctx.PlayerData and ctx.PlayerData.Get(p)
+		local id = d and d.Equipped and d.Equipped[kind]
+		return if type(id) == "string" then Cosmetics.ById[id] else nil
+	end
+	local list = {}
+	for _, it in Cosmetics.Items do
+		if it.Type == kind then
+			table.insert(list, it)
+		end
+	end
+	if #list == 0 then
+		return nil
+	end
+	local uid = math.abs(tonumber(p.UserId) or 0)
+	return list[(uid % #list) + 1]
+end
+Combat.EquippedItem = equippedItem
+
 local function attachWorldWeapon(p: Player, level: number)
 	local char = p.Character
 	if not char then
@@ -170,6 +192,7 @@ local function attachWorldWeapon(p: Player, level: number)
 	if not m then
 		return
 	end
+	WeaponRig.ApplyCamo(m, equippedItem(p, "Camo"))
 	m.Parent = char
 end
 
@@ -191,12 +214,27 @@ function Combat.Equip(p: Player, level: number)
 	ctx.Announcement.Event(p, { k = "Equip", level = level, weapon = def.Id, ammo = w.Ammo, mag = def.Mag })
 end
 
+-- Al equipar un camuflaje o uniforme desde el menú, se aplica al momento si el jugador está vivo
+function Combat.RefreshCosmetics(p: Player)
+	local char = p.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not hum or hum.Health <= 0 or char:GetAttribute("GGRagdoll") then
+		return
+	end
+	pcall(WeaponRig.ApplyUniform, char, equippedItem(p, "Uniform"))
+	local lv = char:GetAttribute("GGLevel")
+	if type(lv) == "number" then
+		attachWorldWeapon(p, lv)
+	end
+end
+
 function Combat.OnSpawned(p: Player, char: Model)
 	local hum = char:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local w = getW(p)
 	w.OobSince = nil
 	lastHit[p] = nil
 	aimPose(char)
+	pcall(WeaponRig.ApplyUniform, char, equippedItem(p, "Uniform"))
 	Combat.Equip(p, ctx.Progression.Level(p))
 	hum.Died:Connect(function()
 		if deathHandled[hum] then

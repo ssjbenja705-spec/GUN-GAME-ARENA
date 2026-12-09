@@ -229,4 +229,118 @@ function WeaponRig.Ragdoll(char: Model)
 	end
 end
 
+-- Camuflaje: recolorea el cuerpo del arma con dos tonos (A y B) y el material del camuflaje.
+-- No toca miras, cristales, destellos ni piezas invisibles. Sin camuflaje (Mat nil) no cambia nada.
+local SKIP = { "sight", "lens", "glass", "scope", "muzzle", "flash", "reticle", "dot" }
+function WeaponRig.ApplyCamo(model: Instance, item: any)
+	if not item or not item.Mat then
+		return
+	end
+	local mat = (Enum.Material :: any)[item.Mat]
+	local i = 0
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 0.9 and d.Material ~= Enum.Material.Neon and d.Material ~= Enum.Material.Glass then
+			local n = string.lower(d.Name)
+			local skip = false
+			for _, k in SKIP do
+				if string.find(n, k, 1, true) then
+					skip = true
+					break
+				end
+			end
+			if not skip then
+				i += 1
+				for _, c in d:GetChildren() do
+					if c:IsA("SurfaceAppearance") or c:IsA("Decal") or c:IsA("Texture") then
+						c:Destroy()
+					end
+				end
+				if d:IsA("MeshPart") then
+					pcall(function()
+						d.TextureID = ""
+					end)
+				end
+				d.Color = if i % 3 == 0 then item.B else item.A
+				if mat then
+					d.Material = mat
+				end
+			end
+		end
+	end
+end
+
+-- Uniforme: chaleco táctico con bolsillos y, si corresponde, casco. Piezas propias soldadas al
+-- avatar (sin recursos externos), sin colisión ni masa. Reemplaza el uniforme anterior.
+local function uPart(name: string, size: Vector3, color: Color3, mat: Enum.Material, shape: Enum.PartType?): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Color = color
+	p.Material = mat
+	p.Shape = shape or Enum.PartType.Block
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	p.CastShadow = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	return p
+end
+
+function WeaponRig.ApplyUniform(char: Model, item: any)
+	local old = char:FindFirstChild("GGUniform")
+	if old then
+		old:Destroy()
+	end
+	if not item then
+		return
+	end
+	local torso = (char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")) :: BasePart?
+	local head = char:FindFirstChild("Head") :: BasePart?
+	if not torso then
+		return
+	end
+	local mat = (Enum.Material :: any)[item.Mat or "Fabric"] or Enum.Material.Fabric
+	local f = Instance.new("Model")
+	f.Name = "GGUniform"
+	local function attach(p: BasePart, to: BasePart, off: CFrame)
+		p.CFrame = to.CFrame * off
+		local w = Instance.new("Weld")
+		w.Part0 = to
+		w.Part1 = p
+		w.C0 = off
+		w.Parent = p
+		p.Parent = f
+	end
+	local ts = torso.Size
+	attach(uPart("Vest", Vector3.new(ts.X * 1.06, ts.Y * 0.78, ts.Z * 1.28), item.A, mat), torso, CFrame.new(0, -ts.Y * 0.06, 0))
+	for k = -1, 1 do
+		attach(uPart("Pouch", Vector3.new(ts.X * 0.24, ts.Y * 0.28, ts.Z * 0.28), item.B, mat), torso, CFrame.new(k * ts.X * 0.3, -ts.Y * 0.2, -ts.Z * 0.72))
+	end
+	attach(uPart("Collar", Vector3.new(ts.X * 0.7, ts.Y * 0.12, ts.Z * 1.1), item.B, mat), torso, CFrame.new(0, ts.Y * 0.38, 0))
+	if item.Helmet and head then
+		local hs = head.Size
+		local hm = uPart("Helmet", Vector3.new(hs.X * 1.16, hs.Y * 0.62, hs.Z * 1.2), item.A, mat)
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = hm
+		attach(hm, head, CFrame.new(0, hs.Y * 0.3, 0.02))
+		attach(uPart("Brim", Vector3.new(hs.X * 1.18, hs.Y * 0.08, hs.Z * 1.22), item.B, mat), head, CFrame.new(0, hs.Y * 0.08, 0.02))
+		-- el pelo y los sombreros atravesarían el casco: se ocultan
+		for _, a in char:GetChildren() do
+			if a:IsA("Accessory") then
+				local t = a.AccessoryType
+				if t == Enum.AccessoryType.Hair or t == Enum.AccessoryType.Hat then
+					local h = a:FindFirstChild("Handle") :: BasePart?
+					if h then
+						h.Transparency = 1
+					end
+				end
+			end
+		end
+	end
+	f.Parent = char
+end
+
 return WeaponRig

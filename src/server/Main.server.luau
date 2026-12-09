@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("GunGame"):WaitForChild("Shared")
 local Remotes = require(Shared.Remotes)
+local Cosmetics = require(Shared.CosmeticsConfig)
 
 Remotes.Init()
 Players.CharacterAutoLoads = false
@@ -78,6 +79,10 @@ Remotes.Event("Request").OnServerEvent:Connect(function(p: Player, action: any, 
 		elseif action == "Equip" then
 			if type(arg) == "string" and ctx.PlayerData.Equip(p, arg) then
 				ctx.PlayerData.Push(p)
+				local it = Cosmetics.ById[arg]
+				if it and (it.Type == "Camo" or it.Type == "Uniform") then
+					ctx.Combat.RefreshCosmetics(p)
+				end
 			end
 		elseif action == "Buy" then
 			local bought, msg = ctx.Store.Buy(p, arg)

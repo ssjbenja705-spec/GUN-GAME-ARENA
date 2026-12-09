@@ -14,6 +14,15 @@ local GameConfig = require(Shared.GameConfig)
 local WeaponConfig = require(Shared.WeaponConfig)
 local Remotes = require(Shared.Remotes)
 local State = require(script.Parent.State)
+local Cosmetics = require(Shared.CosmeticsConfig)
+local WeaponRig = require(Shared.WeaponRig)
+
+-- cosmético equipado del propio jugador (lo confirma el servidor en el perfil)
+local function myItem(kind: string): any
+	local prof = State.Profile
+	local id = prof and prof.Equipped and prof.Equipped[kind]
+	return if type(id) == "string" then Cosmetics.ById[id] else nil
+end
 local Cam = require(script.Parent.CameraController)
 local Input = require(script.Parent.InputController)
 local Audio = require(script.Parent.AudioController)
@@ -73,6 +82,8 @@ local CUFF = Color3.fromRGB(60, 65, 48)
 local CYL_Z = CFrame.Angles(0, math.pi / 2, 0) -- el eje del cilindro (X) pasa a ser Z
 
 local function buildArms(): Model
+	local uni = myItem("Uniform")
+	local SLEEVE = if uni then uni.A:Lerp(Color3.fromRGB(74, 80, 60), 0.25) else SLEEVE
 	local m = Instance.new("Model")
 	m.Name = "GGArms"
 	local function part(name: string, size: Vector3, color: Color3, mat: Enum.Material, shape: Enum.PartType?): Part
@@ -187,6 +198,11 @@ local function buildVM(def: any)
 	vm = prepVM(template, "GGViewModel")
 	if def.Mode == "knives" then
 		vmL = prepVM(template, "GGViewModelL")
+	end
+	local camo = myItem("Camo")
+	WeaponRig.ApplyCamo(vm :: Model, camo)
+	if vmL then
+		WeaponRig.ApplyCamo(vmL :: Model, camo)
 	end
 	if not arms then
 		arms = buildArms()
@@ -790,6 +806,25 @@ end
 
 function Weapon.Start()
 	Input.Action:Connect(onAction)
+	-- al cambiar de camuflaje o uniforme, rehacer el arma y los brazos de primera persona
+	local lastCosm = ""
+	State.ProfileChanged:Connect(function(p)
+		local e = p and p.Equipped
+		local key = if e then tostring(e.Camo) .. "|" .. tostring(e.Uniform) else ""
+		if key == lastCosm then
+			return
+		end
+		local first = lastCosm == ""
+		lastCosm = key
+		if first or not vm or not Weapon.Def then
+			return
+		end
+		if arms then
+			(arms :: Model):Destroy()
+			arms = nil
+		end
+		buildVM(Weapon.Def)
+	end)
 	RunService:BindToRenderStep("GGWeapon", Enum.RenderPriority.Camera.Value + 2, step)
 	State.GameEvent:Connect(function(e)
 		if e.k == "Equip" then
