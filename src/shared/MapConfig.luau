@@ -50,7 +50,7 @@ local Maps: { MapInfo } = {
 		Size = "Grande",
 		Tips = { "La sala de máquinas conecta proa y popa por debajo.", "El puente tiene dos escaleras exteriores: vigila ambas.", "El vestíbulo comunica las tres cubiertas.", "Caer al mar elimina sin dar progreso a nadie." },
 		-- tarde luminosa y marítima: cielo azul con nubes, mar azul profundo, luz cálida suave
-		Lighting = { ClockTime = 16.4, Brightness = 2.4, Ambient = Color3.fromRGB(80, 82, 90), OutdoorAmbient = Color3.fromRGB(135, 140, 150), FogColor = Color3.fromRGB(150, 180, 210), FogEnd = 3000, Density = 0.27, Haze = 0.9, AtmoColor = Color3.fromRGB(200, 215, 232), Decay = Color3.fromRGB(120, 140, 165), Glare = 0.3, Offset = 0.1, Exposure = 0.05, Bloom = 0.35, Tint = Color3.fromRGB(255, 250, 244), Contrast = 0.08, Saturation = 0.08, Specular = 0.75, DiffuseScale = 0.7, SunRays = 0.05, Clouds = { Cover = 0.55, Density = 0.6, Color = Color3.fromRGB(255, 255, 255) }, Depth = 0.08, Particles = "Sea" },
+		Lighting = { ClockTime = 16.4, Brightness = 2.4, Ambient = Color3.fromRGB(80, 82, 90), OutdoorAmbient = Color3.fromRGB(135, 140, 150), FogColor = Color3.fromRGB(150, 180, 210), FogEnd = 3000, Density = 0.27, Haze = 0.9, AtmoColor = Color3.fromRGB(200, 215, 232), Decay = Color3.fromRGB(120, 140, 165), Glare = 0, Offset = 0.1, Exposure = 0.05, Bloom = 0.35, Tint = Color3.fromRGB(255, 250, 244), Contrast = 0.08, Saturation = 0.08, Specular = 0.75, DiffuseScale = 0.7, SunRays = 0.05, Clouds = { Cover = 0.55, Density = 0.6, Color = Color3.fromRGB(255, 255, 255) }, Depth = 0.08, Particles = "Sea" },
 	},
 	{
 		Id = "Prueba59",
