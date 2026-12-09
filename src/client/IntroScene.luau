@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
 local Root = game:GetService("ReplicatedStorage"):WaitForChild("GunGame")
+local WeaponRig = require(Root:WaitForChild("Shared"):WaitForChild("WeaponRig"))
 local Cam = require(script.Parent.CameraController)
 local Effects = require(script.Parent.EffectsController)
 
@@ -54,30 +55,10 @@ local function attachWeapon(model: Model)
 	if not tmpl or not hand then
 		return
 	end
-	local w = tmpl:Clone()
-	local grip = w.PrimaryPart or w:FindFirstChild("Grip") :: BasePart?
-	if not grip then
-		w:Destroy()
+	local w = WeaponRig.Mount(tmpl, hand)
+	if not w then
 		return
 	end
-	for _, d in w:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.Anchored = false
-			d.CanCollide = false
-			d.Massless = true
-			if d ~= grip then
-				local wc = Instance.new("WeldConstraint")
-				wc.Part0 = grip
-				wc.Part1 = d
-				wc.Parent = d
-			end
-		end
-	end
-	w:PivotTo(hand.CFrame * CFrame.new(0, -0.35, 0) * CFrame.Angles(math.rad(-90), 0, 0))
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = hand
-	weld.Part1 = grip
-	weld.Parent = grip
 	w.Parent = model
 end
 

@@ -19,12 +19,15 @@ local WeaponConfig = require(Shared.WeaponConfig)
 local Bots = {}
 local ctx: any
 
--- Dificultades (tiempo de reacción en segundos, probabilidad de acertar cada disparo, prob. de cabeza)
+-- Dificultades. Puntería "humana": al ver a un rival el bot empieza desviado (Start, en grados) y va
+-- corrigiendo con el tiempo (Settle = segundos para reducir el error a ~1/3) hasta un mínimo (Floor);
+-- cada disparo suma temblor (Jitter) y retroceso acumulado (Recoil por disparo seguido). Los rivales
+-- que se mueven y el propio movimiento del bot añaden error. Reaction = segundos antes de disparar.
 local DIFF = {
-	Facil = { Reaction = 1.0, Accuracy = 0.35, Head = 0.08, Fov = 0.2, Strafe = 0.5 },
-	Normal = { Reaction = 0.6, Accuracy = 0.55, Head = 0.18, Fov = 0.05, Strafe = 0.8 },
-	Dificil = { Reaction = 0.35, Accuracy = 0.7, Head = 0.28, Fov = -0.15, Strafe = 1 },
-	Experto = { Reaction = 0.22, Accuracy = 0.82, Head = 0.4, Fov = -0.35, Strafe = 1 },
+	Facil = { Reaction = 1.1, Start = 9, Settle = 1.3, Floor = 2.6, Jitter = 1.5, Recoil = 0.45, Head = 0.05, Fov = 0.2, Strafe = 0.5 },
+	Normal = { Reaction = 0.75, Start = 7, Settle = 0.9, Floor = 1.6, Jitter = 1.0, Recoil = 0.35, Head = 0.12, Fov = 0.05, Strafe = 0.8 },
+	Dificil = { Reaction = 0.5, Start = 5.5, Settle = 0.6, Floor = 1.0, Jitter = 0.7, Recoil = 0.25, Head = 0.2, Fov = -0.15, Strafe = 1 },
+	Experto = { Reaction = 0.35, Start = 4.5, Settle = 0.45, Floor = 0.7, Jitter = 0.5, Recoil = 0.2, Head = 0.28, Fov = -0.35, Strafe = 1 },
 }
 Bots.Difficulties = DIFF
 
@@ -33,14 +36,19 @@ local NAMES = { "Halcón", "Cobra", "Lince", "Tormenta", "Sombra", "Fénix", "Co
 -- Pelo: Pal Hair ("pelo tocino") 63690008 · Brown Charmer Hair 376548738 · Lavender Updo 451220849
 -- Ropa por defecto: Green Jersey 382538059 · Black Jeans with Sneakers 382538503 · Jean Shorts 382537806
 -- Si algún id falla al crear el avatar, se usa el siguiente aspecto (al final, el "noob" clásico sin objetos).
-local CLASSIC_SKIN = Color3.fromRGB(234, 184, 146)
+-- Aspectos de jugador corriente (sin "noob"): combinan pelo, camiseta (prenda del catálogo o color
+-- liso en el torso), pantalón y tono de piel, para que no haya dos bots iguales a simple vista.
+local TEE = { Color3.fromRGB(35, 37, 42), Color3.fromRGB(32, 64, 128), Color3.fromRGB(128, 34, 38), Color3.fromRGB(72, 84, 60), Color3.fromRGB(225, 225, 228), Color3.fromRGB(196, 120, 40) }
 local LOOKS = {
-	{ Name = "Tocino", Hair = "63690008", Shirt = 382538059, Pants = 382538503 },
-	{ Name = "Tocina", Hair = "451220849", Shirt = 382538059, Pants = 382537806 },
-	{ Name = "Charmer", Hair = "376548738", Shirt = 382538059, Pants = 382538503 },
-	{ Name = "TocinoShorts", Hair = "63690008", Shirt = 382538059, Pants = 382537806 },
-	-- noob clásico: cabeza y brazos amarillos, torso azul, piernas verdes, sin ropa
-	{ Name = "Noob", Noob = true },
+	{ Name = "Tocino", Hair = "63690008", Shirt = 382538059, Pants = 382538503, Skin = 1 },
+	{ Name = "Tocina", Hair = "451220849", Shirt = 382538059, Pants = 382537806, Skin = 5 },
+	{ Name = "Charmer", Hair = "376548738", Shirt = 382538059, Pants = 382538503, Skin = 3 },
+	{ Name = "CamisetaNegra", Hair = "376548738", Tee = 1, Pants = 382538503, Skin = 2 },
+	{ Name = "CamisetaAzul", Hair = "63690008", Tee = 2, Pants = 382537806, Skin = 4 },
+	{ Name = "CamisetaRoja", Hair = "451220849", Tee = 3, Pants = 382538503, Skin = 1 },
+	{ Name = "CamisetaOliva", Hair = "376548738", Tee = 4, Pants = 382538503, Skin = 5 },
+	{ Name = "CamisetaBlanca", Hair = "63690008", Tee = 5, Pants = 382537806, Skin = 3 },
+	{ Name = "CamisetaNaranja", Hair = "451220849", Tee = 6, Pants = 382538503, Skin = 2 },
 }
 local SKIN = { Color3.fromRGB(234, 184, 146), Color3.fromRGB(204, 142, 105), Color3.fromRGB(160, 110, 80), Color3.fromRGB(110, 75, 55), Color3.fromRGB(245, 205, 170) }
 -- animaciones R15 estándar de Roblox (se usan si el rig no trae las suyas)
@@ -59,6 +67,11 @@ type Brain = {
 	Align: AlignOrientation?,
 	Target: any?,
 	SeenAt: number,
+	ReactAt: number,
+	AimErr: Vector2,
+	AimAt: number,
+	Streak: number,
+	PauseUntil: number,
 	NextShot: number,
 	BurstLeft: number,
 	StrafeDir: number,
@@ -94,17 +107,14 @@ end
 
 local function describe(look: any): HumanoidDescription
 	local d = Instance.new("HumanoidDescription")
-	if look.Noob then
-		local yellow, blue, green = Color3.fromRGB(245, 205, 48), Color3.fromRGB(13, 105, 172), Color3.fromRGB(75, 151, 75)
-		d.HeadColor, d.LeftArmColor, d.RightArmColor = yellow, yellow, yellow
-		d.TorsoColor = blue
-		d.LeftLegColor, d.RightLegColor = green, green
-	else
-		d.HeadColor, d.LeftArmColor, d.RightArmColor, d.TorsoColor, d.LeftLegColor, d.RightLegColor = CLASSIC_SKIN, CLASSIC_SKIN, CLASSIC_SKIN, CLASSIC_SKIN, CLASSIC_SKIN, CLASSIC_SKIN
-		d.HairAccessory = look.Hair
-		d.Shirt = look.Shirt
-		d.Pants = look.Pants
+	local skin = SKIN[look.Skin or 1]
+	d.HeadColor, d.LeftArmColor, d.RightArmColor, d.TorsoColor, d.LeftLegColor, d.RightLegColor = skin, skin, skin, skin, skin, skin
+	if look.Tee then
+		d.TorsoColor = TEE[look.Tee]
 	end
+	d.HairAccessory = look.Hair or ""
+	d.Shirt = look.Shirt or 0
+	d.Pants = look.Pants or 0
 	return d
 end
 
@@ -120,7 +130,6 @@ local function buildTemplate(i: number): Model?
 		return nil
 	end
 	local m = model :: Model
-	m:SetAttribute("GGNoob", look.Noob == true)
 	print(string.format("[GunGame] Aspecto de bot listo: %s (pelo=%s camisa=%s pantalón=%s)", look.Name, tostring(m:FindFirstChildOfClass("Accessory") ~= nil), tostring(m:FindFirstChildOfClass("Shirt") ~= nil), tostring(m:FindFirstChildOfClass("Pants") ~= nil)))
 	local animate = m:FindFirstChild("Animate")
 	if animate then
@@ -185,6 +194,11 @@ local function brainOf(bot: any): Brain
 			Align = nil,
 			Target = nil,
 			SeenAt = 0,
+			ReactAt = 0,
+			AimErr = Vector2.zero,
+			AimAt = 0,
+			Streak = 0,
+			PauseUntil = 0,
 			NextShot = 0,
 			BurstLeft = 0,
 			StrafeDir = 1,
@@ -226,13 +240,6 @@ function BotMethods.LoadCharacter(self: any)
 	char:SetAttribute("GGBot", true)
 	local hum = char:FindFirstChildOfClass("Humanoid") :: Humanoid
 	hum.DisplayName = self.DisplayName
-	-- tono de piel variado (el noob clásico conserva sus colores)
-	local bc = char:FindFirstChildOfClass("BodyColors")
-	if bc and not char:GetAttribute("GGNoob") then
-		local skin = self.Skin
-		bc.HeadColor3, bc.LeftArmColor3, bc.RightArmColor3 = skin, skin, skin
-		bc.TorsoColor3, bc.LeftLegColor3, bc.RightLegColor3 = skin, skin, skin
-	end
 	local hrp = char:FindFirstChild("HumanoidRootPart") :: BasePart
 	local att = Instance.new("Attachment")
 	att.Name = "GGBotAim"
@@ -278,6 +285,7 @@ function BotMethods.SetAttribute(self: any, k: string, v: any)
 	self._attrs[k] = v
 end
 
+local lookOffset = rng:NextInteger(0, 8)
 local function newBot(i: number): any
 	nextId += 1
 	local name = NAMES[((nextId - 1) % #NAMES) + 1]
@@ -288,8 +296,7 @@ local function newBot(i: number): any
 		DisplayName = name .. " [BOT]",
 		Parent = Players,
 		Character = nil,
-		Skin = SKIN[rng:NextInteger(1, #SKIN)],
-		Look = ((i - 1) % #LOOKS) + 1,
+		Look = ((i - 1 + lookOffset) % #LOOKS) + 1,
 		_attrs = {},
 	}, BotMethods)
 	return bot
@@ -532,14 +539,49 @@ local function requestPath(b: Brain, from: Vector3, goal: Vector3)
 	end)
 end
 
--- Dirección con error de puntería según la dificultad
-local function aimDir(b: Brain, origin: Vector3, point: Vector3): Vector3
-	local base = CFrame.lookAt(origin, point)
-	local acc = b.Diff.Accuracy * (if Bots.IsBot(b.Target) then GameConfig.Bots.VsBotAccuracy else 1)
-	local err = if rng:NextNumber() < acc then rng:NextNumber() * 0.5 else 1.8 + rng:NextNumber() * 4
+-- error inicial al adquirir un objetivo: dirección aleatoria, magnitud según la dificultad
+local function newAimError(b: Brain)
 	local a = rng:NextNumber() * math.pi * 2
-	local r = math.rad(err)
-	return (base * CFrame.Angles(math.sin(a) * r, math.cos(a) * r, 0)).LookVector
+	local m = b.Diff.Start * (0.6 + rng:NextNumber() * 0.6)
+	b.AimErr = Vector2.new(math.cos(a), math.sin(a)) * m
+	b.AimAt = os.clock()
+	b.Streak = 0
+end
+
+-- el error se corrige poco a poco mientras el bot sigue al rival
+local function settleAim(b: Brain)
+	local now = os.clock()
+	local dt = math.min(now - b.AimAt, 0.5)
+	b.AimAt = now
+	local floor = b.Diff.Floor
+	local mag = b.AimErr.Magnitude
+	if mag > floor then
+		local k = math.exp(-dt * 1.1 / b.Diff.Settle)
+		local nm = floor + (mag - floor) * k
+		b.AimErr = b.AimErr.Unit * nm
+	end
+	-- deriva lenta: la mano nunca está quieta del todo
+	local a = rng:NextNumber() * math.pi * 2
+	b.AimErr += Vector2.new(math.cos(a), math.sin(a)) * floor * 0.25 * dt * 4
+	if b.AimErr.Magnitude > b.Diff.Start * 1.3 then
+		b.AimErr = b.AimErr.Unit * b.Diff.Start * 1.3
+	end
+end
+
+-- Dirección con error de puntería humano (en grados)
+local function aimDir(b: Brain, origin: Vector3, point: Vector3, targetVel: Vector3, selfMoving: boolean): Vector3
+	local base = CFrame.lookAt(origin, point)
+	local d = b.Diff
+	-- rival en movimiento lateral: más difícil de seguir
+	local lateral = targetVel - base.LookVector * targetVel:Dot(base.LookVector)
+	local extra = math.min(lateral.Magnitude * 0.12, 2.5) + (if selfMoving then 0.6 else 0) + math.min(b.Streak * d.Recoil, 3)
+	local ja = rng:NextNumber() * math.pi * 2
+	local jr = d.Jitter * math.sqrt(rng:NextNumber())
+	local err = b.AimErr + Vector2.new(math.cos(ja), math.sin(ja)) * (jr + extra * rng:NextNumber())
+	if Bots.IsBot(b.Target) then
+		err /= GameConfig.Bots.VsBotAccuracy -- entre bots fallan más
+	end
+	return (base * CFrame.Angles(math.rad(err.Y), math.rad(err.X), 0)).LookVector
 end
 
 local function spreadDir(dir: Vector3, deg: number): Vector3
@@ -565,7 +607,10 @@ local function shoot(bot: any, b: Brain, char: Model, eye: Vector3, target: any,
 		point += thrp.AssemblyLinearVelocity * t * 0.6
 		point += Vector3.new(0, 0.5 * (def.ProjectileGravity or 0) * t * t, 0)
 	end
-	local dir = aimDir(b, eye, point)
+	local hrp = char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local selfMoving = hrp ~= nil and hrp.AssemblyLinearVelocity.Magnitude > 4
+	local dir = aimDir(b, eye, point, thrp.AssemblyLinearVelocity, selfMoving)
+	b.Streak += 1
 	local origin = eye + dir * 0.5
 	local dirs = {}
 	local count = if def.Mode == "pellet" then def.Pellets or 1 else 1
@@ -613,7 +658,13 @@ local function think(bot: any, b: Brain, now: number)
 	if target ~= b.Target then
 		b.Target = target
 		b.SeenAt = now
+		b.ReactAt = now + b.Diff.Reaction * (0.75 + rng:NextNumber() * 0.6)
 		b.BurstLeft = 0
+		if target then
+			newAimError(b)
+		end
+	elseif target then
+		settleAim(b)
 	end
 	local ammo, mag = ctx.Combat.Ammo(bot)
 	local reloading = ctx.Combat.IsReloading(bot)
@@ -651,7 +702,12 @@ local function think(bot: any, b: Brain, now: number)
 			speed = GameConfig.SprintSpeed
 		end
 		-- disparar tras el tiempo de reacción
-		if now - b.SeenAt >= b.Diff.Reaction and now >= b.NextShot and not reloading then
+		-- soltar el gatillo de vez en cuando (ráfagas cortas, como una persona) y recuperar el retroceso
+		if b.Streak >= 4 and rng:NextNumber() < 0.18 then
+			b.PauseUntil = now + 0.25 + rng:NextNumber() * 0.45
+			b.Streak = 0
+		end
+		if now >= b.ReactAt and now >= b.PauseUntil and now >= b.NextShot and not reloading then
 			if melee then
 				if (tpos - eye).Magnitude <= def.Range then
 					shoot(bot, b, char, eye, target, def)

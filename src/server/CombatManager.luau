@@ -14,6 +14,7 @@ local Root = ReplicatedStorage:WaitForChild("GunGame")
 local Shared = Root:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 local WeaponConfig = require(Shared.WeaponConfig)
+local WeaponRig = require(Shared.WeaponRig)
 local UIConfig = require(Shared.UIConfig)
 local Remotes = require(Shared.Remotes)
 
@@ -165,49 +166,16 @@ local function attachWorldWeapon(p: Player, level: number)
 	if not template or not hand then
 		return
 	end
-	local m = template:Clone()
-	m.Name = "WorldWeapon"
-	local grip = m.PrimaryPart or m:FindFirstChild("Grip") :: BasePart?
-	if not grip then
-		m:Destroy()
+	local m = WeaponRig.Mount(template, hand, "WorldWeapon")
+	if not m then
 		return
 	end
-	for _, d in m:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.Anchored = false
-			d.CanCollide = false
-			d.CanQuery = false
-			d.CanTouch = false
-			d.Massless = true
-			if d ~= grip then
-				local wc = Instance.new("WeldConstraint")
-				wc.Part0 = grip
-				wc.Part1 = d
-				wc.Parent = d
-			end
-		end
-	end
-	local weld = Instance.new("Weld")
-	weld.Part0 = hand
-	weld.Part1 = grip
-	weld.C0 = CFrame.new(0, -0.35, 0) * CFrame.Angles(math.rad(-90), 0, 0)
-	weld.Parent = grip
 	m.Parent = char
 end
 
 -- Pose de "brazos al frente" para que el arma apunte hacia delante en tercera persona
 local function aimPose(char: Model)
-	for _, info in { { "RightUpperArm", "RightShoulder", 0 }, { "LeftUpperArm", "LeftShoulder", 0.5 } } do
-		local arm = char:FindFirstChild(info[1])
-		local motor = arm and arm:FindFirstChild(info[2]) :: Motor6D?
-		if motor and not motor:GetAttribute("Posed") then
-			motor:SetAttribute("Posed", true)
-			-- en algunas versiones del motor C0 es de solo lectura: la pose es solo estética
-			pcall(function()
-				motor.C0 = motor.C0 * CFrame.Angles(math.rad(88), info[3] :: number, 0)
-			end)
-		end
-	end
+	WeaponRig.AimPose(char)
 end
 
 function Combat.Equip(p: Player, level: number)
