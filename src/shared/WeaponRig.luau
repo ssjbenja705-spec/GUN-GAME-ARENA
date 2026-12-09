@@ -93,21 +93,65 @@ function WeaponRig.AimPose(char: Model)
 	end
 end
 
--- Inclinación vertical de los brazos (radianes, positivo = arriba), para que el arma siga la
--- mirada. Limitada a ±60°.
-function WeaponRig.SetPitch(char: Model, pitch: number)
-	if pitch ~= pitch then
-		return
+-- Pose de brazos en tercera persona. Modos:
+--   "Aim"    brazos al frente, siguiendo la inclinación de la mirada (pitch, radianes, + arriba)
+--   "Sprint" arma cruzada sobre el pecho, apuntando abajo (correr)
+--   "Reload" arma baja e inclinada; la mano izquierda va y viene al cargador (t = segundos)
+local poseState: { [Model]: { Pitch: number, Mode: string } } = setmetatable({}, { __mode = "k" }) :: any
+
+local function weldFor(char: Model, a: any): Weld?
+	local arm = char:FindFirstChild(a.Arm)
+	local w = arm and arm:FindFirstChild("GGAim" .. a.Joint)
+	return if w and w:IsA("Weld") then w else nil
+end
+
+function WeaponRig.Pose(char: Model, pitch: number?, mode: string?, t: number?)
+	local st = poseState[char]
+	if not st then
+		st = { Pitch = 0, Mode = "Aim" }
+		poseState[char] = st
 	end
-	pitch = math.clamp(pitch, -1.05, 1.05)
-	for _, a in ARMS do
-		local arm = char:FindFirstChild(a.Arm)
-		local w = arm and arm:FindFirstChild("GGAim" .. a.Joint)
+	if pitch and pitch == pitch then
+		st.Pitch = math.clamp(pitch, -1.05, 1.05)
+	end
+	if mode then
+		st.Mode = mode
+	end
+	local now = t or os.clock()
+	for i, a in ARMS do
+		local w = weldFor(char, a)
 		local base = w and w:GetAttribute("BaseC0")
-		if w and w:IsA("Weld") and typeof(base) == "CFrame" then
-			w.C0 = base * CFrame.Angles(math.rad(88) + pitch, a.Yaw, 0)
+		if w and typeof(base) == "CFrame" then
+			local x, y, z
+			if st.Mode == "Sprint" then
+				x = math.rad(if i == 1 then 42 else 50)
+				y = if i == 1 then 0.55 else 0.95
+				z = 0
+			elseif st.Mode == "Reload" then
+				x = math.rad(62) + st.Pitch * 0.3
+				y = a.Yaw + (if i == 1 then 0.25 else 0.35)
+				z = 0
+				if i == 2 then
+					x += math.rad(14) * math.sin(now * 8)
+				end
+			else
+				x = math.rad(88) + st.Pitch
+				y = a.Yaw
+				z = 0
+			end
+			w.C0 = base * CFrame.Angles(x, y, z)
 		end
 	end
+end
+
+function WeaponRig.Mode(char: Model): string
+	local st = poseState[char]
+	return if st then st.Mode else "Aim"
+end
+
+-- Inclinación vertical de los brazos (compatibilidad): mantiene el modo actual.
+function WeaponRig.SetPitch(char: Model, pitch: number)
+	WeaponRig.Pose(char, pitch, nil)
 end
 
 -- Ragdoll al morir (sin desmembramiento): las articulaciones pasan a ser rótulas con límites,

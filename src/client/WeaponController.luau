@@ -223,7 +223,8 @@ function Weapon.SetLevel(level: number, ammo: number?, isLevelUp: boolean?)
 	if changed and active then
 		buildVM(def)
 		equipT = 0
-		Audio.Play("Equip")
+		-- armas pesadas suenan más graves al sacarlas; las ligeras, más agudas
+		Audio.Play("Equip", math.clamp(1.12 - (1 - (def.MoveMult or 1)) * 2.2, 0.82, 1.15))
 		if isLevelUp then
 			Effects.LevelUpFlash(def.Color)
 		end
@@ -302,7 +303,8 @@ function Weapon.Reload()
 	chargeStart = nil
 	Weapon.Charge:Fire(0)
 	Remotes.Event("Action"):FireServer("Reload")
-	Audio.Play("Reload")
+	-- el sonido de recarga se ajusta a la duración de la recarga de cada arma
+	Audio.Play("Reload", math.clamp(1.6 / math.max(def.Reload, 0.5), 0.75, 1.25))
 	Weapon.AmmoChanged:Fire(Weapon.Ammo, def.Mag, true, def.Reload)
 	task.delay(def.Reload, function()
 		if reloadUntil > 0 and os.clock() >= reloadUntil - 0.05 then

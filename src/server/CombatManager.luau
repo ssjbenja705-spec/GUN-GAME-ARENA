@@ -640,6 +640,28 @@ function Combat.Start()
 	Players.PlayerRemoving:Connect(function(p)
 		lastLook[p] = nil
 	end)
+	-- poses de brazos en tercera persona: recargar y correr (10 veces por segundo)
+	task.spawn(function()
+		while true do
+			task.wait(0.1)
+			for p in wstate do
+				local char = (p :: any).Character :: Model?
+				local hum = char and char:FindFirstChildOfClass("Humanoid")
+				local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if char and hum and root and hum.Health > 0 and not char:GetAttribute("GGRagdoll") then
+					local v = root.AssemblyLinearVelocity
+					local flat = Vector3.new(v.X, 0, v.Z).Magnitude
+					local mode = if Combat.IsReloading(p)
+						then "Reload"
+						elseif flat > GameConfig.WalkSpeed * 1.15 and hum.FloorMaterial ~= Enum.Material.Air then "Sprint"
+						else "Aim"
+					if mode == "Reload" or mode ~= WeaponRig.Mode(char) then
+						WeaponRig.Pose(char, nil, mode)
+					end
+				end
+			end
+		end
+	end)
 	RunService.Heartbeat:Connect(stepProjectiles)
 	task.spawn(function()
 		local acc = 0

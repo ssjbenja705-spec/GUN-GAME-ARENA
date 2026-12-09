@@ -50,9 +50,13 @@ local emitter: ParticleEmitter? = nil
 local current: string? = nil
 local conn: RBXScriptConnection? = nil
 
+-- si el dispositivo va lento (menos de ~28 FPS de media durante 8 s en un mapa) se bajan los
+-- efectos solo en este dispositivo, sin cambiar los ajustes guardados del jugador
+local autoLow = false
+
 local function level(): string
 	local s = State.Settings
-	if s.LowPerf or s.Quality == "Baja" then
+	if s.LowPerf or s.Quality == "Baja" or autoLow then
 		return "Baja"
 	end
 	return s.Quality or "Alta"
@@ -174,6 +178,25 @@ function Ambience.Start()
 		end
 	end)
 	Ambience.Refresh()
+	-- vigilancia de rendimiento
+	local frames, elapsed = 0, 0
+	RunService.Heartbeat:Connect(function(dt)
+		if autoLow or Lighting:GetAttribute("MapId") == nil then
+			frames, elapsed = 0, 0
+			return
+		end
+		frames += 1
+		elapsed += dt
+		if elapsed >= 8 then
+			local fps = frames / elapsed
+			frames, elapsed = 0, 0
+			if fps < 28 then
+				autoLow = true
+				Lighting.GlobalShadows = false
+				Ambience.Refresh()
+			end
+		end
+	end)
 end
 
 return Ambience
