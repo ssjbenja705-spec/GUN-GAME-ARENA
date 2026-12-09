@@ -326,7 +326,7 @@ function WeaponRig.ApplyUniform(char: Model, item: any)
 		mesh.MeshType = Enum.MeshType.Sphere
 		mesh.Parent = hm
 		attach(hm, head, CFrame.new(0, hs.Y * 0.3, 0.02))
-		attach(uPart("Brim", Vector3.new(hs.X * 1.18, hs.Y * 0.08, hs.Z * 1.22), item.B, mat), head, CFrame.new(0, hs.Y * 0.08, 0.02))
+		attach(uPart("Brim", Vector3.new(hs.X * 1.1, hs.Y * 0.07, hs.Z * 1.12), item.B, mat), head, CFrame.new(0, hs.Y * 0.1, 0.02))
 		-- el pelo y los sombreros atravesarían el casco: se ocultan
 		for _, a in char:GetChildren() do
 			if a:IsA("Accessory") then
