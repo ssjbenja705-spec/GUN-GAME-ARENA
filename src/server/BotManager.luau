@@ -22,12 +22,13 @@ local ctx: any
 -- Dificultades. Puntería "humana": al ver a un rival el bot empieza desviado (Start, en grados) y va
 -- corrigiendo con el tiempo (Settle = segundos para reducir el error a ~1/3) hasta un mínimo (Floor);
 -- cada disparo suma temblor (Jitter) y retroceso acumulado (Recoil por disparo seguido). Los rivales
--- que se mueven y el propio movimiento del bot añaden error. Reaction = segundos antes de disparar.
+-- que se mueven y el propio movimiento del bot añaden error. Miss = desvío extra en studs (cuenta
+-- sobre todo de cerca). Reaction = segundos antes de disparar.
 local DIFF = {
-	Facil = { Reaction = 1.1, Start = 9, Settle = 1.3, Floor = 2.6, Jitter = 1.5, Recoil = 0.45, Head = 0.05, Fov = 0.2, Strafe = 0.5 },
-	Normal = { Reaction = 0.8, Start = 7.5, Settle = 1.0, Floor = 2.0, Jitter = 1.2, Recoil = 0.4, Head = 0.1, Fov = 0.05, Strafe = 0.8 },
-	Dificil = { Reaction = 0.5, Start = 5.5, Settle = 0.6, Floor = 1.0, Jitter = 0.7, Recoil = 0.25, Head = 0.2, Fov = -0.15, Strafe = 1 },
-	Experto = { Reaction = 0.35, Start = 4.5, Settle = 0.45, Floor = 0.7, Jitter = 0.5, Recoil = 0.2, Head = 0.28, Fov = -0.35, Strafe = 1 },
+	Facil = { Reaction = 1.1, Start = 9, Settle = 1.3, Floor = 2.6, Jitter = 1.5, Recoil = 0.45, Miss = 1.6, Head = 0.05, Fov = 0.2, Strafe = 0.5 },
+	Normal = { Reaction = 0.8, Start = 7.5, Settle = 1.0, Floor = 2.0, Jitter = 1.2, Recoil = 0.4, Miss = 1.2, Head = 0.1, Fov = 0.05, Strafe = 0.8 },
+	Dificil = { Reaction = 0.5, Start = 5.5, Settle = 0.6, Floor = 1.0, Jitter = 0.7, Recoil = 0.25, Miss = 0.9, Head = 0.2, Fov = -0.15, Strafe = 1 },
+	Experto = { Reaction = 0.35, Start = 4.5, Settle = 0.45, Floor = 0.7, Jitter = 0.5, Recoil = 0.2, Miss = 0.7, Head = 0.28, Fov = -0.35, Strafe = 1 },
 }
 Bots.Difficulties = DIFF
 
@@ -570,7 +571,11 @@ end
 
 -- Dirección con error de puntería humano (en grados)
 local function aimDir(b: Brain, origin: Vector3, point: Vector3, targetVel: Vector3, selfMoving: boolean): Vector3
-	local base = CFrame.lookAt(origin, point)
+	-- desvío en studs (además del angular): de cerca una persona tampoco acierta siempre
+	local look = CFrame.lookAt(origin, point)
+	local pa = rng:NextNumber() * math.pi * 2
+	local pr = (b.Diff.Miss or 1) * math.sqrt(rng:NextNumber())
+	local base = CFrame.lookAt(origin, point + look.RightVector * math.cos(pa) * pr + look.UpVector * math.sin(pa) * pr)
 	local d = b.Diff
 	-- rival en movimiento lateral: más difícil de seguir
 	local lateral = targetVel - base.LookVector * targetVel:Dot(base.LookVector)
