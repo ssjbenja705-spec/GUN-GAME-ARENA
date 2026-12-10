@@ -85,6 +85,7 @@ type ArmSide = { Hand: { ArmPiece }, Lower: BasePart, Upper: BasePart, Cuff: Bas
 local HandRig = require(Shared.HandRig)
 type HandTpl = { Part: BasePart, Rest: CFrame, Size: Vector3 }
 local handTpl: { [string]: HandTpl }? = nil
+local loggedHands = false
 local function loadHandTemplates(): { [string]: HandTpl }?
 	if handTpl ~= nil then
 		return if next(handTpl) then handTpl else nil
@@ -172,6 +173,14 @@ local function buildArms(): Model
 	local CYL = Enum.PartType.Cylinder
 	local BALL = Enum.PartType.Ball
 	local tpl = loadHandTemplates()
+	if not loggedHands then
+		loggedHands = true
+		local n = 0
+		for _ in tpl or {} do
+			n += 1
+		end
+		print(string.format("[GunGame] Manos: %s (%d mallas)", if tpl then "guantes 3D" else "simples (sin plantillas GGHands)", n))
+	end
 	for _, side in { "R", "L" } do
 		local s = if side == "R" then 1 else -1
 		local hand: { ArmPiece } = {}
