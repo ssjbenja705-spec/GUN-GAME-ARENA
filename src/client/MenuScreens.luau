@@ -165,7 +165,18 @@ end
 Menu.ClosePanel = closePanel
 
 local function tabs(parent: Instance, names: { string }, onPick: (string) -> ()): Frame
-	local row = UI.New("Frame", { Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, Parent = parent }, { UI.List(Enum.FillDirection.Horizontal, 6) })
+	-- fila desplazable: con muchas pestañas (p. ej. personalización) no se corta ninguna
+	local row = UI.New("ScrollingFrame", {
+		Size = UDim2.new(1, 0, 0, 40),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.X,
+		ScrollingDirection = Enum.ScrollingDirection.X,
+		ScrollBarThickness = 3,
+		ElasticBehavior = Enum.ElasticBehavior.Never,
+		Parent = parent,
+	}, { UI.List(Enum.FillDirection.Horizontal, 6) })
 	local btns = {}
 	for i, n in names do
 		btns[n] = UI.Button({ Text = n, Style = if i == 1 then "primary" else "secondary", Size = UDim2.fromOffset(math.max(90, #n * 9 + 24), 32), TextSize = 13, LayoutOrder = i, Parent = row, OnClick = function()
@@ -569,7 +580,7 @@ local function build()
 	local ORANGE = Color3.fromRGB(255, 122, 26)
 	local DESC = {
 		JUGAR = "Busca una partida de Juego de Armas y consigue experiencia y créditos.",
-		["PERSONALIZACIÓN"] = "Tarjetas, emblemas, títulos, marcos, temas y efectos de victoria.",
+		["PERSONALIZACIÓN"] = "Camuflajes de armas, uniformes, tarjetas, emblemas, títulos, marcos, temas y efectos de victoria.",
 		PERFIL = "Tus estadísticas, historial de partidas y medallas.",
 		["DESAFÍOS"] = "Objetivos diarios, semanales y permanentes con recompensas.",
 		["CLASIFICACIÓN"] = "Los mejores jugadores: global, semanal, mensual y amigos.",
