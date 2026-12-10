@@ -142,6 +142,34 @@ local function refresh()
 	if clouds then
 		clouds.Enabled = inMap and ambient and lv ~= "Baja"
 	end
+	-- objetos detallados (Props) y luces interiores del mapa: en calidad baja sin sombras proyectadas;
+	-- las luces conservan su valor de diseño (atributo GGShadowsDefault) en media/alta
+	local holder = workspace:FindFirstChild("ActiveMap")
+	local map = holder and holder:FindFirstChildOfClass("Model")
+	if map then
+		local shadows = lv ~= "Baja" and State.Settings.Shadows ~= false
+		local props = map:FindFirstChild("Props")
+		if props then
+			for _, p in props:GetChildren() do
+				if p:IsA("BasePart") and (string.sub(p.Name, -5) == "_Main" or string.sub(p.Name, -6) == "_Paint") then
+					p.CastShadow = shadows
+				end
+			end
+		end
+		local lights = map:FindFirstChild("Lights")
+		if lights then
+			for _, l in lights:GetDescendants() do
+				if l:IsA("Light") then
+					local def = l:GetAttribute("GGShadowsDefault")
+					if def == nil then
+						def = l.Shadows
+						l:SetAttribute("GGShadowsDefault", def)
+					end
+					l.Shadows = def == true and shadows
+				end
+			end
+		end
+	end
 	-- partículas
 	local kind = Lighting:GetAttribute("Particles")
 	local preset = type(kind) == "string" and PRESETS[kind] or nil
@@ -176,6 +204,14 @@ function Ambience.Start()
 		if c.Name == "GGClouds" then
 			Ambience.Refresh()
 		end
+	end)
+	-- el modelo del mapa llega por partes después de MapId: volver a aplicar cuando aparezca
+	task.spawn(function()
+		local holder = workspace:WaitForChild("ActiveMap")
+		holder.ChildAdded:Connect(function()
+			task.delay(2, refresh)
+			task.delay(8, refresh)
+		end)
 	end)
 	Ambience.Refresh()
 	-- vigilancia de rendimiento

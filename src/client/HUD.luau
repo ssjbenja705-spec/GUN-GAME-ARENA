@@ -121,7 +121,7 @@ local function buildCrosshair()
 	refs.cross = ch
 	refs.crossParts = {}
 	for i, rot in { 0, 90, 180, 270 } do
-		local l = UI.New("Frame", { Size = UDim2.fromOffset(2, 9), AnchorPoint = Vector2.new(0.5, 1), BorderSizePixel = 0, Parent = ch, Rotation = rot })
+		local l = UI.New("Frame", { Size = UDim2.fromOffset(2, 9), AnchorPoint = Vector2.new(0.5, 1), BorderSizePixel = 0, Parent = ch, Rotation = rot }, { UI.New("UIStroke", { Thickness = 1, Color = Color3.new(0, 0, 0), Transparency = 0.55, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
 		refs.crossParts[i] = l
 	end
 	refs.dot = UI.New("Frame", { Size = UDim2.fromOffset(4, 4), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BorderSizePixel = 0, Parent = ch }, { UI.New("UICorner", { CornerRadius = UDim.new(1, 0) }) })
@@ -138,13 +138,17 @@ local function styleCrosshair()
 	local def = Weapon.Def
 	local col = CROSS_COLORS[State.Settings.Crosshair] or Color3.new(1, 1, 1)
 	local style = def.Crosshair
+	local pick = ({ ["Cruz"] = "cross", ["Punto"] = "dot", ["Círculo"] = "circle", ["Anillo y punto"] = "ringdot", ["Diamante"] = "diamond" } :: any)[State.Settings.CrosshairStyle or ""]
+	if pick then
+		style = pick
+	end
 	for _, l in refs.crossParts do
 		l.BackgroundColor3 = col
 		l.Visible = style == "cross" or style == "bracket" or style == "chevron" or style == "circle"
 	end
 	refs.dot.BackgroundColor3 = col
 	refs.dot.Visible = style ~= "ring"
-	refs.ring.Visible = style == "ring" or style == "circle"
+	refs.ring.Visible = style == "ring" or style == "circle" or style == "ringdot"
 	refs.ring.UIStroke.Color = col
 	refs.diamond.Visible = style == "diamond"
 	refs.diamond.UIStroke.Color = col

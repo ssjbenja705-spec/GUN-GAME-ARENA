@@ -40,6 +40,7 @@ local List: { Setting } = {
 	{ Key = "HudOpacity", Label = "Opacidad del HUD", Section = "INTERFAZ", Kind = "number", Default = 1, Min = 0.3, Max = 1, Step = 0.05 },
 	{ Key = "BoardSide", Label = "Posición de la clasificación", Section = "INTERFAZ", Kind = "enum", Default = "Izquierda", Options = { "Izquierda", "Derecha" } },
 	{ Key = "Crosshair", Label = "Color de la mira", Section = "INTERFAZ", Kind = "enum", Default = "Blanco", Options = { "Blanco", "Verde", "Amarillo", "Cian", "Rosa" } },
+	{ Key = "CrosshairStyle", Label = "Estilo de la mira", Section = "INTERFAZ", Kind = "enum", Default = "Según arma", Options = { "Según arma", "Cruz", "Punto", "Círculo", "Anillo y punto", "Diamante" } },
 	{ Key = "TouchScale", Label = "Tamaño de botones táctiles", Section = "INTERFAZ", Kind = "number", Default = 1, Min = 0.7, Max = 1.4, Step = 0.05 },
 	{ Key = "TouchOpacity", Label = "Opacidad de botones táctiles", Section = "INTERFAZ", Kind = "number", Default = 0.85, Min = 0.3, Max = 1, Step = 0.05 },
 	{ Key = "LeftHanded", Label = "Controles táctiles para zurdos", Section = "INTERFAZ", Kind = "bool", Default = false },
