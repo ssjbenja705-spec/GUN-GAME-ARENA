@@ -107,7 +107,9 @@ if mats then
 			mv.NormalMap = sa.NormalMap
 			mv.RoughnessMap = sa.RoughnessMap
 			mv.StudsPerTile = spec[2]
-			mv.Pattern = Enum.MaterialPattern.Organic
+			pcall(function()
+				mv.MaterialPattern = Enum.MaterialPattern.Organic
+			end)
 			mv.Parent = MaterialService
 			MaterialService:SetBaseMaterialOverride(Enum.Material[base], name)
 			count += 1
