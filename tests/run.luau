@@ -393,19 +393,19 @@ for _, scr in { { 667, 375 }, { 844, 390 }, { 1024, 768 } } do
 	test(string.format("táctil %.2f: dentro de pantalla y fuera del panel de munición", aspect), function()
 		for name, v in touchCenters(w, h) do
 			assert(v.x - v.r >= 4 and v.x + v.r <= w - 4 and v.y - v.r >= 4 and v.y + v.r <= h - 4, name .. " se sale de la pantalla")
-			if v.b.side == "R" and v.b.y < 0 then
-				-- el panel de munición ocupa AMMO_W x AMMO_H abajo a la derecha
+			if v.b.side == "R" then
+				-- la tarjeta de munición ocupa AMMO_W x AMMO_H arriba a la derecha
 				local inX = v.x + v.r > w - TL.AMMO_W
-				local inY = v.y + v.r > h - TL.AMMO_H
+				local inY = v.y - v.r < TL.AMMO_H
 				assert(not (inX and inY), name .. " tapa el panel de munición")
 			end
 		end
 	end)
 	test(string.format("táctil %.2f: queda zona libre para la cámara a la derecha", aspect), function()
-		-- lado derecho: el 40 % superior de la pantalla queda libre (la cámara se mueve ahí)
+		-- lado derecho: el 30 % superior de la pantalla queda libre (la cámara se mueve ahí)
 		for name, v in touchCenters(w, h) do
 			if v.b.side == "R" and v.b.y < 0 then
-				assert(v.y - v.r > h * 0.4, name .. " invade la zona de cámara")
+				assert(v.y - v.r > h * 0.3, name .. " invade la zona de cámara")
 			end
 		end
 		-- el grupo derecho no pasa de ~40 % del ancho

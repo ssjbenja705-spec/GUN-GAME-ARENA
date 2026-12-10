@@ -181,24 +181,24 @@ function Input.RefreshTouch()
 				local action = if b.name == "Fire2" then "Fire" else b.name
 				local on = b.toggle and held[action] == true
 				btn.BackgroundColor3 = if on then UI.Accent else DARK
-				btn.BackgroundTransparency = if on then 1 - 0.7 * op else 1 - 0.55 * op
+				btn.BackgroundTransparency = if on then 1 - 0.7 * op else 1 - 0.62 * op
 				local stroke = btn:FindFirstChildOfClass("UIStroke")
 				if stroke then
-					stroke.Color = if b.accent or on then UI.Accent else Color3.new(1, 1, 1)
-					stroke.Transparency = 1 - (if b.accent then 0.95 else 0.7) * op
-					stroke.Thickness = if b.accent then 3 else 2
+					stroke.Color = if on then UI.Accent else Color3.new(1, 1, 1)
+					stroke.Transparency = 1 - (if on then 0.9 else 0.35) * op
+					stroke.Thickness = if on then 2 else 1
 				end
 				local img = btn:FindFirstChild("Icon") :: ImageLabel?
 				local glyph = btn:FindFirstChild("Glyph") :: TextLabel?
 				if img then
-					img.Visible = sheet ~= nil
+					img.Visible = false -- botones con texto, como las referencias
 					if sheet then
 						img.Image = sheet
 					end
 					img.ImageTransparency = 1 - op
 				end
 				if glyph then
-					glyph.Visible = sheet == nil
+					glyph.Visible = true
 					glyph.TextTransparency = 1 - op
 				end
 				local cap = btn:FindFirstChild("Caption") :: TextLabel?
@@ -286,8 +286,8 @@ local function buildTouch()
 				Size = UDim2.fromScale(0.56, 0.56), ImageRectOffset = Vector2.new((b.icon % 4) * 128, math.floor(b.icon / 4) * 128),
 				ImageRectSize = Vector2.new(128, 128), ScaleType = Enum.ScaleType.Fit, Visible = false,
 			}),
-			UI.New("TextLabel", { Name = "Glyph", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.5, 0.5), Text = GLYPH[b.name] or "", TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = Color3.new(1, 1, 1) }),
-			if b.label
+			UI.New("TextLabel", { Name = "Glyph", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.42), Text = b.label or GLYPH[b.name] or "", TextScaled = true, Font = Enum.Font.GothamMedium, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.7 }),
+			if false
 				then UI.New("TextLabel", {
 					Name = "Caption", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 2),
 					Size = UDim2.fromOffset(110, 13), Text = b.label, TextSize = 10, Font = Enum.Font.GothamBold,
