@@ -104,3 +104,33 @@ de detalle, manos con guantes, HUD discreto. No se copian modelos, logotipos, ma
    está probado en el juego.**
 2. Etapa 5 (iluminación por mapa con capturas), 8 (sonido por zonas/reverberación), 9 (StreamingEnabled, LOD), resto de 7 (HUD).
 3. Material Maker (pendiente de permiso de descarga).
+
+
+---
+
+## Actualización 2026-12-10 (noche) — etapas 5, 7, 8, 9 en código + integración en Studio
+
+### Código nuevo (commits b89270a … e022659)
+- Etapa 5: en calidad baja los objetos detallados y las luces interiores dejan de proyectar sombras (AmbienceController).
+- Etapa 7: ajuste "Estilo de la mira" (según arma, cruz, punto, círculo, anillo y punto, diamante) y contorno oscuro en la mira.
+- Etapa 8: `SoundscapeController` — reverberación según el espacio (sala, pasillo, nave, exterior), ambiente
+  exterior amortiguado bajo techo, timbre de pasos según el material del suelo.
+- `setup_materials.luau`: reconoce los modelos "Scene" del importador, mueve GGHands a ReplicatedStorage.GunGame.Assets.
+
+### Studio (place 85254119615154, hecho y comprobado)
+- Importados GGMaterials, GGHands y GGProps con el Importador 3D. Manos y objetos fallaron la 1.ª vez por
+  "Request timed out" de la subida; al reintentar uno a uno se importaron bien.
+- setup_materials: `[GGMAT] ok props=true manos=true materiales=13 sustituciones=13`.
+- Scripts sincronizados (61) a e022659.
+- Prueba en PC (Frontera): `Frontera ... 104 objetos detallados`, `Prueba59 ... 23 objetos detallados`,
+  `Manos: guantes 3D (34 mallas)`; sin errores de los scripts del juego. Menú sin PERSONALIZACIÓN ni TIENDA.
+  Los coches/vagones/pinos aparecen con su textura (al principio blancos mientras las texturas se descargaban).
+
+### No hecho / no verificado
+- **Publicación**: bloqueada a la espera de confirmación explícita del usuario. Lo importado y sincronizado
+  está en Studio pero NO en el juego publicado.
+- Varias texturas de los materiales PBR dieron "NetFail/Timedout" al descargarse en este equipo; no se ha
+  comprobado que los 13 materiales se vean ya bien en el suelo y paredes.
+- Prueba en móvil (simulador): no repetida esta vez (el juego capturaba el ratón).
+- Material Maker: descargado (zip completo y verificado), no instalado ni usado.
+- Etapa 9 (StreamingEnabled/LOD) y ajuste de luz por mapa con capturas: pendientes.
