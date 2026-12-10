@@ -142,14 +142,43 @@ for _, id in ids do
 		table.insert(q, "{ " .. fmt(c[1], 3) .. ", " .. fmt(c[2], 3) .. ", " .. fmt(c[3], 3) .. " }")
 	end
 	table.insert(out, "\tColors = { " .. table.concat(q, ", ") .. " },")
+	-- Roblox limita Script.Source a 200 000 caracteres: las piezas se reparten en fragmentos.
+	-- El primero va en este módulo; el resto en MapPart_<Id>_<n> (cada uno devuelve un string).
+	local LIMIT = 170000
+	local chunks, cur, curLen = {}, {}, 0
+	for _, ln in lines do
+		if curLen + #ln + 1 > LIMIT and #cur > 0 then
+			table.insert(chunks, table.concat(cur, "\n"))
+			cur, curLen = {}, 0
+		end
+		table.insert(cur, ln)
+		curLen += #ln + 1
+	end
+	table.insert(chunks, table.concat(cur, "\n"))
+	if #chunks > 1 then
+		table.insert(out, "\tMore = " .. (#chunks - 1) .. ", -- fragmentos extra: MapPart_" .. id .. "_2 … _" .. #chunks)
+	end
 	table.insert(out, "\tParts = [==[")
-	table.insert(out, table.concat(lines, "\n"))
+	table.insert(out, chunks[1])
 	table.insert(out, "]==],")
 	table.insert(out, "} :: any")
 	local src = table.concat(out, "\n") .. "\n"
+	local extraSrc = {}
+	for i = 2, #chunks do
+		extraSrc[i] = "--!strict\n-- MapPart_" .. id .. "_" .. i .. ": fragmento " .. i .. "/" .. #chunks .. " de MapData_" .. id .. " (GENERADO, no editar).\nreturn [==[\n" .. chunks[i] .. "\n]==]\n"
+		assert(#extraSrc[i] < 199000, "fragmento demasiado grande")
+	end
+	assert(#src < 199000, "módulo principal demasiado grande")
 
 	-- verificación: reconstruir y comparar con el JSON pieza a pieza
 	local mod = luau.load(luau.compile(src), { debugName = "MapData_" .. id })()
+	if mod.More then
+		local all = { mod.Parts }
+		for i = 2, mod.More + 1 do
+			table.insert(all, (luau.load(luau.compile(extraSrc[i]))()))
+		end
+		mod.Parts = table.concat(all, "\n")
+	end
 	local built = MapBuilder.Build(mod)
 	local list = {}
 	for _, d in built:GetDescendants() do
@@ -183,7 +212,15 @@ for _, id in ids do
 		end
 	end
 	assert(maxPos < 0.01 and maxRot < 1e-3, string.format("%s: error de reconstrucción pos %.4f rot %.5f (%s)", id, maxPos, maxRot, worst))
+	for _, entry in fs.readDir("src/server") do
+		if string.match(entry, "^MapPart_" .. id .. "_%d+%.luau$") then
+			fs.removeFile("src/server/" .. entry)
+		end
+	end
 	fs.writeFile("src/server/MapData_" .. id .. ".luau", src)
+	for i = 2, #chunks do
+		fs.writeFile("src/server/MapPart_" .. id .. "_" .. i .. ".luau", extraSrc[i])
+	end
 	print(string.format("[gen_map_data] %s: %d piezas, %d colores, %d materiales, %d KB (error máx. pos %.4f, giro %.5f)",
 		id, #lines, #colors, #mats, math.floor(#src / 1024), maxPos, maxRot))
 end

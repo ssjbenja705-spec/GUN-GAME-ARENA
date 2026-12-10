@@ -436,6 +436,16 @@ do
 			test("MapData_" .. id .. " reconstruye el mismo mapa que Blender", function()
 				local data = luau.load(luau.compile(fs.readFile("src/server/" .. entry)), { debugName = entry })()
 				eq(data.Id, id, "Id")
+				assert(#fs.readFile("src/server/" .. entry) < 200000, "módulo por encima del límite de 200 000 caracteres de Roblox")
+				if data.More then
+					local all = { data.Parts }
+					for i = 2, data.More + 1 do
+						local f = "src/server/MapPart_" .. id .. "_" .. i .. ".luau"
+						assert(#fs.readFile(f) < 200000, f .. " supera el límite de Roblox")
+						table.insert(all, (luau.load(luau.compile(fs.readFile(f)))()))
+					end
+					data.Parts = table.concat(all, "\n")
+				end
 				local built = MapBuilder.Build(data)
 				local ref = maps:FindFirstChild(id)
 				assert(ref, "no está en Maps.rbxm")

@@ -125,7 +125,19 @@ local function ensureTemplates()
 		local id = mod:IsA("ModuleScript") and string.match(mod.Name, "^MapData_(.+)$")
 		if id then
 			local ok, res = pcall(function()
-				return MapBuilder.Build(require(mod) :: any)
+				local data = require(mod) :: any
+				if data.More then
+					-- geometría repartida en fragmentos MapPart_<Id>_<n> (límite de tamaño de los scripts)
+					local all = { data.Parts }
+					for i = 2, data.More + 1 do
+						local part = script.Parent:FindFirstChild("MapPart_" .. id .. "_" .. i)
+						assert(part and part:IsA("ModuleScript"), "falta MapPart_" .. id .. "_" .. i)
+						table.insert(all, require(part) :: any)
+					end
+					data = table.clone(data)
+					data.Parts = table.concat(all, "\n")
+				end
+				return MapBuilder.Build(data)
 			end)
 			if ok then
 				local old = (maps :: Instance):FindFirstChild(id)
