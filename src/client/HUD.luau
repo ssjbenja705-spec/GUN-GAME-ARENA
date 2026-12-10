@@ -348,6 +348,13 @@ local function minimapDraw()
 	local abs = frame.AbsoluteSize
 	local aspect = if abs.X > 0 then abs.Y / abs.X else 1
 	local right = Vector3.new(-fwd.Z, 0, fwd.X)
+	-- brújula: cada letra en el borde, en la dirección de su punto cardinal
+	for _, c in refs.compass do
+		local dir = Vector3.new(c.dx, 0, c.dz)
+		local x, y = dir:Dot(right), -dir:Dot(fwd)
+		local m = math.max(math.abs(x) / 0.44, math.abs(y) / 0.42, 1e-3)
+		c.label.Position = UDim2.fromScale(0.5 + x / m * 0.5, 0.5 + y / m * 0.5)
+	end
 	for uid, b in radarBlips do
 		if uid ~= player.UserId and now - b.t < GameConfig.ShotRevealTime + 0.6 then
 			local rel = Vector3.new(b.x - pos.X, 0, b.z - pos.Z)
@@ -391,10 +398,18 @@ local function build()
 	-- tú: flecha verde en el centro apuntando hacia donde miras
 	txt({ Text = "▲", Font = UI.F.Bold, Size = 18, ZIndex = 6, TextColor3 = Color3.fromRGB(110, 230, 120), TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Box = UDim2.fromOffset(20, 20), TextStrokeTransparency = 0.3, Parent = refs.radar })
 	refs.sweep = UI.New("Frame", { Size = UDim2.fromScale(1, 1), ZIndex = 4, BackgroundColor3 = UI.Accent, BackgroundTransparency = 1, BorderSizePixel = 0, Parent = refs.radar }, { UI.Corner(6) })
-	refs.pos = txt({ Text = "", Size = 13, Font = UI.F.Bold, Position = UDim2.fromOffset(0, 218), Box = UDim2.new(1, 0, 0, 18), Parent = side })
-	refs.board = UI.New("Frame", { Size = UDim2.new(0, 230, 0, 150), Position = UDim2.fromOffset(0, 238), BackgroundTransparency = 1, Parent = side }, { UI.List(nil, 3) })
+	-- brújula en el borde del minimapa (N/E/S/O giran con la cámara)
+	refs.compass = {}
+	for _, d in { { "N", 0, -1 }, { "E", 1, 0 }, { "S", 0, 1 }, { "O", -1, 0 } } do
+		refs.compass[d[1]] = { dx = d[2], dz = d[3], label = txt({ Text = d[1], Font = UI.F.Bold, Size = 13, ZIndex = 6, TextColor3 = if d[1] == "N" then Color3.fromRGB(255, 120, 100) else Color3.fromRGB(210, 210, 210), TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0.5), Box = UDim2.fromOffset(16, 16), TextStrokeTransparency = 0.3, Parent = refs.radar }) }
+	end
+	-- información de navegación: zona actual del mapa + ayudas de teclado (PC)
+	refs.zone = txt({ Text = "", Size = 12, Font = UI.F.Bold, TextColor3 = Color3.fromRGB(230, 230, 230), Position = UDim2.fromOffset(0, 216), Box = UDim2.new(0, 230, 0, 16), TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false, Parent = side })
+	refs.keys = txt({ Text = "", Size = 11, Font = UI.F.Medium, TextColor3 = C.Dim, Position = UDim2.fromOffset(0, 232), Box = UDim2.new(0, 230, 0, 14), Parent = side })
+	refs.pos = txt({ Text = "", Size = 13, Font = UI.F.Bold, Position = UDim2.fromOffset(0, 250), Box = UDim2.new(1, 0, 0, 18), Parent = side })
+	refs.board = UI.New("Frame", { Size = UDim2.new(0, 230, 0, 150), Position = UDim2.fromOffset(0, 270), BackgroundTransparency = 1, Parent = side }, { UI.List(nil, 3) })
 	---------------------------------------------------------------- lateral izquierdo: bajas
-	refs.feed = UI.New("Frame", { Size = UDim2.fromOffset(820, 110), Position = UDim2.new(0, 280, 0.4, 0), BackgroundTransparency = 1, Parent = root }, { UI.New("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	refs.feed = UI.New("Frame", { Size = UDim2.fromOffset(820, 110), Position = UDim2.new(0, 280, 0.44, 0), BackgroundTransparency = 1, Parent = root }, { UI.New("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }) })
 	refs.score = txt({ Text = "", Font = UI.F.Medium, Size = 64, TextTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.18, 0, 1, -18), Box = UDim2.fromOffset(240, 70), Parent = root })
 	---------------------------------------------------------------- centro
 	buildCrosshair()
@@ -416,6 +431,11 @@ local function build()
 	refs.next = txt({ Text = "", Size = 12, Font = UI.F.Bold, TextColor3 = C.Text, Position = UDim2.fromOffset(10, 35), Box = UDim2.new(0.5, -10, 0, 13), Parent = bottom })
 	refs.category = txt({ Text = "", Size = 11, TextColor3 = C.Dim, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.new(0.5, 0, 0, 35), Box = UDim2.new(0.5, -10, 0, 13), TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false, Parent = bottom })
 	refs.finalGlow = UI.New("UIStroke", { Color = C.Gold, Thickness = 2, Parent = bottom })
+	-- estado del personaje: salud (verde → rojo) justo encima de la franja de nivel
+	refs.hpBack = UI.New("Frame", { Size = UDim2.new(1, 0, 0, 6), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 0, -4), BackgroundColor3 = Color3.fromRGB(20, 20, 20), BackgroundTransparency = 0.4, BorderSizePixel = 0, Parent = bottom }, { UI.Corner(3) })
+	refs.hp = UI.New("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(110, 220, 120), BorderSizePixel = 0, Parent = refs.hpBack }, { UI.Corner(3) })
+	refs.hpTxt = txt({ Text = "100", Font = UI.F.Bold, Size = 12, TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 0, -11), Box = UDim2.fromOffset(120, 14), Parent = bottom })
+	txt({ Text = "♥ SALUD", Font = UI.F.Bold, Size = 11, TextColor3 = C.Dim, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 0, -11), Box = UDim2.fromOffset(120, 14), Parent = bottom })
 	refs.finalGlow.Enabled = false
 	---------------------------------------------------------------- superior derecha: munición y equipo
 	local ammo = UI.New("Frame", { Size = UDim2.fromOffset(440, 124), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), BackgroundColor3 = glass, BackgroundTransparency = 0.45, BorderSizePixel = 0, Parent = root }, { UI.Corner(4) })
@@ -443,7 +463,7 @@ local function applySettings()
 	local inset = game:GetService("GuiService").TopbarInset
 	local topY = math.max(12, (inset.Max.Y + 8) / math.max(scale, 0.1))
 	refs.side.Position = if right then UDim2.new(1, -262, 0, 146) else UDim2.fromOffset(12, topY)
-	refs.feed.Position = if right then UDim2.new(0, 12, 0.4, 0) else UDim2.new(0, 262, 0.4, 0)
+	refs.feed.Position = if right then UDim2.new(0, 12, 0.44, 0) else UDim2.new(0, 262, 0.44, 0)
 	local op = s.HudOpacity
 	for _, f in { refs.top, refs.bottom, refs.ammoPanel } do
 		f.BackgroundTransparency = 1 - 0.55 * op
@@ -635,7 +655,27 @@ function HUD.Start()
 			refs.respawnSub.Text = string.format("Reapareces en %d", math.max(0, math.ceil(respawnAt - os.clock())))
 		end
 		refs.status.Text = if os.clock() < protectUntil then "◈ PROTEGIDO" else ""
+		-- navegación: zona del mapa en la que estás
+		local zoneName = if info then info.Name else ""
+		local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if info and (info :: any).Zones and myRoot then
+			local p = myRoot.Position
+			for _, z in (info :: any).Zones do
+				if p.X >= z[2] and p.X <= z[4] and p.Z >= z[3] and p.Z <= z[5] then
+					zoneName = z[1]
+					break
+				end
+			end
+		end
+		refs.zone.Text = "◆ " .. zoneName
+		refs.keys.Text = if Cam.InputType == "Touch" then "" elseif Cam.InputType == "Gamepad" then "START · MENÚ    SELECT · TABLA" else "[P] MENÚ    [TAB] TABLA    [ESC] RATÓN"
 		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if hum then
+			local f = math.clamp(hum.Health / math.max(hum.MaxHealth, 1), 0, 1)
+			UI.Tween(refs.hp, 0.15, { Size = UDim2.fromScale(f, 1) })
+			refs.hp.BackgroundColor3 = Color3.fromRGB(230, 70, 60):Lerp(Color3.fromRGB(110, 220, 120), f)
+			refs.hpTxt.Text = tostring(math.ceil(hum.Health))
+		end
 		if hum and hum.Health > 0 and hum.Health < hum.MaxHealth * 0.35 then
 			refs.vignette.BackgroundTransparency = math.min(refs.vignette.BackgroundTransparency, 0.55 + 0.4 * (hum.Health / hum.MaxHealth))
 		end

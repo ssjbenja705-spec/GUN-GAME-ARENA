@@ -11,6 +11,9 @@ export type MapInfo = {
 	Ambient: string, -- clave de AudioConfig
 	Size: string,
 	Tips: { string },
+	-- zonas con nombre para la navegación del minimapa: rectángulos { nombre, x0, z0, x1, z1 } en
+	-- coordenadas de Roblox (X, Z); gana la primera que contiene al jugador
+	Zones: { { any } }?,
 	Desat: number?, -- 0..1: cuánto se apagan los colores del mapa al cargarlo (aspecto realista)
 	Lighting: {
 		ClockTime: number,
@@ -61,6 +64,12 @@ local Maps: { MapInfo } = {
 		Accent = Color3.fromRGB(255, 150, 60),
 		Ambient = "AmbDesert",
 		Size = "Mediano",
+		Zones = {
+			{ "CASA OESTE", -52, -26, -26, 8 }, { "CASA PEQUEÑA OESTE", -50, -86, -26, -58 }, { "CASA ESTE", 26, -26, 52, 8 },
+			{ "CASA PEQUEÑA ESTE", 26, 40, 50, 68 }, { "GARAJE OESTE", -42, 34, -26, 48 }, { "GARAJE ESTE", 26, -52, 42, -38 },
+			{ "PUESTO DE OBSERVACIÓN", -12, 90, 12, 110 }, { "ROTONDA", -24, -84, 24, -36 }, { "CALLE", -18, -60, 18, 112 },
+			{ "PATIO OESTE", -98, -98, -50, 98 }, { "PATIO ESTE", 50, -98, 98, 98 }, { "JARDINES", -98, -112, 98, 98 },
+		},
 		Tips = { "Las ventanas de la segunda planta dominan toda la calle.", "Los garajes abiertos unen el jardín delantero con el trasero.", "El autobús y el camión son la única cobertura en el centro.", "Rodea por los patios traseros para flanquear." },
 		-- primera hora de la mañana: sol bajo y cálido, calima del desierto
 		Lighting = { ClockTime = 8.2, Brightness = 2.2, Ambient = Color3.fromRGB(90, 84, 78), OutdoorAmbient = Color3.fromRGB(150, 140, 128), FogColor = Color3.fromRGB(220, 196, 165), FogEnd = 800, Density = 0.36, Haze = 2.2, AtmoColor = Color3.fromRGB(235, 210, 180), Decay = Color3.fromRGB(170, 130, 100), Glare = 0.1, Offset = 0.1, Exposure = -0.05, Bloom = 0.25, Tint = Color3.fromRGB(255, 244, 228), Contrast = 0.1, Saturation = -0.08, Specular = 0.35, SunRays = 0.08, Clouds = { Cover = 0.35, Density = 0.45, Color = Color3.fromRGB(255, 236, 214) }, Depth = 0.08, Particles = "Dust" },
@@ -73,6 +82,13 @@ local Maps: { MapInfo } = {
 		Accent = Color3.fromRGB(120, 170, 140),
 		Ambient = "AmbTown",
 		Size = "Muy grande",
+		Zones = {
+			{ "ALMACÉN 3", -80, -96, -16, -34 }, { "OFICINA DE CARGAS", 2, -70, 32, -39 }, { "DEPÓSITO DE AGUA", 48, -90, 72, -66 },
+			{ "CONTENEDORES", 74, -104, 140, -28 }, { "PASARELA", -104, -66, -96, 66 }, { "ANDÉN", -70, -13, 40, 3 },
+			{ "ESTACIÓN", -40, 32, 0, 46 }, { "VÍAS", -160, -30, 160, 30 }, { "HOTEL LA RAYA", -152, 82, -118, 112 },
+			{ "GASOLINERA", -10, 78, 50, 112 }, { "TALLER", 66, 84, 110, 112 }, { "CALLE MAYOR", -160, 44, 160, 82 },
+			{ "PATIO NORTE", -160, -112, 160, -30 }, { "PUEBLO", -160, 30, 160, 118 },
+		},
 		Tips = { "Los huecos entre vagones son los únicos pasos a nivel: vigílalos.", "La pasarela domina las tres vías, pero queda al descubierto.", "La entreplanta del almacén controla el muelle de carga.", "Sube a la azotea del taller por su escalera exterior." },
 		-- cielo cubierto gris verdoso, niebla húmeda y colores apagados (como las referencias)
 		Lighting = { ClockTime = 14.6, Brightness = 1.5, Ambient = Color3.fromRGB(86, 92, 88), OutdoorAmbient = Color3.fromRGB(140, 148, 142), FogColor = Color3.fromRGB(162, 172, 165), FogEnd = 650, Density = 0.42, Haze = 2.8, AtmoColor = Color3.fromRGB(188, 198, 190), Decay = Color3.fromRGB(118, 128, 122), Glare = 0, Offset = 0.05, Exposure = 0.05, Bloom = 0.2, Tint = Color3.fromRGB(232, 242, 234), Contrast = 0.14, Saturation = -0.25, Specular = 0.3, DiffuseScale = 0.85, SunRays = 0.02, Clouds = { Cover = 0.88, Density = 0.8, Color = Color3.fromRGB(196, 202, 198) }, Depth = 0.1, Particles = "Dust" },
