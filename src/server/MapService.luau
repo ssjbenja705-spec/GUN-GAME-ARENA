@@ -195,6 +195,19 @@ function MapService.Load(id: string): boolean
 	boundsCF, boundsSize = b.CFrame, b.Size
 	killY = (m:GetAttribute("KillY") :: number?) or (b.Position.Y - b.Size.Y / 2)
 	applySkin(id, m)
+	-- gradación de color del mapa: rebaja los colores pastel/saturados hacia tonos reales y gastados
+	local info = MapConfig.ById[id]
+	local desat = info and (info :: any).Desat
+	if desat and desat > 0 then
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") and d.Material ~= Enum.Material.Neon and d.Material ~= Enum.Material.Glass then
+				local c = d.Color
+				local l = 0.3 * c.R + 0.59 * c.G + 0.11 * c.B
+				local grey = Color3.new(l, l, l * 0.98)
+				d.Color = c:Lerp(grey, desat):Lerp(Color3.new(0, 0, 0), 0.08)
+			end
+		end
+	end
 	m.Parent = container()
 	active = m
 	activeId = id

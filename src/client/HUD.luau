@@ -241,7 +241,7 @@ end
 -- Planta real del mapa activo: copia simplificada de su geometría en un ViewportFrame visto desde
 -- arriba (gris más claro cuanto más alto), girado con la cámara. Las piezas por encima del jugador
 -- se ocultan para ver la planta en la que está (cubiertas del yate, segundas plantas).
-local MM_H, MM_R = 500, 85 -- altura de la cámara y radio visible (studs)
+local MM_H, MM_R = 500, 70 -- altura de la cámara y radio visible (studs)
 local mm: any = { parts = {}, map = nil }
 
 local function minimapBuild()
@@ -254,18 +254,27 @@ local function minimapBuild()
 	if not map then
 		return
 	end
+	-- solo la geometría de juego (con su colisión, aunque la piel la oculte), no las mallas decorativas
 	local list = {}
 	local lo, hi = math.huge, -math.huge
-	for _, d in map:GetDescendants() do
-		if d:IsA("BasePart") and d.Transparency < 0.6 and d.Name ~= "Bounds" and d.Name ~= "Spawn" then
-			local par = d.Parent
-			local folder = par and par.Name
-			if folder ~= "Lights" and folder ~= "Spawns" and math.max(d.Size.X, d.Size.Z) >= 1.5 then
-				local top = d.Position.Y + d.Size.Y / 2
-				table.insert(list, { p = d, a = d.Size.X * d.Size.Z, top = top, water = folder == "Water" })
-				if not (folder == "Water") then
-					lo = math.min(lo, top)
-					hi = math.max(hi, top)
+	for _, folderName in { "Geometry", "Water" } do
+		local folder = map:FindFirstChild(folderName)
+		if not folder then
+			continue
+		end
+		for _, d in folder:GetDescendants() do
+			if d:IsA("BasePart") and (d.Transparency < 0.6 or d.CanCollide) then
+				local foot = math.max(d.Size.X, d.Size.Z)
+				if foot >= 1.5 and foot <= 500 then
+					local top = d.Position.Y + d.Size.Y / 2
+					local water = folderName == "Water"
+					-- pared = pieza alta y estrecha: se dibuja clara; suelos oscuros, como un plano
+					local wall = d.Size.Y >= 3 and math.min(d.Size.X, d.Size.Z) <= 4
+					table.insert(list, { p = d, a = if wall then 1e9 else d.Size.X * d.Size.Z, top = top, water = water, wall = wall })
+					if not water then
+						lo = math.min(lo, top)
+						hi = math.max(hi, top)
+					end
 				end
 			end
 		end
@@ -291,11 +300,13 @@ local function minimapBuild()
 			q.Material = Enum.Material.SmoothPlastic
 			q.Transparency = 0
 			if it.water then
-				q.Color = Color3.fromRGB(28, 40, 52)
+				q.Color = Color3.fromRGB(26, 36, 46)
+			elseif it.wall then
+				q.Color = Color3.fromRGB(225, 225, 225)
 			else
 				local t = math.clamp((it.top - lo) / span, 0, 1)
-				local g = 0.2 + 0.5 * t
-				q.Color = Color3.new(g, g, g * 1.02)
+				local g = 0.16 + 0.3 * t
+				q.Color = Color3.new(g, g, g)
 			end
 			q.Parent = world
 			table.insert(mm.parts, { q = q, bottom = it.p.Position.Y - it.p.Size.Y / 2 })
@@ -402,7 +413,7 @@ local function build()
 	for i = 1, WeaponConfig.Count() do
 		refs.pips[i] = UI.New("Frame", { Size = UDim2.new(1 / WeaponConfig.Count(), -2, 1, 0), BackgroundColor3 = C.Panel2, BorderSizePixel = 0, LayoutOrder = i, Parent = pipRow }, { UI.Corner(2) })
 	end
-	refs.next = txt({ Text = "", Size = 11, Font = UI.F.Bold, TextColor3 = C.Dim, Position = UDim2.fromOffset(10, 35), Box = UDim2.new(0.5, -10, 0, 13), Parent = bottom })
+	refs.next = txt({ Text = "", Size = 12, Font = UI.F.Bold, TextColor3 = C.Text, Position = UDim2.fromOffset(10, 35), Box = UDim2.new(0.5, -10, 0, 13), Parent = bottom })
 	refs.category = txt({ Text = "", Size = 11, TextColor3 = C.Dim, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.new(0.5, 0, 0, 35), Box = UDim2.new(0.5, -10, 0, 13), TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false, Parent = bottom })
 	refs.finalGlow = UI.New("UIStroke", { Color = C.Gold, Thickness = 2, Parent = bottom })
 	refs.finalGlow.Enabled = false
