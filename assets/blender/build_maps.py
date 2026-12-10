@@ -5,6 +5,7 @@ import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 from gglib import *
+import maps_v2  # mapas detallados (versión 2): Frontera y Prueba 59
 
 MAP_SCALE = 2.0  # tamaño de los mapas (x2 en horizontal; la altura de pisos y puertas no cambia)
 OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else os.path.dirname(os.path.abspath(__file__))
@@ -851,7 +852,7 @@ attrs = {}
 groups = {}
 import json
 all_out = {}
-for fn, render_target in ((map_marea, ((0, 0, 10), 170 * MAP_SCALE, 110 * MAP_SCALE)), (map_prueba, ((0, 0, 5), 150 * MAP_SCALE, 120 * MAP_SCALE)), (map_frontera, ((0, -6, 5), 210 * MAP_SCALE, 150 * MAP_SCALE)), (lobby_stage, None)):
+for fn, render_target in ((map_marea, ((0, 0, 10), 170 * MAP_SCALE, 110 * MAP_SCALE)), (maps_v2.map_prueba2, ((0, 0, 5), 190, 150)), (maps_v2.map_frontera2, ((0, -6, 5), 260, 190)), (lobby_stage, None)):
     a = fn()
     name = list(a.keys())[0]
     tmp = os.path.join(OUT, name + ".json")
@@ -862,6 +863,12 @@ for fn, render_target in ((map_marea, ((0, 0, 10), 170 * MAP_SCALE, 110 * MAP_SC
     if render_target:
         render_preview(os.path.join(OUT, "preview_" + name + ".png"), *render_target)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "map_" + name + ".blend"))
+    # modelos exportados (entregables): GLB y FBX con la geometría del mapa
+    try:
+        bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "map_" + name + ".glb"), export_format='GLB', use_selection=False)
+        bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, "map_" + name + ".fbx"), use_selection=False, apply_scale_options='FBX_SCALE_UNITS')
+    except Exception as ex:
+        print(f"[GG] exportación GLB/FBX de {name} falló: {ex}")
     print(f"[GG] {name}: {n} piezas")
 with open(os.path.join(OUT, "maps.json"), "w", encoding="utf-8") as f:
     json.dump(all_out, f)

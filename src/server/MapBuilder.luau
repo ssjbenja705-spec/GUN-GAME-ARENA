@@ -5,6 +5,7 @@
 -- Formato de cada línea de Parts (separador ";"):
 --   forma(B/W/C/S) ; carpeta(G/S/B/L/W) ; nombre# ; px,py,pz ; sx,sy,sz ; rx,ry,rz (radianes, vacío = sin giro)
 --   ; color# ; material# ; transparencia ; colisión(1/0) ; reflectancia ; extra ("L<alcance>,<brillo>" = luz)
+--   ; letrero ("T<texto>~<#color>~<1 = brilla>", opcional)
 
 local MapBuilder = {}
 
@@ -82,6 +83,28 @@ function MapBuilder.Build(data: any): Model
 			l.Color = p.Color
 			l.Shadows = false
 			l.Parent = p
+		end
+		local signTxt = f[13]
+		if signTxt and string.sub(signTxt, 1, 1) == "T" then
+			local bits = string.split(string.sub(signTxt, 2), "~")
+			local sg = Instance.new("SurfaceGui")
+			sg.Face = Enum.NormalId.Back
+			sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			sg.PixelsPerStud = 40
+			if bits[3] == "1" then
+				sg.LightInfluence = 0
+				sg.Brightness = 2
+			end
+			local t = Instance.new("TextLabel")
+			t.BackgroundTransparency = 1
+			t.Size = UDim2.fromScale(1, 1)
+			t.Text = bits[1] or ""
+			t.TextScaled = true
+			t.Font = Enum.Font.GothamBlack
+			local h = string.gsub(bits[2] or "#ffffff", "#", "")
+			t.TextColor3 = Color3.fromRGB(tonumber(string.sub(h, 1, 2), 16) or 255, tonumber(string.sub(h, 3, 4), 16) or 255, tonumber(string.sub(h, 5, 6), 16) or 255)
+			t.Parent = sg
+			sg.Parent = p
 		end
 		local folder = FOLDERS[f[2]] or "Geometry"
 		if folder == "Bounds" then

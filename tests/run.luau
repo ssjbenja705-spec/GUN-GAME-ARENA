@@ -428,7 +428,7 @@ end)
 
 ---------------------------------------------------------------- mapas desde módulos de datos (MapBuilder)
 do
-	local benv = setmetatable({ Instance = roblox.Instance, Vector3 = roblox.Vector3, CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum }, { __index = _G })
+	local benv = setmetatable({ Instance = roblox.Instance, Vector3 = roblox.Vector3, CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, UDim2 = roblox.UDim2 }, { __index = _G })
 	local MapBuilder = luau.load(luau.compile(fs.readFile("src/server/MapBuilder.luau")), { environment = benv, debugName = "MapBuilder" })()
 	for _, entry in fs.readDir("src/server") do
 		local id = string.match(entry, "^MapData_(.+)%.luau$")

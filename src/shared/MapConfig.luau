@@ -56,26 +56,26 @@ local Maps: { MapInfo } = {
 	{
 		Id = "Prueba59",
 		Name = "PRUEBA 59",
-		Subtitle = "Barrio de exhibición · Desierto",
-		Desc = "Un barrio modelo retrofuturista construido para una feria de la era atómica. Tres casas, plaza circular y torre de observación.",
+		Subtitle = "Barrio de pruebas · Amanecer en el desierto",
+		Desc = "Un barrio de ensayo en un valle árido: cuatro casas amuebladas (dos de dos plantas) enfrentadas sobre una calle en U con autobús averiado, camión de mudanzas, garajes abiertos, patios traseros vallados y un puesto de observación de hormigón.",
 		Accent = Color3.fromRGB(255, 150, 60),
 		Ambient = "AmbDesert",
-		Size = "Grande",
-		Tips = { "Es el mapa más rápido: muévete sin parar.", "La torre central da altura, pero se ve desde todas partes.", "Los garajes conectan los jardines traseros." },
-		Desat = 0.45,
-		Lighting = { ClockTime = 10.6, Brightness = 2.1, Ambient = Color3.fromRGB(78, 76, 72), OutdoorAmbient = Color3.fromRGB(128, 124, 116), FogColor = Color3.fromRGB(196, 182, 160), FogEnd = 700, Density = 0.42, Haze = 2.6, AtmoColor = Color3.fromRGB(214, 200, 178), Exposure = -0.15, Bloom = 0.2, Tint = Color3.fromRGB(244, 240, 230), Contrast = 0.14, Saturation = -0.18, Specular = 0.4, SunRays = 0.06, Clouds = { Cover = 0.25, Density = 0.4, Color = Color3.fromRGB(255, 244, 230) }, Depth = 0.08, Particles = "Dust" },
+		Size = "Mediano",
+		Tips = { "Las ventanas de la segunda planta dominan toda la calle.", "Los garajes abiertos unen el jardín delantero con el trasero.", "El autobús y el camión son la única cobertura en el centro.", "Rodea por los patios traseros para flanquear." },
+		-- primera hora de la mañana: sol bajo y cálido, calima del desierto
+		Lighting = { ClockTime = 8.2, Brightness = 2.2, Ambient = Color3.fromRGB(90, 84, 78), OutdoorAmbient = Color3.fromRGB(150, 140, 128), FogColor = Color3.fromRGB(220, 196, 165), FogEnd = 800, Density = 0.36, Haze = 2.2, AtmoColor = Color3.fromRGB(235, 210, 180), Decay = Color3.fromRGB(170, 130, 100), Glare = 0.1, Offset = 0.1, Exposure = -0.05, Bloom = 0.25, Tint = Color3.fromRGB(255, 244, 228), Contrast = 0.1, Saturation = -0.08, Specular = 0.35, SunRays = 0.08, Clouds = { Cover = 0.35, Density = 0.45, Color = Color3.fromRGB(255, 236, 214) }, Depth = 0.08, Particles = "Dust" },
 	},
 	{
 		Id = "Frontera",
 		Name = "FRONTERA",
-		Subtitle = "Pueblo fronterizo · Atardecer",
-		Desc = "Un pueblo polvoriento junto al paso fronterizo: calle principal, plaza con fuente, gasolinera, tiendas, callejones y almacén.",
-		Accent = Color3.fromRGB(230, 90, 70),
+		Subtitle = "Pueblo industrial · Estación de carga",
+		Desc = "Un pueblo industrial partido por un patio ferroviario: tres vías con vagones cisterna y de carga, andén cubierto, pasarela sobre las vías, pórtico grúa, almacén de ladrillo con entreplanta, depósito de agua, contenedores y una calle con hotel, tiendas, gasolinera y taller.",
+		Accent = Color3.fromRGB(120, 170, 140),
 		Ambient = "AmbTown",
 		Size = "Muy grande",
-		Tips = { "Los callejones rodean la calle principal.", "Las segundas plantas dominan la plaza; flanquea por los patios.", "El almacén es una ruta segura entre ambos extremos." },
-		Desat = 0.35,
-		Lighting = { ClockTime = 17.6, Brightness = 2.0, Ambient = Color3.fromRGB(80, 70, 68), OutdoorAmbient = Color3.fromRGB(125, 110, 102), FogColor = Color3.fromRGB(190, 150, 125), FogEnd = 850, Density = 0.4, Haze = 2.5, AtmoColor = Color3.fromRGB(220, 175, 145), Exposure = -0.05, Bloom = 0.2, Tint = Color3.fromRGB(250, 234, 220), Contrast = 0.16, Saturation = -0.12, Specular = 0.35, SunRays = 0.08, Clouds = { Cover = 0.45, Density = 0.5, Color = Color3.fromRGB(255, 214, 190) }, Depth = 0.08, Particles = "Dust" },
+		Tips = { "Los huecos entre vagones son los únicos pasos a nivel: vigílalos.", "La pasarela domina las tres vías, pero queda al descubierto.", "La entreplanta del almacén controla el muelle de carga.", "Sube a la azotea del taller por su escalera exterior." },
+		-- cielo cubierto gris verdoso, niebla húmeda y colores apagados (como las referencias)
+		Lighting = { ClockTime = 14.6, Brightness = 1.5, Ambient = Color3.fromRGB(86, 92, 88), OutdoorAmbient = Color3.fromRGB(140, 148, 142), FogColor = Color3.fromRGB(162, 172, 165), FogEnd = 650, Density = 0.42, Haze = 2.8, AtmoColor = Color3.fromRGB(188, 198, 190), Decay = Color3.fromRGB(118, 128, 122), Glare = 0, Offset = 0.05, Exposure = 0.05, Bloom = 0.2, Tint = Color3.fromRGB(232, 242, 234), Contrast = 0.14, Saturation = -0.25, Specular = 0.3, DiffuseScale = 0.85, SunRays = 0.02, Clouds = { Cover = 0.88, Density = 0.8, Color = Color3.fromRGB(196, 202, 198) }, Depth = 0.1, Particles = "Dust" },
 	},
 }
 

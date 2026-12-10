@@ -10,7 +10,7 @@ local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
 
-local ids = if #process.args > 0 then process.args else { "MareaNegra" }
+local ids = if #process.args > 0 then process.args else { "MareaNegra", "Prueba59", "Frontera" }
 local maps = serde.decode("json", fs.readFile("build/blender/maps.json"))
 
 local function fmt(v: number, d: number): string
@@ -27,9 +27,11 @@ local FOLDER = { Geometry = "G", Spawns = "S", Lights = "L", Water = "W", Bounds
 
 -- ángulos XYZ (CFrame.fromEulerAnglesXYZ) desde la matriz fila a fila r = {r11..r33}
 local function euler(r)
-	local ry = math.asin(math.clamp(r[3], -1, 1))
+	-- atan2 en vez de asin: precisa también cerca de ±90° (p. ej. cajas giradas 90° en planta)
+	local cy = math.sqrt(r[1] * r[1] + r[2] * r[2])
+	local ry = math.atan2(r[3], cy)
 	local rx, rz
-	if math.abs(r[3]) < 0.99999 then
+	if cy > 1e-6 then
 		rx = math.atan2(-r[6], r[9])
 		rz = math.atan2(-r[2], r[1])
 	else
@@ -47,6 +49,7 @@ local env = setmetatable({
 	CFrame = roblox.CFrame,
 	Color3 = roblox.Color3,
 	Enum = roblox.Enum,
+	UDim2 = roblox.UDim2,
 }, { __index = _G })
 local MapBuilder = luau.load(luau.compile(builderSrc), { environment = env, debugName = "MapBuilder" })()
 
@@ -65,7 +68,6 @@ for _, id in ids do
 	end
 	local lines = {}
 	for _, e in data.parts do
-		assert(not e.sign, id .. ": los letreros no están soportados en MapData")
 		local shape = assert(SHAPE[e.s], "forma desconocida " .. tostring(e.s))
 		local folder = FOLDER[e.f] or "G"
 		local ni = idx(names, nameIdx, e.n, e.n)
@@ -83,18 +85,24 @@ for _, id in ids do
 		local identity = math.abs(r[1] - 1) < 1e-6 and math.abs(r[5] - 1) < 1e-6 and math.abs(r[9] - 1) < 1e-6
 		if not identity then
 			local rx, ry, rz = euler(r)
-			rot = fmt(rx, 5) .. "," .. fmt(ry, 5) .. "," .. fmt(rz, 5)
+			rot = fmt(rx, 6) .. "," .. fmt(ry, 6) .. "," .. fmt(rz, 6)
 		end
 		local extra = ""
 		if e.light then
 			extra = "L" .. fmt(e.lrange or 16, 2) .. "," .. fmt(e.lbright or 1, 2)
+		end
+		-- letrero: "T<texto>~<color>~<brillo>" (el texto no puede llevar ; ~ ni saltos de línea)
+		local signTxt = ""
+		if e.sign then
+			assert(not string.find(e.sign, "[;~\n]"), "letrero con caracteres no válidos: " .. e.sign)
+			signTxt = "T" .. e.sign .. "~" .. (e.signcolor or "#ffffff") .. "~" .. (if e.signglow then "1" else "0")
 		end
 		table.insert(lines, table.concat({
 			shape, folder, tostring(ni),
 			fmt(e.p[1], 3) .. "," .. fmt(e.p[2], 3) .. "," .. fmt(e.p[3], 3),
 			fmt(sx, 3) .. "," .. fmt(sy, 3) .. "," .. fmt(sz, 3),
 			rot, tostring(ci), tostring(mi),
-			fmt(e.t or 0, 3), if e.cc then "1" else "0", fmt(e.rf or 0, 3), extra,
+			fmt(e.t or 0, 3), if e.cc then "1" else "0", fmt(e.rf or 0, 3), extra, signTxt,
 		}, ";"))
 	end
 	local attrs = data.attrs or {}
@@ -157,7 +165,7 @@ for _, id in ids do
 		byFolder[f] = byFolder[f] or {}
 		table.insert(byFolder[f], e)
 	end
-	local maxPos, maxRot = 0, 0
+	local maxPos, maxRot, worst = 0, 0, ""
 	for f, es in byFolder do
 		local parts = if f == "Bounds" then { built:FindFirstChild("Bounds") } else built:FindFirstChild(f):GetChildren()
 		assert(#parts == #es, f .. ": cantidad distinta")
@@ -167,11 +175,14 @@ for _, id in ids do
 			local ref = roblox.CFrame.new(e.p[1], e.p[2], e.p[3], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9])
 			maxPos = math.max(maxPos, (p.CFrame.Position - ref.Position).Magnitude)
 			for _, axis in { "RightVector", "UpVector", "LookVector" } do
-				maxRot = math.max(maxRot, (p.CFrame[axis] - ref[axis]).Magnitude)
+				local err = (p.CFrame[axis] - ref[axis]).Magnitude
+				if err > maxRot then
+					maxRot, worst = err, e.n .. " " .. table.concat(e.r, ",")
+				end
 			end
 		end
 	end
-	assert(maxPos < 0.01 and maxRot < 1e-3, string.format("%s: error de reconstrucción pos %.4f rot %.5f", id, maxPos, maxRot))
+	assert(maxPos < 0.01 and maxRot < 1e-3, string.format("%s: error de reconstrucción pos %.4f rot %.5f (%s)", id, maxPos, maxRot, worst))
 	fs.writeFile("src/server/MapData_" .. id .. ".luau", src)
 	print(string.format("[gen_map_data] %s: %d piezas, %d colores, %d materiales, %d KB (error máx. pos %.4f, giro %.5f)",
 		id, #lines, #colors, #mats, math.floor(#src / 1024), maxPos, maxRot))
