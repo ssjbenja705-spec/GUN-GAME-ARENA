@@ -76,7 +76,7 @@ end
 -- -Z = hacia delante, +Y = arriba, +X = fuera; en la mano izquierda X se refleja).
 type ArmPiece = { Part: BasePart, Offset: CFrame }
 type FingerPiece = { Piece: ArmPiece, Chain: number, Index: number, Local: CFrame }
-type ArmSide = { Hand: { ArmPiece }, Lower: BasePart, Upper: BasePart, Cuff: BasePart, Mag: BasePart?, Fingers: { FingerPiece }? }
+type ArmSide = { Hand: { ArmPiece }, Lower: BasePart, Upper: BasePart, Cuff: BasePart, Mag: BasePart?, Fingers: { FingerPiece }?, Sleeve: { ArmPiece }? }
 
 ------------------------------------------------------------------ manos articuladas (Blender)
 -- Assets.GGHands = mallas importadas de build/blender/hands/GGHands.glb (HandR_*/HandL_* + Hand_O/X/U).
@@ -228,45 +228,56 @@ local function buildArms(): Model
 					end
 				end
 			end
-			if side == "L" then
+			local sleeve: { ArmPiece } = {}
+			for _, nm in { "Sleeve", "Watch" } do
+				local c = mesh("Hand" .. side .. "_" .. nm)
+				if c then
+					table.insert(sleeve, { Part = c, Offset = tpl["Hand" .. side .. "_" .. nm].Rest })
+				end
+			end
+			local hasSleeve = #sleeve > 0
+			if side == "L" and not hasSleeve then
 				add(part("Watch", Vector3.new(0.09, 0.2, 0.2), Color3.fromRGB(20, 20, 22), Enum.Material.SmoothPlastic, CYL), CFrame.new(-0.08, 0.07, 0.4) * CFrame.Angles(0, 0, math.rad(-60)))
 			end
-			local lower = part("Lower" .. side, Vector3.new(1, 0.34, 0.34), SLEEVE, Enum.Material.Fabric, CYL)
-			local upper = part("Upper" .. side, Vector3.new(1, 0.42, 0.42), SLEEVE, Enum.Material.Fabric, CYL)
-			local cuff = part("Cuff" .. side, Vector3.new(0.2, 0.47, 0.47), CUFF, Enum.Material.Fabric, CYL)
+			local lower = part("Lower" .. side, Vector3.new(1, 0.34, 0.34), SLEEVE, Enum.Material.SmoothPlastic, CYL)
+			local upper = part("Upper" .. side, Vector3.new(1, 0.42, 0.42), SLEEVE, Enum.Material.SmoothPlastic, CYL)
+			local cuff = part("Cuff" .. side, Vector3.new(0.2, 0.47, 0.47), CUFF, Enum.Material.SmoothPlastic, CYL)
+			if hasSleeve then
+				lower.Name, upper.Name, cuff.Name = "Off" .. side .. "1", "Off" .. side .. "2", "Off" .. side .. "3"
+			end
 			local mag: BasePart? = nil
 			if side == "L" then
 				mag = part("Mag", Vector3.new(0.14, 0.42, 0.24), Color3.fromRGB(28, 28, 30), Enum.Material.Metal)
 			end
-			armSides[side] = { Hand = hand, Lower = lower, Upper = upper, Cuff = cuff, Mag = mag, Fingers = fingers }
+			armSides[side] = { Hand = hand, Lower = lower, Upper = upper, Cuff = cuff, Mag = mag, Fingers = fingers, Sleeve = if hasSleeve then sleeve else nil }
 			continue
 		end
 		-- dorso de la mano y protección de nudillos
-		add(part("Back" .. side, Vector3.new(0.13, 0.36, 0.34), GLOVE, Enum.Material.Fabric), CFrame.new(0.12 * s, 0, 0.03))
+		add(part("Back" .. side, Vector3.new(0.13, 0.36, 0.34), GLOVE, Enum.Material.SmoothPlastic), CFrame.new(0.12 * s, 0, 0.03))
 		add(part("Pad" .. side, Vector3.new(0.05, 0.3, 0.14), PAD, Enum.Material.SmoothPlastic), CFrame.new(0.195 * s, 0.01, -0.07))
 		-- palma (cierra el puño por detrás de la empuñadura)
-		add(part("Palm" .. side, Vector3.new(0.24, 0.34, 0.1), GLOVE, Enum.Material.Fabric), CFrame.new(0.02 * s, 0, 0.13))
+		add(part("Palm" .. side, Vector3.new(0.24, 0.34, 0.1), GLOVE, Enum.Material.SmoothPlastic), CFrame.new(0.02 * s, 0, 0.13))
 		-- dedos que rodean la empuñadura (cilindros horizontales delante) con las yemas curvadas
 		local fingerYs = if side == "R" then { 0.05, -0.04, -0.13 } else { 0.13, 0.04, -0.05, -0.14 }
 		for i, y in fingerYs do
-			add(part("Finger" .. side .. i, Vector3.new(0.27, 0.095, 0.095), GLOVE, Enum.Material.Fabric, CYL), CFrame.new(0.03 * s, y, -0.13))
-			add(part("Tip" .. side .. i, Vector3.new(0.1, 0.1, 0.1), GLOVE, Enum.Material.Fabric, BALL), CFrame.new(-0.1 * s, y, -0.07))
+			add(part("Finger" .. side .. i, Vector3.new(0.27, 0.095, 0.095), GLOVE, Enum.Material.SmoothPlastic, CYL), CFrame.new(0.03 * s, y, -0.13))
+			add(part("Tip" .. side .. i, Vector3.new(0.1, 0.1, 0.1), GLOVE, Enum.Material.SmoothPlastic, BALL), CFrame.new(-0.1 * s, y, -0.07))
 		end
 		if side == "R" then
 			-- índice estirado hacia el gatillo
-			add(part("Index" .. side, Vector3.new(0.22, 0.085, 0.085), GLOVE, Enum.Material.Fabric, CYL), CFrame.new(0.0, 0.14, -0.2) * CYL_Z)
+			add(part("Index" .. side, Vector3.new(0.22, 0.085, 0.085), GLOVE, Enum.Material.SmoothPlastic, CYL), CFrame.new(0.0, 0.14, -0.2) * CYL_Z)
 		end
 		-- pulgar por el otro lado del agarre
-		add(part("Thumb" .. side, Vector3.new(0.24, 0.1, 0.1), GLOVE, Enum.Material.Fabric, CYL), CFrame.new(-0.09 * s, 0.15, -0.02) * CYL_Z * CFrame.Angles(0, 0, math.rad(-12)))
+		add(part("Thumb" .. side, Vector3.new(0.24, 0.1, 0.1), GLOVE, Enum.Material.SmoothPlastic, CYL), CFrame.new(-0.09 * s, 0.15, -0.02) * CYL_Z * CFrame.Angles(0, 0, math.rad(-12)))
 		-- puño del guante
-		add(part("Wrist" .. side, Vector3.new(0.16, 0.31, 0.31), GLOVE, Enum.Material.Fabric, CYL), CFrame.new(0.07 * s, -0.02, 0.26) * CYL_Z)
+		add(part("Wrist" .. side, Vector3.new(0.16, 0.31, 0.31), GLOVE, Enum.Material.SmoothPlastic, CYL), CFrame.new(0.07 * s, -0.02, 0.26) * CYL_Z)
 		if side == "L" then
 			-- reloj en la muñeca izquierda
 			add(part("Watch", Vector3.new(0.09, 0.2, 0.2), Color3.fromRGB(20, 20, 22), Enum.Material.SmoothPlastic, CYL), CFrame.new(-0.08, 0.07, 0.4) * CFrame.Angles(0, 0, math.rad(-60)))
 		end
-		local lower = part("Lower" .. side, Vector3.new(1, 0.34, 0.34), SLEEVE, Enum.Material.Fabric, CYL)
-		local upper = part("Upper" .. side, Vector3.new(1, 0.42, 0.42), SLEEVE, Enum.Material.Fabric, CYL)
-		local cuff = part("Cuff" .. side, Vector3.new(0.2, 0.47, 0.47), CUFF, Enum.Material.Fabric, CYL)
+		local lower = part("Lower" .. side, Vector3.new(1, 0.34, 0.34), SLEEVE, Enum.Material.SmoothPlastic, CYL)
+		local upper = part("Upper" .. side, Vector3.new(1, 0.42, 0.42), SLEEVE, Enum.Material.SmoothPlastic, CYL)
+		local cuff = part("Cuff" .. side, Vector3.new(0.2, 0.47, 0.47), CUFF, Enum.Material.SmoothPlastic, CYL)
 		local mag: BasePart? = nil
 		if side == "L" then
 			-- cargador que aparece en la mano durante la recarga
@@ -278,8 +289,8 @@ local function buildArms(): Model
 	local lp = part("VMLight", Vector3.new(0.1, 0.1, 0.1), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
 	lp.Transparency = 1
 	local light = Instance.new("PointLight")
-	light.Range = 5
-	light.Brightness = 1.4
+	light.Range = 6
+	light.Brightness = 2.2
 	light.Color = Color3.fromRGB(255, 236, 214)
 	light.Shadows = false
 	light.Parent = lp
@@ -700,8 +711,8 @@ local function updateVM(dt: number)
 	swayX += (math.clamp(-dyaw * 3, -0.2, 0.2) * ms - swayX) * math.min(1, dt * 10)
 	swayY += (math.clamp(-dpitch * 3, -0.2, 0.2) * ms - swayY) * math.min(1, dt * 10)
 	local sightY = (vm:GetAttribute("SightY") :: number?) or 0.2
-	local hip = CFrame.new(0.85, -0.8, -2.1)
-	local ads = CFrame.new(0, -sightY, -1.6)
+	local hip = CFrame.new(0.58, -0.62, -1.45)
+	local ads = CFrame.new(0, -sightY, -1.3)
 	local base = hip:Lerp(ads, aimBlend)
 	local sway = CFrame.new(swayX * (1 - aimBlend * 0.8), swayY * (1 - aimBlend * 0.8), 0) * CFrame.Angles(swayY * 0.6, swayX * 0.8, 0)
 	-- correr: bajar y girar el arma
@@ -755,7 +766,7 @@ local function updateVM(dt: number)
 			local active = side == swingSide and swingT < 1
 			local k = if active then s else 0
 			-- reposo: cuchillo bajo y algo girado; ataque: estocada en diagonal hacia el centro
-			return camera.CFrame * CFrame.new(0.62 * side - 0.45 * side * k, -0.72 + 0.25 * k, -1.55 - 0.9 * k)
+			return camera.CFrame * CFrame.new(0.5 * side - 0.36 * side * k, -0.6 + 0.2 * k, -1.2 - 0.7 * k)
 				* common
 				* CFrame.Angles(math.rad(-8 - 25 * k), math.rad(12 * side + 30 * side * k), math.rad(-14 * side))
 		end
@@ -804,8 +815,8 @@ local function updateVM(dt: number)
 			handL = final * CFrame.new(-0.5, 0, -0.6 - 0.6 * m)
 		end
 	end
-	local elbowR = (camera.CFrame * CFrame.new(1.15, -1.6, -0.6)).Position
-	local elbowL = (camera.CFrame * CFrame.new(-0.9, -1.6, -0.7)).Position
+	local elbowR = (camera.CFrame * CFrame.new(1.05, -1.45, -0.15)).Position
+	local elbowL = (camera.CFrame * CFrame.new(-0.75, -1.5, -0.25)).Position
 	-- coloca guante (piezas fijas respecto a la mano) y antebrazo (de la muñeca al codo, fuera de pantalla)
 	-- poses de los dedos: agarre, índice en el gatillo (se contrae al disparar y sale al correr),
 	-- dedos abiertos al cambiar el cargador, cierre progresivo al sacar el arma y leve movimiento en reposo
@@ -863,10 +874,20 @@ local function updateVM(dt: number)
 			p.Size = Vector3.new((p1 - p0).Magnitude, p.Size.Y, p.Size.Z)
 			p.CFrame = CFrame.lookAt((p0 + p1) / 2, p1) * CYL_Z
 		end
-		seg(sd.Lower, 0, 0.55)
-		seg(sd.Upper, 0.5, 1.2)
-		local c = wrist + u * len * 0.52
-		sd.Cuff.CFrame = CFrame.lookAt(c, c + u) * CYL_Z
+		if sd.Sleeve then
+			local scf = CFrame.lookAt(wrist, wrist - u, h.UpVector)
+			for _, pc in sd.Sleeve do
+				pc.Part.CFrame = scf * pc.Offset
+			end
+			sd.Lower.CFrame = CFrame.new(0, -1e4, 0)
+			sd.Upper.CFrame = CFrame.new(0, -1e4, 0)
+			sd.Cuff.CFrame = CFrame.new(0, -1e4, 0)
+		else
+			seg(sd.Lower, 0, 0.55)
+			seg(sd.Upper, 0.5, 1.2)
+			local c = wrist + u * len * 0.52
+			sd.Cuff.CFrame = CFrame.lookAt(c, c + u) * CYL_Z
+		end
 		if sd.Mag then
 			sd.Mag.CFrame = h * CFrame.new(0.02, 0.3, -0.05) * CFrame.Angles(math.rad(-10), 0, 0)
 		end

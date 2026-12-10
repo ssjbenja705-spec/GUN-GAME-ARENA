@@ -37,6 +37,28 @@ M["glove_dark"] = lambda: material("glove_dark", "opaque", "#4c4636", dirt=0.1, 
 M["pad"] = lambda: material("pad", "opaque", "#2c2b29", dirt=0.3, ztop=3, var=0.12, accent=acc_rubber)
 M["strap"] = lambda: material("strap", "opaque", "#1f1f1e", var=0.1, accent=acc_rubber)
 
+def acc_ripstop(nt, col, v, z):
+    # tela ripstop: cuadrícula fina de refuerzo + variación de tinte y desgaste
+    for d in ('X', 'Y'):
+        w = propkit._n(nt, "ShaderNodeTexWave", wave_type='BANDS', bands_direction=d)
+        w.inputs["Scale"].default_value = 70.0
+        nt.links.new(v, w.inputs["Vector"])
+        col = propkit._mix(nt, propkit._math(nt, 'MULTIPLY', propkit._maprange(nt, w.outputs["Fac"], 0.9, 1.0), 0.22), col, propkit.hexc("#2c3024"))
+    n1 = propkit._noise(nt, propkit._vec(nt, 1, 1, 1), 8.0, 4, 0.6)
+    return propkit._mix(nt, propkit._math(nt, 'MULTIPLY', propkit._maprange(nt, n1, 0.42, 0.62), 0.3), col, propkit.hexc("#7a7c62"))
+
+def acc_rib(nt, col, v, z):
+    w = propkit._n(nt, "ShaderNodeTexWave", wave_type='BANDS', bands_direction='Z')
+    w.inputs["Scale"].default_value = 30.0
+    nt.links.new(v, w.inputs["Vector"])
+    return propkit._mix(nt, propkit._math(nt, 'MULTIPLY', propkit._maprange(nt, w.outputs["Fac"], 0.7, 1.0), 0.35), col, propkit.hexc("#1d1f19"))
+
+M["sleeve"] = lambda: material("sleeve", "opaque", "#565c45", dirt=0.18, ztop=3, var=0.1, accent=acc_ripstop)
+M["sleeve_cuff"] = lambda: material("sleeve_cuff", "opaque", "#383b2f", dirt=0.1, ztop=3, var=0.06, accent=acc_rib)
+M["watch_case"] = lambda: material("watch_case", "opaque", "#3a3c3e", dirt=0.05, var=0.05)
+M["watch_face"] = lambda: material("watch_face", "opaque", "#0d0f10", var=0.02)
+M["watch_lume"] = lambda: material("watch_lume", "opaque", "#b9c7a6", var=0.02)
+
 # ------------------------------------------------------------------ geometría base (espacio de la mano, studs)
 GRIP_C = (0.02, 0.0)       # centro de la empuñadura en (X, Z)
 GRIP_AB = (0.055, 0.08)    # semiejes (X, Z)
@@ -226,14 +248,63 @@ def palm_shell(mesh):
             faces.append(bm.faces.new((vi[j][i], vi[j][i + 1], vo[j][i + 1], vo[j][i])))
     mesh._tag(faces, "glove")
 
+SLEEVE_LEN = 1.75
+
+def sleeve_mesh(mesh):
+    """Manga de tela del antebrazo con pliegues, costura inferior y puño elástico acanalado."""
+    seg = 44
+    rings_c, rings_b = [], []
+    zs = [-0.07 + 0.017 * k for k in range(11)]                    # puño acanalado
+    zs += [0.11 + (SLEEVE_LEN - 0.11) * (k / 34) ** 1.15 for k in range(35)]
+    for z in zs:
+        cuff = z <= 0.105
+        ring = []
+        for k in range(seg):
+            a = k * math.tau / seg
+            if cuff:
+                r = 0.188 + 0.004 * math.cos(a * 18)
+                if z < -0.05 or z > 0.09:
+                    r -= 0.006
+            else:
+                t = (z - 0.11) / (SLEEVE_LEN - 0.11)
+                r = 0.192 + 0.055 * t
+                # la tela se amontona sobre el puño y forma pliegues en espiral
+                bunch = math.exp(-((z - 0.2) / 0.16) ** 2)
+                r += bunch * (0.022 + 0.014 * math.sin(4 * a + 9 * z))
+                r += 0.011 * math.sin(3 * a + 5.5 * z) + 0.006 * math.sin(7 * a - 3 * z + 1.3)
+                # costura por debajo
+                da = math.atan2(math.sin(a + math.pi / 2), math.cos(a + math.pi / 2))
+                r += 0.006 * math.exp(-(da / 0.05) ** 2)
+            ring.append(tuple(to_b((math.cos(a) * r, math.sin(a) * r * 0.9, z))))
+        (rings_c if cuff else rings_b).append(ring)
+    mesh.poly_strip(rings_c, "sleeve_cuff", close_bottom=tuple(to_b((0, 0, -0.07))))
+    mesh.poly_strip([rings_c[-1]] + rings_b, "sleeve")
+    # bolsillo con solapa y cierre de velcro en la parte de arriba del antebrazo
+    mesh.box(tuple(to_b((0.0, 0.232, 0.78))), (0.2 * S, 0.3 * S, 0.03 * S), "sleeve")
+    mesh.box(tuple(to_b((0.0, 0.246, 0.67))), (0.21 * S, 0.08 * S, 0.02 * S), "sleeve_cuff")
+
+def watch_mesh(mesh):
+    """Reloj táctico en la muñeca izquierda (encima del puño de la manga)."""
+    z = 0.03
+    mesh.cyl(tuple(to_b((0, 0, z))), 0.2 * S, 0.2 * S, 0.075 * S, "strap", axis='Y', segs=44)
+    mesh.cyl(tuple(to_b((0, 0.215, z))), 0.07 * S, 0.066 * S, 0.04 * S, "watch_case", axis='Z', segs=32)
+    mesh.cyl(tuple(to_b((0, 0.236, z))), 0.056 * S, 0.056 * S, 0.006 * S, "watch_face", axis='Z', segs=32)
+    for k in range(12):
+        a = k * math.tau / 12
+        mesh.box(tuple(to_b((math.cos(a) * 0.045, 0.24, z + math.sin(a) * 0.045))), (0.008 * S, 0.008 * S, 0.004 * S), "watch_lume")
+    for dx in (-0.075, 0.075):
+        mesh.box(tuple(to_b((dx, 0.215, z))), (0.014 * S, 0.03 * S, 0.02 * S), "watch_case")
+
 def build_hand(side):
     s = 1 if side == "R" else -1
     meshes = []
     pm = Mesh(f"Hand{side}_Palm")
     palm_shell(pm)
     # placa protectora del dorso (sobre el lado derecho de la empuñadura)
-    pm.box(tuple(to_b((GRIP_C[0] + GRIP_AB[0] + 0.1, -0.01, -0.02))), (0.035 * S, 0.17 * S, 0.24 * S), "pad")
-    pm.box(tuple(to_b((GRIP_C[0] + GRIP_AB[0] + 0.115, -0.01, -0.02))), (0.012 * S, 0.12 * S, 0.18 * S), "glove_dark")
+    for name, k, _, _ in FINGERS:
+        pm.sphere(tuple(to_b((k[0] + 0.045, k[1], k[2] + 0.035))), 0.038 * S, "pad", scale=(0.7, 1.05, 1.0), segs=14, rings=8)
+    pm.box(tuple(to_b((GRIP_C[0] + GRIP_AB[0] + 0.095, -0.01, 0.04))), (0.03 * S, 0.17 * S, 0.14 * S), "pad")
+    pm.box(tuple(to_b((GRIP_C[0] + GRIP_AB[0] + 0.108, -0.01, 0.04))), (0.01 * S, 0.12 * S, 0.1 * S), "glove_dark")
     meshes.append(pm)
     wm = Mesh(f"Hand{side}_Wrist")
     # puño del guante con tira de velcro
@@ -241,6 +312,13 @@ def build_hand(side):
     wm.cyl(tuple(to_b((0.08, -0.03, 0.22))), 0.16 * S, 0.16 * S, 0.07 * S, "strap", axis='Y', segs=40)
     wm.box(tuple(to_b((0.24, -0.03, 0.22))), (0.03 * S, 0.07 * S, 0.12 * S), "strap")
     meshes.append(wm)
+    sm = Mesh(f"Hand{side}_Sleeve")
+    sleeve_mesh(sm)
+    meshes.append(sm)
+    if side == "L":
+        wt = Mesh("HandL_Watch")
+        watch_mesh(wt)
+        meshes.append(wt)
     for ch in CHAINS:
         rf = rest_frames(ch)
         for i in range(3):
@@ -276,7 +354,7 @@ tri_total = 0
 for ob in all_obs:
     tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     tri_total += tris
-    bake_object(ob, 512 if "Palm" in ob.name else 256)
+    bake_object(ob, 1024 if ("Palm" in ob.name or "Sleeve" in ob.name) else (512 if ("Wrist" in ob.name or "Watch" in ob.name) else 256))
 
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(OUT, "hands.blend")))
 for o in bpy.context.view_layer.objects:
