@@ -1,8 +1,8 @@
 # GUN GAME — Roblox (Luau)
 
-Modo **Juego de Armas** todos contra todos, de 2 a 10 jugadores. Hay **20 niveles** de equipamiento ficticio, **3 mapas originales** construidos en Blender, un presentador con voz masculina original, una sala de espera cinematográfica, estadísticas persistentes, desafíos, personalización, tienda cosmética y clasificaciones.
+Modo **Juego de Armas** todos contra todos, de 2 a 10 jugadores. Hay **25 niveles** de equipamiento ficticio (el último, **CUCHILLOS DOBLES**), **3 mapas originales** construidos en Blender, un presentador con voz masculina original, una sala de espera cinematográfica, estadísticas persistentes, desafíos, personalización, tienda cosmética y clasificaciones.
 
-> Identidad propia: no se usan mapas, modelos, sonidos ni voces de Call of Duty ni de ningún otro juego. Los tres mapas toman *conceptos generales*: un yate, un barrio de pruebas retrofuturista y un pueblo fronterizo. Sus nombres, distribución y decoración son originales: **MAREA NEGRA**, **PRUEBA 59** y **FRONTERA**.
+> Identidad propia: no se usan mapas, modelos, sonidos ni voces de Call of Duty ni de ningún otro juego. Los tres mapas toman *conceptos generales*: un yate, un barrio de pruebas nuclear en el desierto y un pueblo industrial con estación de carga. Sus nombres, distribución y decoración son originales: **MAREA NEGRA**, **PRUEBA 59** y **FRONTERA**.
 
 ---
 
@@ -67,53 +67,56 @@ Fuentes de los recursos: `assets/blender/gglib.py`, `build_maps.py` y `build_wea
 
 | Mapa | Concepto | Piezas | Apariciones | Rasgos |
 |---|---|---:|---:|---|
-| MAREA NEGRA | Yate en mar abierto | 343 | 21 | Proa, popa con helipuerto, piscina central, salón acristalado, camarotes con solárium, puente de mando, cubierta superior, sala de máquinas y pasillo inferior que conecta proa y popa. Caer al mar elimina sin dar progreso. |
-| PRUEBA 59 | Barrio de feria retrofuturista en el desierto | 554 | 17 | Plaza circular con torre-depósito y dos rampas, 3 casas de 2 plantas con interiores, balcones y garajes que comunican los jardines, coches de exhibición, carteles y meseta perimetral. |
-| FRONTERA | Pueblo fronterizo al atardecer | 849 | 20 | Calle principal, plaza con fuente, hotel, cantina, telégrafos, tienda, mercado, viviendas, ferretería, almacén con pasarela, gasolinera, callejones, patio trasero y paso fronterizo decorativo. |
+| MAREA NEGRA | Yate en mar abierto | 1346 | 32 | Proa, popa con helipuerto, piscina, salón acristalado, camarotes, puente de mando, cubierta superior, sala de máquinas y pasillo inferior. Caer al mar elimina sin dar progreso. |
+| PRUEBA 59 | Barrio de pruebas en el desierto | 2663 | 21 | Calle en U con 4 casas amuebladas (2 de dos plantas con escalera), porches, garajes que comunican jardines, patios vallados con piscina y columpio, autobús, camión de mudanzas, maniquíes, postes eléctricos y puesto de observación de hormigón. |
+| FRONTERA | Pueblo industrial con estación de carga | 5382 | 24 | Tres vías con vagones cisterna, de carga y plataformas; andén cubierto con tubos fluorescentes; pasarela sobre las vías; pórtico grúa; almacén de ladrillo con muelle y entreplanta; depósito de agua; patio de contenedores; calle con hotel, ferretería, café, correos, gasolinera, taller con azotea y pensión; pinos y colinas. |
 
-Las pruebas comprueban que cada aparición está dentro de los límites, tiene suelo y no queda tapada por ninguna pieza sólida (con caja orientada). Para editar un mapa, abre `build/blender/map_<Id>.blend` o cambia `build_maps.py` y ejecuta `build.ps1`.
+Flujo: `assets/blender/build_maps.py` (usa `gglib.py`, `detail.py` y `maps_v2.py`) → `build/blender/maps.json` + `map_<Id>.blend/.glb/.fbx` → `tools/build_assets.luau` (Maps.rbxm) → `tools/gen_map_data.luau` → `src/server/MapData_<Id>.luau` (+ `MapPart_<Id>_<n>.luau` cuando supera el límite de 200 000 caracteres por script). Al arrancar, `MapService` reconstruye cada mapa desde esos módulos, así que una sincronización de código basta para actualizar mapas.
 
-## 5. Los 20 niveles (orden en `WeaponConfig.Order`)
+Las pruebas comprueban que cada aparición está dentro de los límites, tiene suelo y no queda tapada por ninguna pieza sólida, y que la reconstrucción desde MapData coincide pieza a pieza con Blender.
 
-| # | Equipamiento | Categoría | Comportamiento |
-|---:|---|---|---|
-| 1 | CHISPA P-1 | Ligero | Semiautomática, 3 impactos |
-| 2 | AVISPA SMG | Automático | Cadencia alta, corto alcance |
-| 3 | RÁFAGA K-3 | Ráfagas | 3 disparos por pulsación |
-| 4 | MARTILLO C-8 | Corto alcance | 8 perdigones |
-| 5 | TORNADO AR | Automático | Equilibrado |
-| 6 | LINCE DMR | Precisión | Semiautomático largo alcance |
-| 7 | COLIBRÍ MP | Ligero | Muy rápida, poco alcance |
-| 8 | PRISMA E-2 | Energía | Mantener y soltar; atraviesa objetivos |
-| 9 | BISONTE D-2 | Corto alcance | 2 cargas de 9 perdigones |
-| 10 | TRUENO LMG | Automático | 75 de carga, movimiento lento |
-| 11 | PULSAR | Energía | Haz continuo corto |
-| 12 | HALCÓN XR | Precisión | Mira de aumento, tiro definitivo a la cabeza |
-| 13 | ZUMBIDO V | Automático | Control sencillo |
-| 14 | PETARDO GL | Proyectiles arcade | Arco y estallido de confeti |
-| 15 | TRIDENTE B-3 | Ráfagas | Ráfaga pesada |
-| 16 | NÉBULA PX | Energía | Esferas de plasma lentas |
-| 17 | COBALTO .R | Ligero | Tambor pesado |
-| 18 | ARPÓN RAIL | Precisión | Carga larga, atraviesa |
-| 19 | BENGALA S | Ligero | Última arma de fuego |
-| 20 | **PULSO FINAL** | Desafío final | Guantelete de impulso a quemarropa, con presentación dorada y aviso a todos |
+## 5. Los 25 niveles (orden en `WeaponConfig.Order`)
+
+| # | Equipamiento | Categoría |
+|---:|---|---|
+| 1 | CHISPA P-1 | Ligero |
+| 2 | AVISPA SMG | Automático |
+| 3 | RÁFAGA K-3 | Ráfagas |
+| 4 | MARTILLO C-8 | Corto alcance |
+| 5 | TORNADO AR | Automático |
+| 6 | VÍBORA 9 | Pistolas |
+| 7 | LINCE DMR | Precisión |
+| 8 | COLIBRÍ MP | Ligero |
+| 9 | PRISMA E-2 | Energía |
+| 10 | BISONTE D-2 | Corto alcance |
+| 11 | CENTINELA R7 | Rifles |
+| 12 | TRUENO LMG | Automático |
+| 13 | PULSAR | Energía |
+| 14 | MAMBA SMG | Subfusiles |
+| 15 | HALCÓN XR | Precisión |
+| 16 | ZUMBIDO V | Automático |
+| 17 | PETARDO GL | Proyectiles arcade |
+| 18 | ROMPEOLAS 12 | Escopetas |
+| 19 | TRIDENTE B-3 | Ráfagas |
+| 20 | NÉBULA PX | Energía |
+| 21 | COBALTO .R | Ligero |
+| 22 | ARPÓN RAIL | Precisión |
+| 23 | BENGALA S | Ligero |
+| 24 | PULSO FINAL | Especial |
+| 25 | **CUCHILLOS DOBLES** | Desafío final: una baja con cuchillos gana la partida |
 
 Para reordenar, edita `Order`. Para añadir un equipamiento: crea su entrada en `Defs`, añádelo en `build_weapons.py` y ejecuta `build.ps1`. Las pruebas avisan si falta su modelo o su sonido.
 
 ## 6. Interfaces
 Presentación y carga real · Menú principal (JUGAR, PERSONALIZACIÓN, PERFIL, DESAFÍOS, CLASIFICACIÓN, TIENDA, AJUSTES, NOTICIAS, CRÉDITOS) · Sala de espera (jugadores, estado, tiempo, mapa, votación con vistas 3D, grupo, invitar amigos) · Cuenta regresiva en blanco y negro que recupera el color desde el 5 · Pantalla de carga con progreso real (piezas recibidas / `PartCount`) · Presentación GUN GAME / JUEGO DE ARMAS · HUD · Marcador · Victoria · Resultados (recompensas, desafíos, medallas) · Pausa con ajustes · Espectador · Notificaciones con prioridad (máximo 3).
 
-## 7. Pruebas realizadas (de verdad)
-- **`tests/run.luau` (Lune): 35/35 correctas.** Cubre desempates y orden de la clasificación; las decisiones del emparejamiento (sala llena, 60 s, 1 jugador, cancelación, vacío); la votación (empates y sin votos); XP de cuenta; limpieza de ajustes (NaN, rangos, claves desconocidas); 20 niveles con el último de desafío final; parámetros por modo; un sonido por arma; prioridades del presentador; coherencia de cosméticos y desafíos; modelos con Grip, Muzzle, Fore y SightY; mapas con vista previa, KillY y PartCount; apariciones válidas en los 3 mapas.
-- **luau-lsp** con las definiciones de Roblox: 0 errores de sintaxis, 0 propiedades o servicios inexistentes. Quedan solo avisos de tipos del modo estricto sin efecto en ejecución.
-- **Integridad del `.rbxl`** (Lune): todas las rutas que usa el código existen. Los 9 remotos coinciden entre cliente y servidor y todos los `require` apuntan a módulos existentes.
-- Errores encontrados y corregidos: escala de piezas a 1×1×1 en la exportación de Blender, colores hexadecimales cortos, `Font` frente a `FontFace` en Lune, propiedad `Shape` en WedgePart, 2 líneas con sintaxis ambigua de Luau, propiedades inexistentes en el HUD (`Visible` en UIStroke), un gatillo semiautomático que se repetía, 13 apariciones bloqueadas o sin suelo, jugadores que podían moverse durante la presentación y un tween por fotograma en la cuenta regresiva.
-- **No probado todavía:** partidas reales en Studio (*Play* o *Start Server* con 2 a 10 jugadores), el tacto en móvil y el mando. No se ejecutaron en este equipo, así que no se declaran como probadas. Para probarlo: **Prueba → Servidor local, 2 a 4 jugadores**, pulsar JUGAR en cada ventana y esperar 60 s o llenar la sala.
+## 7. Pruebas
+El informe completo y honesto (qué se ejecutó, qué no) está en **[docs/INFORME_PRUEBAS.md](docs/INFORME_PRUEBAS.md)**.
 
 ## 8. Intervención manual pendiente
 1. ~~Subir el audio~~ **Hecho el 06/12/2026:** los 66 audios están en tu cuenta de Roblox y sus ids en `src/shared/AudioIds.luau`. Roblox los revisa (moderación) antes de que suenen para todos; puede tardar desde minutos hasta horas. Si regeneras alguno, súbelo de nuevo y cambia su id.
 2. Crear los *Developer Products* de créditos (opcional).
-3. Revisar en Studio, con la iluminación del motor, el aspecto final de los mapas (materiales y luces).
+3. Probar con jugadores reales en un móvil físico (el simulador de Studio no sustituye al tacto real).
 
 ## 9. Publicar y actualizar sin romper datos
 - Publica con *Archivo → Publicar*. Para cambiar código sin tocar mapas, cambia `src/` y vuelve a compilar con Rojo, o usa `rojo serve` con el plugin de Rojo.

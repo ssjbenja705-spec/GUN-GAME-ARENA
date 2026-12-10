@@ -461,7 +461,7 @@ local function applySettings()
 	-- debajo de los botones de Roblox (arriba a la izquierda): se calcula con la escala real del HUD
 	local scale = (sg:FindFirstChildOfClass("UIScale") :: UIScale).Scale
 	local inset = game:GetService("GuiService").TopbarInset
-	local topY = math.max(12, (inset.Max.Y + 8) / math.max(scale, 0.1))
+	local topY = (math.max(inset.Max.Y, 58) + 8) / math.max(scale, 0.1) -- 58 px: alto de la barra de Roblox si aún no se ha medido
 	refs.side.Position = if right then UDim2.new(1, -262, 0, 146) else UDim2.fromOffset(12, topY)
 	refs.feed.Position = if right then UDim2.new(0, 12, 0.44, 0) else UDim2.new(0, 262, 0.44, 0)
 	local op = s.HudOpacity
@@ -618,6 +618,11 @@ function HUD.Start()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 		task.defer(applySettings)
 	end)
+	-- la barra superior de Roblox puede cargar después del HUD: recolocar el panel lateral cuando cambie
+	game:GetService("GuiService"):GetPropertyChangedSignal("TopbarInset"):Connect(function()
+		task.defer(applySettings)
+	end)
+	task.delay(2, applySettings)
 	RunService.RenderStepped:Connect(function(dt)
 		if not sg.Enabled then
 			return
