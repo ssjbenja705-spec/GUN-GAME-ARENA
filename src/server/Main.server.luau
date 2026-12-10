@@ -76,6 +76,8 @@ Remotes.Event("Request").OnServerEvent:Connect(function(p: Player, action: any, 
 					end
 				end
 			end
+		elseif (action == "Equip" or action == "Buy") and (require(Shared.GameConfig) :: any).CosmeticsEnabled ~= true then
+			-- cosméticos desactivados: se ignora la petición (sin castigo, un cliente antiguo puede enviarla)
 		elseif action == "Equip" then
 			if type(arg) == "string" and ctx.PlayerData.Equip(p, arg) then
 				ctx.PlayerData.Push(p)

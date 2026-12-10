@@ -106,6 +106,21 @@ function MapBuilder.Build(data: any): Model
 			t.Parent = sg
 			sg.Parent = p
 		end
+		-- objeto con malla detallada: "P<n>" = pieza del objeto n; "M<n>:<tipo>" = marcador de colocación
+		local propTxt = f[14]
+		if propTxt and propTxt ~= "" then
+			local c = string.sub(propTxt, 1, 1)
+			if c == "P" then
+				p:SetAttribute("GGProp", tonumber(string.sub(propTxt, 2)))
+			elseif c == "M" then
+				local n, kind = string.match(propTxt, "^M(%d+):(.+)$")
+				p:SetAttribute("GGProp", tonumber(n))
+				p:SetAttribute("GGPropKind", kind)
+				p.CanQuery = false
+				p.CanTouch = false
+				p.CastShadow = false
+			end
+		end
 		local folder = FOLDERS[f[2]] or "Geometry"
 		if folder == "Bounds" then
 			p.Name = "Bounds"

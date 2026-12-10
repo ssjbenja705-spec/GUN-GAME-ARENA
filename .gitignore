@@ -8,3 +8,9 @@ build/audio/voice_raw/
 assets/thirdparty/quaternius_guns/OBJ/
 assets/thirdparty/quaternius_guns/Blends/
 assets/thirdparty/nasa/*.jpg
+
+# Renovación 2026-12: regenerables con los scripts (tools/fetch_polyhaven.py, assets/blender/build_*.py)
+assets/materials/polyhaven/**/*_2k.*
+build/blender/props/
+build/blender/hands/
+assets/blender/__pycache__/

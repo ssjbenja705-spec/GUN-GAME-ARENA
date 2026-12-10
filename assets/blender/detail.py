@@ -4,7 +4,7 @@
 # push()/pop() de gglib, así cada edificio o vehículo se diseña en coordenadas locales y se coloca
 # girado donde haga falta. Las piezas pequeñas decorativas no colisionan (movimiento fluido).
 import math, random
-from gglib import part, box, cyl, ball, wall, floor_holes, stairs, ramp, lamp, sign, push, pop
+from gglib import part, box, cyl, ball, wall, floor_holes, stairs, ramp, lamp, sign, push, pop, begin_prop, end_prop
 
 DOOR_W, DOOR_H = 4.6, 7.6
 STORY = 12.0
@@ -326,6 +326,8 @@ def wires(p, q, sag=1.5, n=4):
 
 def pine(x, y, z, h=26, rnd=None):
     rnd = rnd or random.Random(int(x * 7 + y * 3))
+    sc = h / 30.0
+    begin_prop("Pine", x, y, z, rnd.uniform(0, 360), (sc, sc, sc))
     cyl(x, y, z + h * 0.3, h * 0.6, 1.3, "#4a3a2c", "Wood", name="PineTrunk", scale="none")
     layers = 6
     for k in range(layers):
@@ -335,18 +337,22 @@ def pine(x, y, z, h=26, rnd=None):
         col = rnd.choice(["#2f4a32", "#34503a", "#2a4430", "#3a5640"])
         cyl(x, y, zz, h * 0.16, d, col, "Grass", axis="Z", name="PineLeaves", collide=False, scale="none")
     cyl(x, y, z + h * 0.98, h * 0.08, h * 0.06, "#2f4a32", "Grass", name="PineTop", collide=False, scale="none")
+    end_prop()
 
 def bush(x, y, z, d=4, color="#4f6a3a"):
     ball(x, y, z + d * 0.35, d, color, "Grass", name="Bush", collide=False)
 
 def leafy_tree(x, y, z, h=18, color="#5b7a3c", rnd=None):
     rnd = rnd or random.Random(int(x * 5 + y * 11))
+    sc = h / 18.0
+    begin_prop("LeafyTree", x, y, z, rnd.uniform(0, 360), (sc, sc, sc), color)
     cyl(x, y, z + h * 0.35, h * 0.7, 1.4, "#5a4632", "Wood", name="TreeTrunk", scale="none")
     for k in range(5):
         a = rnd.uniform(0, math.tau)
         r = rnd.uniform(1, 3.2)
         d = rnd.uniform(6, 9)
         ball(x + math.cos(a) * r, y + math.sin(a) * r, z + h * 0.72 + rnd.uniform(-1, 2), d, color, "Grass", name="TreeLeaves", collide=False)
+    end_prop()
 
 def chain_fence(x0, y0, x1, y1, z, h=9, post=8.0, color="#8d9295"):
     dx, dy = x1 - x0, y1 - y0
@@ -393,6 +399,7 @@ def hedge(x0, y0, x1, y1, z, h=4.0, color="#4a6836"):
 # ------------------------------------------------------------------------------ vehículos
 def vehicle(x, y, z, yaw=0, color="#9b2d20", kind="sedan", rnd=None):
     """Vehículos de varias piezas: carrocería, capó, cabina acristalada, parachoques, faros, ruedas."""
+    begin_prop("Car_" + kind, x, y, z, yaw, color=color)
     push(x, y, z, yaw)
     glass_c = "#25323a"
     def wheel(wx, wy, d=2.2, w=1.0):
@@ -470,6 +477,7 @@ def vehicle(x, y, z, yaw=0, color="#9b2d20", kind="sedan", rnd=None):
         deco("Taillight", -L / 2 - 0.12, s * (W / 2 - 0.7) - 0.35, hz + 0.3, -L / 2 + 0.05, s * (W / 2 - 0.7) + 0.35, hz + 0.8, "#8a1a1a", "Neon")
         deco("Mirror", L / 2 - 3.6 if kind in ("sedan", "coupe") else L / 2 - 1.2, s * (W / 2 + 0.3) - 0.15, 3.4, L / 2 - 3.1 if kind in ("sedan", "coupe") else L / 2 - 0.7, s * (W / 2 + 0.3) + 0.15, 4.0, "#2a2a2a", "Metal")
     pop()
+    end_prop()
 
 # ------------------------------------------------------------------------------ ferrocarril
 def track(x0, x1, y, z=0, ties=3.2, rail="#5d5149", tie="#4a3a2c"):
@@ -490,6 +498,7 @@ def bogie(x, y, z):
         deco("Spring", x - 0.6, y + s * 2.9 - 0.3, z + 1.3, x + 0.6, y + s * 2.9 + 0.3, z + 2.6, "#4a4a4a", "Metal")
 
 def tank_car(x, y, z=1.05, L=36, color="#1f2224", label=True, rnd=None):
+    begin_prop("TankCar", x, y, z, 0, (L / 36.0, 1, 1), color)
     push(x, y, z)
     for bx in (-L / 2 + 5, L / 2 - 5):
         bogie(bx, 0, 0)
@@ -510,8 +519,10 @@ def tank_car(x, y, z=1.05, L=36, color="#1f2224", label=True, rnd=None):
     deco("Coupler", L / 2, -0.4, 2.2, L / 2 + 1.6, 0.4, 2.8, "#2a2a2a", "Metal")
     deco("Coupler", -L / 2 - 1.6, -0.4, 2.2, -L / 2, 0.4, 2.8, "#2a2a2a", "Metal")
     pop()
+    end_prop()
 
 def box_car(x, y, z=1.05, L=34, color="#6a4232", door_open=False):
+    begin_prop("BoxCar_open" if door_open else "BoxCar", x, y, z, 0, (L / 34.0, 1, 1), color)
     push(x, y, z)
     for bx in (-L / 2 + 5, L / 2 - 5):
         bogie(bx, 0, 0)
@@ -530,8 +541,10 @@ def box_car(x, y, z=1.05, L=34, color="#6a4232", door_open=False):
     deco("Coupler", L / 2, -0.4, 2.2, L / 2 + 1.6, 0.4, 2.8, "#2a2a2a", "Metal")
     deco("Coupler", -L / 2 - 1.6, -0.4, 2.2, -L / 2, 0.4, 2.8, "#2a2a2a", "Metal")
     pop()
+    end_prop()
 
 def container(x, y, z, yaw=0, L=20, color="#2f5f7a"):
+    begin_prop("Container", x, y, z, yaw, (L / 20.0, 1, 1), color)
     push(x, y, z, yaw)
     box(-L / 2, -4, 0, L / 2, 4, 8.6, color, "CorrodedMetal", name="Container")
     for s in (-1, 1):
@@ -544,6 +557,7 @@ def container(x, y, z, yaw=0, L=20, color="#2f5f7a"):
         for yy in (-2, -0.6, 0.6, 2):
             deco("DoorBar", e * (L / 2 + 0.15) - 0.05, yy - 0.08, 0.5, e * (L / 2 + 0.15) + 0.05, yy + 0.08, 8.1, "#3c3c3c", "Metal")
     pop()
+    end_prop()
 
 def flat_car(x, y, z=1.05, L=34, load=None):
     push(x, y, z)

@@ -104,6 +104,137 @@ local function applySkin(id: string, m: Model)
 	print(string.format("[GunGame] Piel del mapa %s: %d mallas", id, n))
 end
 
+------------------------------------------------------------------ objetos detallados (GGProps)
+-- ServerStorage.GGProps = modelo importado de build/blender/props/GGProps.glb con el importador 3D.
+-- Cada tipo de objeto <Tipo> trae mallas <Tipo>_Main/_Paint/_Glass/_Neon y tres cubitos de referencia
+-- <Tipo>_O/_X/_U (origen, +X y arriba del objeto en Blender) que dan su orientación y escala reales tras
+-- la importación. En el mapa, cada objeto es un grupo de piezas con el atributo GGProp = n y un marcador
+-- (GGPropKind) con su posición, giro, escala y color de pintura. Las mallas se colocan sobre el marcador;
+-- las piezas de bloques se vuelven invisibles pero conservan la colisión y los impactos.
+type PropTemplate = { Frame: CFrame, Unit: number, Meshes: { { Part: BasePart, Rel: CFrame, Suffix: string } } }
+local propTemplates: { [string]: PropTemplate }? = nil
+
+local function loadPropTemplates(): { [string]: PropTemplate }
+	if propTemplates then
+		return propTemplates
+	end
+	local t: { [string]: PropTemplate } = {}
+	propTemplates = t
+	local root = ServerStorage:FindFirstChild("GGProps")
+	if not root then
+		return t
+	end
+	local byName: { [string]: BasePart } = {}
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") then
+			byName[d.Name] = d
+		end
+	end
+	for name, o in byName do
+		local kind = string.match(name, "^(.+)_O$")
+		local x, u = kind and byName[kind .. "_X"], kind and byName[kind .. "_U"]
+		if kind and x and u then
+			local dx, du = x.Position - o.Position, u.Position - o.Position
+			local frame = CFrame.fromMatrix(o.Position, dx.Unit, du.Unit)
+			local tpl: PropTemplate = { Frame = frame, Unit = dx.Magnitude, Meshes = {} }
+			for _, suffix in { "Main", "Paint", "Glass", "Neon" } do
+				local mp = byName[kind .. "_" .. suffix]
+				if mp then
+					table.insert(tpl.Meshes, { Part = mp, Rel = frame:ToObjectSpace(mp.CFrame), Suffix = suffix })
+				end
+			end
+			if #tpl.Meshes > 0 then
+				t[kind] = tpl
+			end
+		end
+	end
+	return t
+end
+
+local function applyProps(m: Model): number
+	local templates = loadPropTemplates()
+	if next(templates) == nil then
+		return 0
+	end
+	local markers: { [number]: BasePart } = {}
+	local groups: { [number]: { BasePart } } = {}
+	for _, d in m:GetDescendants() do
+		local n = d:IsA("BasePart") and d:GetAttribute("GGProp")
+		if type(n) == "number" then
+			if d:GetAttribute("GGPropKind") then
+				markers[n] = d :: BasePart
+			else
+				groups[n] = groups[n] or {}
+				table.insert(groups[n], d :: BasePart)
+			end
+		end
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Props"
+	local placed = 0
+	for n, mk in markers do
+		local tpl = templates[mk:GetAttribute("GGPropKind") :: string]
+		if tpl then
+			local S = mk.Size
+			for _, e in tpl.Meshes do
+				local rel = e.Rel
+				local p = rel.Position / tpl.Unit
+				local c = e.Part:Clone()
+				c:ClearAllChildren()
+				for _, ch in e.Part:GetChildren() do
+					if ch:IsA("SurfaceAppearance") then
+						local sa = ch:Clone()
+						sa.AlphaMode = Enum.AlphaMode.Overlay
+						sa.Parent = c
+					end
+				end
+				-- tamaño: cada eje local de la malla se escala según la escala del marcador en esa dirección
+				local function axisScale(v: Vector3): number
+					local w = rel:VectorToWorldSpace(v)
+					return Vector3.new(w.X * S.X, w.Y * S.Y, w.Z * S.Z).Magnitude
+				end
+				local sz = e.Part.Size / tpl.Unit
+				c.Size = Vector3.new(sz.X * axisScale(Vector3.xAxis), sz.Y * axisScale(Vector3.yAxis), sz.Z * axisScale(Vector3.zAxis))
+				c.CFrame = mk.CFrame * CFrame.new(p.X * S.X, p.Y * S.Y, p.Z * S.Z) * rel.Rotation
+				c.Anchored = true
+				c.CanCollide = false
+				c.CanQuery = false
+				c.CanTouch = false
+				c.Transparency = 0
+				if e.Suffix == "Paint" then
+					c.Color = mk.Color
+					c.Material = Enum.Material.Metal
+				elseif e.Suffix == "Glass" then
+					c.Color = Color3.fromRGB(24, 32, 38)
+					c.Material = Enum.Material.Glass
+					c.Transparency = 0.25
+					c.CastShadow = false
+				elseif e.Suffix == "Neon" then
+					c.Color = Color3.fromRGB(255, 240, 210)
+					c.Material = Enum.Material.Neon
+					c.CastShadow = false
+				else
+					c.Color = Color3.new(1, 1, 1)
+				end
+				c.Name = e.Part.Name
+				c.Parent = folder
+			end
+			for _, bp in groups[n] or {} do
+				bp.Transparency = 1
+				bp.CastShadow = false
+				for _, ch in bp:GetChildren() do
+					if ch:IsA("Decal") or ch:IsA("Texture") or ch:IsA("SurfaceGui") then
+						ch:Destroy()
+					end
+				end
+			end
+			placed += 1
+		end
+	end
+	folder.Parent = m
+	return placed
+end
+
 ------------------------------------------------------------------ mapas desde módulos de datos
 -- Los módulos MapData_<Id> (junto a este script) contienen la geometría exportada desde Blender.
 -- Al arrancar se reconstruyen y sustituyen a la plantilla de ServerStorage.Maps y a la vista
@@ -153,7 +284,12 @@ local function ensureTemplates()
 					end
 					MapBuilder.Preview(res).Parent = previews
 				end
-				print(string.format("[GunGame] Mapa %s reconstruido desde datos: %d piezas", id, #res:GetDescendants()))
+				local okProps, nProps = pcall(applyProps, res)
+				if not okProps then
+					warn("[GunGame] Objetos detallados de " .. id .. ": " .. tostring(nProps))
+					nProps = 0
+				end
+				print(string.format("[GunGame] Mapa %s reconstruido desde datos: %d piezas, %d objetos detallados", id, #res:GetDescendants(), nProps))
 			else
 				warn("[GunGame] No se pudo reconstruir el mapa " .. id .. ": " .. tostring(res))
 			end

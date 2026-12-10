@@ -470,6 +470,49 @@ do
 	end
 end
 
+-- Renovación: manos articuladas y cosméticos desactivados
+test("manos: HandRig tiene 5 cadenas de 3 falanges y poses completas", function()
+	local H = requireShared("HandRig")
+	eq(#H.Chains, 5, "cadenas")
+	for _, ch in H.Chains do
+		eq(#ch.Base, 12, "base " .. ch.Name)
+		eq(#ch.Len, 3, "falanges " .. ch.Name)
+		eq(#ch.Mesh, 3, "mallas " .. ch.Name)
+		for _, pose in { "Grip", "Relax" } do
+			local a = H.Poses[pose][ch.Name]
+			assert(a and #a == 3, pose .. " sin " .. ch.Name)
+			for _, v in a do
+				assert(v >= 0 and v <= math.rad(100), pose .. " ángulo fuera de rango en " .. ch.Name)
+			end
+		end
+	end
+	assert(H.Poses.Trigger.I, "falta la pose del gatillo")
+end)
+test("manos: la pose de agarre no atraviesa la empuñadura", function()
+	local H = requireShared("HandRig")
+	local CF, V3 = roblox.CFrame, roblox.Vector3
+	local cx, cz, a, b = H.Grip.Center[1], H.Grip.Center[2], H.Grip.Axes[1], H.Grip.Axes[2]
+	for _, ch in H.Chains do
+		if ch.Name ~= "T" then
+			local bb = ch.Base
+			local m = CF.fromMatrix(V3.new(bb[1], bb[2], bb[3]), V3.new(bb[4], bb[5], bb[6]), V3.new(bb[7], bb[8], bb[9]), V3.new(bb[10], bb[11], bb[12]))
+			local ang = H.Poses.Grip[ch.Name]
+			for i = 1, 3 do
+				m = m * CF.Angles(0, ang[i], 0)
+				for k = 0, 6 do
+					local p = m * V3.new(0, 0, -ch.Len[i] * k / 6)
+					local dx, dz = (p.X - cx) / a, (p.Z - cz) / b
+					assert(dx * dx + dz * dz > 1, "el dedo " .. ch.Name .. i .. " entra en la empuñadura")
+				end
+				m = m * CF.new(0, 0, -ch.Len[i])
+			end
+		end
+	end
+end)
+test("cosméticos desactivados en la configuración compartida", function()
+	eq(requireShared("GameConfig").CosmeticsEnabled, false, "CosmeticsEnabled")
+end)
+
 print(string.format("\n%d correctas, %d fallidas", passed, failed))
 if failed > 0 then
 	error("hay pruebas fallidas")

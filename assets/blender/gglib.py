@@ -70,6 +70,25 @@ def push(x=0, y=0, z=0, yaw=0, prop=False):
 def pop():
     _xf.pop()
 
+# --- objetos con malla detallada (piel de props) ---------------------------------------------
+# begin_prop/end_prop marcan las piezas de un objeto (vagón, árbol, coche...). En Roblox, si existe la
+# plantilla de malla texturizada del tipo, se coloca en el marcador y estas piezas quedan invisibles
+# (conservan su colisión). Sin plantilla, el mapa se ve igual que siempre.
+_prop = []
+_prop_n = [0]
+
+def begin_prop(kind, x, y, z, yaw=0.0, scale=(1.0, 1.0, 1.0), color="#ffffff"):
+    _prop_n[0] += 1
+    k = _prop_n[0]
+    # marcador: Size = escala de la plantilla en ejes locales de Roblox (X largo, Y alto, Z ancho)
+    part("PropMarker", "Block", (x, y, z), (scale[0], scale[2], scale[1]), color, "SmoothPlastic",
+         rot=(0, 0, yaw), transp=1.0, collide=False, scale="none", propmark=kind, prop=k)
+    _prop.append(k)
+    return k
+
+def end_prop():
+    _prop.pop()
+
 def _coll(name):
     c = bpy.data.collections.get(name)
     if not c:
@@ -105,6 +124,8 @@ def part(name, kind, pos, size, color="#808080", mat="SmoothPlastic", rot=(0, 0,
     ob["gg_folder"] = folder; ob["gg_transp"] = transp; ob["gg_collide"] = collide; ob["gg_refl"] = refl
     for k, v in extra.items():
         ob["gg_" + k] = v
+    if _prop and "gg_prop" not in ob:
+        ob["gg_prop"] = _prop[-1]
     ob.color = (col[0], col[1], col[2], 1 - transp)
     _coll(folder).objects.link(ob)
     return ob
@@ -260,7 +281,7 @@ def export_json(path, groups, attrs=None):
                     "c": [round(v, 4) for v in ob["gg_color"]], "m": ob["gg_mat"],
                     "t": ob["gg_transp"], "cc": bool(ob["gg_collide"]), "rf": ob.get("gg_refl", 0.0),
                 }
-                for k in ("light", "lrange", "lbright", "sign", "signcolor", "signglow"):
+                for k in ("light", "lrange", "lbright", "sign", "signcolor", "signglow", "prop", "propmark"):
                     if ("gg_" + k) in ob:
                         e[k] = ob["gg_" + k]
                 parts.append(e)

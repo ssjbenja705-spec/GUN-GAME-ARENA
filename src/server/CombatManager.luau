@@ -151,7 +151,11 @@ end
 -- Arma visible en la mano para los demás jugadores
 -- Cosmético equipado (camuflaje / uniforme). Los bots llevan uno fijo según su id, para variedad.
 local Cosmetics = require(Shared.CosmeticsConfig)
+local CosmeticsOn = (require(Shared.GameConfig) :: any).CosmeticsEnabled == true
 local function equippedItem(p: any, kind: string): any
+	if not CosmeticsOn then
+		return nil
+	end
 	if typeof(p) == "Instance" then
 		local d = ctx.PlayerData and ctx.PlayerData.Get(p)
 		local id = d and d.Equipped and d.Equipped[kind]

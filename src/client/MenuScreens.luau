@@ -531,9 +531,6 @@ local function build()
 				Menu.OnPlay()
 			end
 		end },
-		{ "PERSONALIZACIÓN", "secondary", function()
-			openPanel("PERSONALIZACIÓN", buildCustomize)
-		end },
 		{ "PERFIL", "secondary", function()
 			State.Request("Profile")
 			openPanel("PERFIL", buildProfile)
@@ -544,9 +541,6 @@ local function build()
 		end },
 		{ "CLASIFICACIÓN", "secondary", function()
 			openPanel("CLASIFICACIÓN", buildBoards)
-		end },
-		{ "TIENDA", "secondary", function()
-			openPanel("TIENDA", buildStore)
 		end },
 		{ "CONTROLES", "secondary", function()
 			openPanel("CONTROLES", function(b)
@@ -590,7 +584,7 @@ local function build()
 		NOTICIAS = "Novedades de la temporada.",
 		["CRÉDITOS"] = "Quién hizo este juego.",
 	}
-	local GAP_AFTER = { [1] = true, [5] = true, [8] = true }
+	local GAP_AFTER = { [1] = true, [4] = true, [6] = true }
 	local hl = UI.New("Frame", { Size = UDim2.fromOffset(360, 36), BackgroundColor3 = ORANGE, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 1, Parent = mainFrame }, {
 		UI.New("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) }) }),
 		UI.New("Frame", { Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = ORANGE, BorderSizePixel = 0 }),

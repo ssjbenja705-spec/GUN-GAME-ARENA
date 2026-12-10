@@ -97,12 +97,18 @@ for _, id in ids do
 			assert(not string.find(e.sign, "[;~\n]"), "letrero con caracteres no válidos: " .. e.sign)
 			signTxt = "T" .. e.sign .. "~" .. (e.signcolor or "#ffffff") .. "~" .. (if e.signglow then "1" else "0")
 		end
+		local propTxt = ""
+		if e.propmark then
+			propTxt = "M" .. tostring(e.prop) .. ":" .. e.propmark
+		elseif e.prop then
+			propTxt = "P" .. tostring(e.prop)
+		end
 		table.insert(lines, table.concat({
 			shape, folder, tostring(ni),
 			fmt(e.p[1], 3) .. "," .. fmt(e.p[2], 3) .. "," .. fmt(e.p[3], 3),
 			fmt(sx, 3) .. "," .. fmt(sy, 3) .. "," .. fmt(sz, 3),
 			rot, tostring(ci), tostring(mi),
-			fmt(e.t or 0, 3), if e.cc then "1" else "0", fmt(e.rf or 0, 3), extra, signTxt,
+			fmt(e.t or 0, 3), if e.cc then "1" else "0", fmt(e.rf or 0, 3), extra, signTxt, propTxt,
 		}, ";"))
 	end
 	local attrs = data.attrs or {}

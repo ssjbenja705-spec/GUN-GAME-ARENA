@@ -6,6 +6,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("GunGame"):Wait
 local GameConfig = require(Shared.GameConfig)
 local MapConfig = require(Shared.MapConfig)
 local Cosmetics = require(Shared.CosmeticsConfig)
+local CosmeticsOn = (require(Shared.GameConfig) :: any).CosmeticsEnabled == true
 local Rules = require(Shared.Rules)
 local WeaponConfig = require(Shared.WeaponConfig)
 local State = require(script.Parent.State)
@@ -27,7 +28,7 @@ local function boardRow(parent: Instance, r: any, total: number, order: number, 
 	local mine = r.UserId == player.UserId
 	local win = winnerId and r.UserId == winnerId
 	local row = UI.New("Frame", { Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = if win then C.Gold elseif mine then UI.Accent else C.Panel2, BackgroundTransparency = if win or mine then 0.55 else 0, LayoutOrder = order, Parent = parent }, { UI.Corner(4) })
-	local frame = Cosmetics.ById[r.Frame or ""]
+	local frame = CosmeticsOn and Cosmetics.ById[r.Frame or ""]
 	if frame and frame.Id ~= "FrmSimple" then
 		UI.Stroke(frame.A, 2, 0).Parent = row
 	end
@@ -42,7 +43,7 @@ local function boardRow(parent: Instance, r: any, total: number, order: number, 
 	for i, c in cols do
 		UI.Text({ Text = c[1], Font = if i <= 2 then UI.F.Bold else UI.F.Medium, Size = 14, TextColor3 = if r.Connected then C.Text else C.Dim, Position = UDim2.new(c[2], 8, 0, 0), Box = UDim2.new(c[3], -8, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false, Parent = row })
 	end
-	local tit = Cosmetics.ById[r.Title or ""]
+	local tit = CosmeticsOn and Cosmetics.ById[r.Title or ""]
 	local _, set = UI.Bar(row, UDim2.new(0.14, -12, 0, 6), UDim2.new(0.85, 0, 0.5, -3), if r.Pos == 1 then C.Gold else nil)
 	set(r.Level / total)
 	if tit and tit.Id ~= "TitNovato" then

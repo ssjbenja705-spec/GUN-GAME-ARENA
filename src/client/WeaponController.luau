@@ -20,6 +20,9 @@ local WeaponRig = require(Shared.WeaponRig)
 -- cosmético equipado del propio jugador (lo confirma el servidor en el perfil)
 local function myItem(kind: string): any
 	local prof = State.Profile
+	if (require(Shared.GameConfig) :: any).CosmeticsEnabled ~= true then
+		return nil
+	end
 	local id = prof and prof.Equipped and prof.Equipped[kind]
 	return if type(id) == "string" then Cosmetics.ById[id] else nil
 end
@@ -72,7 +75,68 @@ end
 -- Cada pieza de la mano tiene un desplazamiento fijo respecto al punto de agarre (espacio de la mano:
 -- -Z = hacia delante, +Y = arriba, +X = fuera; en la mano izquierda X se refleja).
 type ArmPiece = { Part: BasePart, Offset: CFrame }
-type ArmSide = { Hand: { ArmPiece }, Lower: BasePart, Upper: BasePart, Cuff: BasePart, Mag: BasePart? }
+type FingerPiece = { Piece: ArmPiece, Chain: number, Index: number, Local: CFrame }
+type ArmSide = { Hand: { ArmPiece }, Lower: BasePart, Upper: BasePart, Cuff: BasePart, Mag: BasePart?, Fingers: { FingerPiece }? }
+
+------------------------------------------------------------------ manos articuladas (Blender)
+-- Assets.GGHands = mallas importadas de build/blender/hands/GGHands.glb (HandR_*/HandL_* + Hand_O/X/U).
+-- HandRig (generado por build_hands.py) da las cadenas de articulaciones y las poses de agarre calculadas
+-- para no atravesar la empuñadura. Cada falange se coloca por cinemática directa en cada fotograma.
+local HandRig = require(Shared.HandRig)
+type HandTpl = { Part: BasePart, Rest: CFrame, Size: Vector3 }
+local handTpl: { [string]: HandTpl }? = nil
+local function loadHandTemplates(): { [string]: HandTpl }?
+	if handTpl ~= nil then
+		return if next(handTpl) then handTpl else nil
+	end
+	local t: { [string]: HandTpl } = {}
+	handTpl = t
+	local assets = Root:FindFirstChild("Assets")
+	local root = assets and assets:FindFirstChild("GGHands")
+	if not root then
+		return nil
+	end
+	local byName: { [string]: BasePart } = {}
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") then
+			byName[d.Name] = d
+		end
+	end
+	local o, x, u = byName.Hand_O, byName.Hand_X, byName.Hand_U
+	if not (o and x and u) then
+		return nil
+	end
+	local frame = CFrame.fromMatrix(o.Position, (x.Position - o.Position).Unit, (u.Position - o.Position).Unit)
+	local unit = (x.Position - o.Position).Magnitude
+	for name, mp in byName do
+		if string.match(name, "^Hand[RL]_") then
+			local rel = frame:ToObjectSpace(mp.CFrame)
+			t[name] = { Part = mp, Rest = CFrame.new(rel.Position / unit) * rel.Rotation, Size = mp.Size / unit }
+		end
+	end
+	return if next(t) then t else nil
+end
+
+-- marco de la primera articulación de una cadena (reflejado en X para la mano izquierda)
+local function chainBase(ch: any, mirror: boolean): CFrame
+	local b = ch.Base
+	if mirror then
+		return CFrame.fromMatrix(Vector3.new(-b[1], b[2], b[3]), Vector3.new(b[4], -b[5], -b[6]), Vector3.new(-b[7], b[8], b[9]), Vector3.new(-b[10], b[11], b[12]))
+	end
+	return CFrame.fromMatrix(Vector3.new(b[1], b[2], b[3]), Vector3.new(b[4], b[5], b[6]), Vector3.new(b[7], b[8], b[9]), Vector3.new(b[10], b[11], b[12]))
+end
+
+local function chainFrames(ch: any, mirror: boolean, ang: { number }): { CFrame }
+	local out = {}
+	local m = chainBase(ch, mirror)
+	local sgn = if mirror then -1 else 1
+	for i = 1, 3 do
+		m = m * CFrame.Angles(0, (ang[i] or 0) * sgn, 0)
+		out[i] = m
+		m = m * CFrame.new(0, 0, -ch.Len[i])
+	end
+	return out
+end
 local armSides: { [string]: ArmSide } = {}
 
 local GLOVE = Color3.fromRGB(38, 38, 40)
@@ -107,11 +171,66 @@ local function buildArms(): Model
 	end
 	local CYL = Enum.PartType.Cylinder
 	local BALL = Enum.PartType.Ball
+	local tpl = loadHandTemplates()
 	for _, side in { "R", "L" } do
 		local s = if side == "R" then 1 else -1
 		local hand: { ArmPiece } = {}
 		local function add(p: BasePart, offset: CFrame)
 			table.insert(hand, { Part = p, Offset = offset })
+		end
+		if tpl then
+			-- guante modelado: palma/dorso y puño fijos; 15 falanges articuladas
+			local fingers: { FingerPiece } = {}
+			local function mesh(name: string): BasePart?
+				local e = tpl[name]
+				if not e then
+					return nil
+				end
+				local c = e.Part:Clone()
+				for _, ch in c:GetChildren() do
+					if not ch:IsA("SurfaceAppearance") then
+						ch:Destroy()
+					end
+				end
+				c.Size = e.Size
+				c.Anchored = true
+				c.CanCollide = false
+				c.CanQuery = false
+				c.CanTouch = false
+				c.CastShadow = false
+				c.Parent = m
+				return c
+			end
+			for _, nm in { "Palm", "Wrist" } do
+				local c = mesh("Hand" .. side .. "_" .. nm)
+				if c then
+					add(c, tpl["Hand" .. side .. "_" .. nm].Rest)
+				end
+			end
+			for ci, ch in HandRig.Chains do
+				local rest = chainFrames(ch, side == "L", { 0, 0, 0 })
+				for i = 1, 3 do
+					local name = "Hand" .. side .. "_" .. ch.Mesh[i]
+					local c = mesh(name)
+					if c then
+						local pc = { Part = c, Offset = tpl[name].Rest }
+						table.insert(hand, pc)
+						table.insert(fingers, { Piece = pc, Chain = ci, Index = i, Local = rest[i]:Inverse() * tpl[name].Rest })
+					end
+				end
+			end
+			if side == "L" then
+				add(part("Watch", Vector3.new(0.09, 0.2, 0.2), Color3.fromRGB(20, 20, 22), Enum.Material.SmoothPlastic, CYL), CFrame.new(-0.08, 0.07, 0.4) * CFrame.Angles(0, 0, math.rad(-60)))
+			end
+			local lower = part("Lower" .. side, Vector3.new(1, 0.34, 0.34), SLEEVE, Enum.Material.Fabric, CYL)
+			local upper = part("Upper" .. side, Vector3.new(1, 0.42, 0.42), SLEEVE, Enum.Material.Fabric, CYL)
+			local cuff = part("Cuff" .. side, Vector3.new(0.2, 0.47, 0.47), CUFF, Enum.Material.Fabric, CYL)
+			local mag: BasePart? = nil
+			if side == "L" then
+				mag = part("Mag", Vector3.new(0.14, 0.42, 0.24), Color3.fromRGB(28, 28, 30), Enum.Material.Metal)
+			end
+			armSides[side] = { Hand = hand, Lower = lower, Upper = upper, Cuff = cuff, Mag = mag, Fingers = fingers }
+			continue
 		end
 		-- dorso de la mano y protección de nudillos
 		add(part("Back" .. side, Vector3.new(0.13, 0.36, 0.34), GLOVE, Enum.Material.Fabric), CFrame.new(0.12 * s, 0, 0.03))
@@ -679,6 +798,48 @@ local function updateVM(dt: number)
 	local elbowR = (camera.CFrame * CFrame.new(1.15, -1.6, -0.6)).Position
 	local elbowL = (camera.CFrame * CFrame.new(-0.9, -1.6, -0.7)).Position
 	-- coloca guante (piezas fijas respecto a la mano) y antebrazo (de la muñeca al codo, fuera de pantalla)
+	-- poses de los dedos: agarre, índice en el gatillo (se contrae al disparar y sale al correr),
+	-- dedos abiertos al cambiar el cargador, cierre progresivo al sacar el arma y leve movimiento en reposo
+	local function fingerPose(sd: ArmSide, side: string)
+		local fingers = sd.Fingers
+		if not fingers then
+			return
+		end
+		local P = HandRig.Poses
+		local open = 0
+		if side == "L" and rt then
+			local t = rt :: number
+			open = if t < 0.18 then t / 0.18 elseif t < 0.8 then 0 else 1 - (t - 0.8) / 0.2
+			open = math.clamp(open, 0, 1)
+		end
+		open = math.max(open, 1 - e)
+		local shotPull = math.clamp(1 - (clock - lastShot) / 0.12, 0, 1)
+		local frames: { [number]: { CFrame } } = {}
+		for _, f in fingers do
+			local fr = frames[f.Chain]
+			if not fr then
+				local ch = HandRig.Chains[f.Chain]
+				local n = ch.Name
+				local grip = (P.Grip :: any)[n]
+				local relax = (P.Relax :: any)[n]
+				local ang = { grip[1], grip[2], grip[3] }
+				if side == "R" and n == "I" and def.Mode ~= "knives" then
+					local tr = (P.Trigger :: any).I
+					local off = if Cam.Sprinting and aimBlend < 0.1 then 1 else 0
+					ang = { tr[1] * (1 - 0.6 * off), tr[2] * (1 - 0.7 * off) + 0.35 * shotPull, tr[3] * (1 - 0.7 * off) + 0.2 * shotPull }
+				end
+				local wob = math.sin(clock * 0.9 + f.Chain * 1.7) * 0.025 * (1 - aimBlend)
+				for i = 1, 3 do
+					ang[i] = ang[i] + (relax[i] - ang[i]) * open + wob
+				end
+				fr = chainFrames(ch, side == "L", ang)
+				frames[f.Chain] = fr
+			end
+			f.Piece.Offset = fr[f.Index] * f.Local
+		end
+	end
+	fingerPose(armSides.R, "R")
+	fingerPose(armSides.L, "L")
 	local function limb(sd: ArmSide, h: CFrame, elbow: Vector3, s: number)
 		for _, pc in sd.Hand do
 			pc.Part.CFrame = h * pc.Offset
