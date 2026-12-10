@@ -8,6 +8,19 @@
 local MaterialService = game:GetService("MaterialService")
 local ServerStorage = game:GetService("ServerStorage")
 
+-- el importador 3D llama "Scene" a cada modelo glTF: se reconocen por su contenido y se renombran
+for _, m in workspace:GetChildren() do
+	if m:IsA("Model") and m.Name == "Scene" then
+		if m:FindFirstChild("Hand_O", true) then
+			m.Name = "GGHands"
+		elseif m:FindFirstChild("TankCar_O", true) then
+			m.Name = "GGProps"
+		elseif m:FindFirstChild("Mat_ladrillo", true) then
+			m.Name = "GGMaterials"
+		end
+	end
+end
+
 local function adopt(name: string)
 	if ServerStorage:FindFirstChild(name) then
 		return ServerStorage[name]
