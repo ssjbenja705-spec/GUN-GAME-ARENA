@@ -55,3 +55,52 @@ de detalle, manos con guantes, HUD discreto. No se copian modelos, logotipos, ma
 | 8 | Sonido por zonas + reverberación interior |
 | 9 | Streaming, nivel de detalle, límites de partículas |
 | 10 | Pruebas en Studio (PC + simulador), corrección, publicación, informe |
+
+---
+
+## ETAPA 2 — Herramientas, recursos y copia de seguridad (hecho)
+- Copia de seguridad: etiqueta git `respaldo-pre-renovacion` + `../respaldos/GunGame_respaldo_2026-12-10.zip` (514 archivos, 78 MB).
+- Poly Haven: `tools/fetch_polyhaven.py` descargó 14 materiales PBR CC0 (color, normal OpenGL, rugosidad; 1k y 2k)
+  en `assets/materials/polyhaven/`, con autor y enlace de cada uno en `LICENCIAS.md`. Las 2k no se suben a git (regenerables).
+- Material Maker: **no usado**. No está instalado y la versión 1.8 no exporta por línea de comandos (comprobado en su
+  código fuente: los argumentos solo abren proyectos). Requiere descargar `material_maker_1_8_windows.zip` (104 MB,
+  GitHub oficial) y manejarlo por pantalla: pendiente de permiso. Los materiales procedurales se hicieron en Blender.
+- Problema encontrado y resuelto: la ruta de esta carpeta supera el límite de 260 caracteres de Windows con los nombres
+  largos de texturas (Blender y git fallaban). Solución: copia a ruta corta en `build_matlib.py` y `git config core.longpaths true`.
+
+## ETAPAS 3-4 — Objetos 3D y materiales (hecho en Blender; falta Studio)
+- `assets/blender/build_props.py` + `propkit.py`: pino, árbol de hoja, vagón cisterna, vagón cerrado (y abierto),
+  contenedor, turismo, pickup, furgoneta, camión, autobús. Texturas horneadas con Cycles (color + óxido/churretes/suciedad
+  + oclusión), 512–1024 px. Todas las mallas < 19 000 triángulos (comprobación automática). Salida `GGProps.glb`.
+- Fallo corregido: en Blender 5 no se aplicaba el suavizado (`shade_smooth_by_angle` no existe); ahora se usa
+  `shade_smooth()` + `set_sharp_from_angle()`. Comprobado en render.
+- Mapas: 127 marcadores (GGProp/GGPropKind) en Prueba 59 y Frontera. `MapService.applyProps` coloca las mallas sobre
+  ellos y deja invisibles los bloques, que conservan colisión e impactos. Matemática verificada en Lune (error < 1e-6 studs).
+- `build_matlib.py` → `GGMaterials.glb` (14 placas PBR). `tools/studio/setup_materials.luau` crea las MaterialVariant y
+  sustituye Concrete, Brick, CorrodedMetal, Metal, DiamondPlate, WoodPlanks, Wood, Asphalt, Pavement, Pebble, Ground, Plaster, Slate.
+
+## ETAPA 6 — Manos (hecho en Blender y código; falta Studio)
+- `assets/blender/build_hands.py`: guante (marrón coyote, protecciones de goma) con palma/dorso, puño con velcro y
+  15 falanges por mano (dedos con 3 falanges, pulgar articulado); mano izquierda = reflejo. 34 mallas, 16 192 triángulos.
+- Poses calculadas, no a ojo: cada articulación se cierra hasta quedar a 0,006 studs de la empuñadura. Holgura mínima
+  medida: índice 0,0062 · corazón 0,0065 · anular 0,0061 · meñique 0,0061 studs. Prueba automática que lo verifica.
+- `src/shared/HandRig.luau` (generado) + `WeaponController`: cinemática directa por fotograma; índice en el gatillo que
+  se contrae al disparar y sale al correr, dedos que se abren en la recarga y se cierran al equipar, leve movimiento en reposo.
+  Si no existen las plantillas `GGHands`, se usan las manos anteriores (nada se rompe).
+- Animation Editor: no usado; las animaciones de dedos son procedurales en código (más ligeras y sin subir animaciones).
+
+## ETAPA 7 (parcial) — Cosméticos retirados (hecho)
+- `GameConfig.CosmeticsEnabled = false`: el servidor no aplica camuflajes/uniformes (ni a bots) e ignora Equip/Buy;
+  el cliente no los muestra; el menú principal ya no tiene PERSONALIZACIÓN ni TIENDA. Datos guardados intactos.
+
+## Pruebas ejecutadas
+- `lune run tests/run.luau`: **53 correctas, 0 fallidas** (3 nuevas).
+- Renders de comprobación en Blender (objetos y manos con empuñadura).
+
+## Falta (no hecho ni probado todavía)
+1. Studio: importar `GGProps.glb`, `GGMaterials.glb` y `GGHands.glb` (copias en `C:\Users\DOCENTE\GunGameDownloads\import\`),
+   mover GGHands a `ReplicatedStorage.GunGame.Assets`, ejecutar `setup_materials.luau`, sincronizar scripts, jugar en PC
+   y en el simulador, publicar. **El acceso a Studio no se concedió en esta sesión (sin respuesta), así que nada de esto
+   está probado en el juego.**
+2. Etapa 5 (iluminación por mapa con capturas), 8 (sonido por zonas/reverberación), 9 (StreamingEnabled, LOD), resto de 7 (HUD).
+3. Material Maker (pendiente de permiso de descarga).
