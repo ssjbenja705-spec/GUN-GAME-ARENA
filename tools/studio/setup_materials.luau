@@ -35,6 +35,28 @@ if props then
 	end
 end
 
+-- manos: ReplicatedStorage.GunGame.Assets.GGHands (las usa WeaponController en cada cliente)
+local hands = workspace:FindFirstChild("GGHands")
+local assets = game:GetService("ReplicatedStorage"):FindFirstChild("GunGame")
+assets = assets and assets:FindFirstChild("Assets")
+if hands and assets then
+	local old = assets:FindFirstChild("GGHands")
+	if old and old ~= hands then
+		old:Destroy()
+	end
+	for _, d in hands:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.CastShadow = false
+		end
+	end
+	hands.Parent = assets
+end
+local handsOk = assets ~= nil and assets:FindFirstChild("GGHands") ~= nil
+
 -- material base de Roblox → (clave de la biblioteca, studs por repetición)
 local MAP = {
 	Concrete = { "cemento_envejecido", 10 },
@@ -82,4 +104,4 @@ if mats then
 		end
 	end
 end
-print(string.format("[GGMAT] ok props=%s materiales=%d sustituciones=%d", tostring(props ~= nil), count, overrides))
+print(string.format("[GGMAT] ok props=%s manos=%s materiales=%d sustituciones=%d", tostring(props ~= nil), tostring(handsOk), count, overrides))
