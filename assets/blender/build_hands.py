@@ -39,13 +39,10 @@ M["strap"] = lambda: material("strap", "opaque", "#1f1f1e", var=0.1, accent=acc_
 
 def acc_ripstop(nt, col, v, z):
     # tela ripstop: cuadrícula fina de refuerzo + variación de tinte y desgaste
-    for d in ('X', 'Y'):
-        w = propkit._n(nt, "ShaderNodeTexWave", wave_type='BANDS', bands_direction=d)
-        w.inputs["Scale"].default_value = 70.0
-        nt.links.new(v, w.inputs["Vector"])
-        col = propkit._mix(nt, propkit._math(nt, 'MULTIPLY', propkit._maprange(nt, w.outputs["Fac"], 0.9, 1.0), 0.22), col, propkit.hexc("#2c3024"))
-    n1 = propkit._noise(nt, propkit._vec(nt, 1, 1, 1), 8.0, 4, 0.6)
-    return propkit._mix(nt, propkit._math(nt, 'MULTIPLY', propkit._maprange(nt, n1, 0.42, 0.62), 0.3), col, propkit.hexc("#7a7c62"))
+    n1 = propkit._noise(nt, propkit._vec(nt, 1, 1, 1), 6.0, 4, 0.55)
+    col = propkit._mix(nt, propkit._math(nt, 'MULTIPLY', propkit._maprange(nt, n1, 0.42, 0.6), 0.18), col, propkit.hexc("#6b6e56"))
+    n2 = propkit._noise(nt, propkit._vec(nt, 1, 1, 1), 40.0, 2, 0.5)
+    return propkit._mix(nt, propkit._math(nt, 'MULTIPLY', propkit._maprange(nt, n2, 0.45, 0.6), 0.08), col, propkit.hexc("#3f4334"))
 
 def acc_rib(nt, col, v, z):
     w = propkit._n(nt, "ShaderNodeTexWave", wave_type='BANDS', bands_direction='Z')
@@ -262,16 +259,16 @@ def sleeve_mesh(mesh):
         for k in range(seg):
             a = k * math.tau / seg
             if cuff:
-                r = 0.188 + 0.004 * math.cos(a * 18)
+                r = 0.163 + 0.003 * math.cos(a * 18)
                 if z < -0.05 or z > 0.09:
                     r -= 0.006
             else:
                 t = (z - 0.11) / (SLEEVE_LEN - 0.11)
-                r = 0.192 + 0.055 * t
+                r = 0.165 + 0.04 * t
                 # la tela se amontona sobre el puño y forma pliegues en espiral
                 bunch = math.exp(-((z - 0.2) / 0.16) ** 2)
-                r += bunch * (0.022 + 0.014 * math.sin(4 * a + 9 * z))
-                r += 0.011 * math.sin(3 * a + 5.5 * z) + 0.006 * math.sin(7 * a - 3 * z + 1.3)
+                r += bunch * (0.014 + 0.01 * math.sin(4 * a + 9 * z))
+                r += 0.008 * math.sin(3 * a + 5.5 * z) + 0.004 * math.sin(7 * a - 3 * z + 1.3)
                 # costura por debajo
                 da = math.atan2(math.sin(a + math.pi / 2), math.cos(a + math.pi / 2))
                 r += 0.006 * math.exp(-(da / 0.05) ** 2)
@@ -280,20 +277,20 @@ def sleeve_mesh(mesh):
     mesh.poly_strip(rings_c, "sleeve_cuff", close_bottom=tuple(to_b((0, 0, -0.07))))
     mesh.poly_strip([rings_c[-1]] + rings_b, "sleeve")
     # bolsillo con solapa y cierre de velcro en la parte de arriba del antebrazo
-    mesh.box(tuple(to_b((0.0, 0.232, 0.78))), (0.2 * S, 0.3 * S, 0.03 * S), "sleeve")
-    mesh.box(tuple(to_b((0.0, 0.246, 0.67))), (0.21 * S, 0.08 * S, 0.02 * S), "sleeve_cuff")
+    mesh.box(tuple(to_b((0.0, 0.2, 0.85))), (0.17 * S, 0.26 * S, 0.025 * S), "sleeve")
+    mesh.box(tuple(to_b((0.0, 0.212, 0.75))), (0.18 * S, 0.07 * S, 0.018 * S), "sleeve_cuff")
 
 def watch_mesh(mesh):
     """Reloj táctico en la muñeca izquierda (encima del puño de la manga)."""
     z = 0.03
-    mesh.cyl(tuple(to_b((0, 0, z))), 0.2 * S, 0.2 * S, 0.075 * S, "strap", axis='Y', segs=44)
-    mesh.cyl(tuple(to_b((0, 0.215, z))), 0.07 * S, 0.066 * S, 0.04 * S, "watch_case", axis='Z', segs=32)
-    mesh.cyl(tuple(to_b((0, 0.236, z))), 0.056 * S, 0.056 * S, 0.006 * S, "watch_face", axis='Z', segs=32)
+    mesh.cyl(tuple(to_b((0, 0, z))), 0.172 * S, 0.172 * S, 0.06 * S, "strap", axis='Y', segs=44)
+    mesh.cyl(tuple(to_b((0, 0.182, z))), 0.055 * S, 0.052 * S, 0.032 * S, "watch_case", axis='Z', segs=32)
+    mesh.cyl(tuple(to_b((0, 0.199, z))), 0.044 * S, 0.044 * S, 0.005 * S, "watch_face", axis='Z', segs=32)
     for k in range(12):
         a = k * math.tau / 12
-        mesh.box(tuple(to_b((math.cos(a) * 0.045, 0.24, z + math.sin(a) * 0.045))), (0.008 * S, 0.008 * S, 0.004 * S), "watch_lume")
-    for dx in (-0.075, 0.075):
-        mesh.box(tuple(to_b((dx, 0.215, z))), (0.014 * S, 0.03 * S, 0.02 * S), "watch_case")
+        mesh.box(tuple(to_b((math.cos(a) * 0.035, 0.202, z + math.sin(a) * 0.035))), (0.006 * S, 0.006 * S, 0.003 * S), "watch_lume")
+    for dx in (-0.06, 0.06):
+        mesh.box(tuple(to_b((dx, 0.182, z))), (0.012 * S, 0.026 * S, 0.016 * S), "watch_case")
 
 def build_hand(side):
     s = 1 if side == "R" else -1

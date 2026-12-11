@@ -711,7 +711,7 @@ local function updateVM(dt: number)
 	swayX += (math.clamp(-dyaw * 3, -0.2, 0.2) * ms - swayX) * math.min(1, dt * 10)
 	swayY += (math.clamp(-dpitch * 3, -0.2, 0.2) * ms - swayY) * math.min(1, dt * 10)
 	local sightY = (vm:GetAttribute("SightY") :: number?) or 0.2
-	local hip = CFrame.new(0.58, -0.62, -1.45)
+	local hip = CFrame.new(0.6, -0.7, -1.5)
 	local ads = CFrame.new(0, -sightY, -1.3)
 	local base = hip:Lerp(ads, aimBlend)
 	local sway = CFrame.new(swayX * (1 - aimBlend * 0.8), swayY * (1 - aimBlend * 0.8), 0) * CFrame.Angles(swayY * 0.6, swayX * 0.8, 0)
@@ -815,8 +815,8 @@ local function updateVM(dt: number)
 			handL = final * CFrame.new(-0.5, 0, -0.6 - 0.6 * m)
 		end
 	end
-	local elbowR = (camera.CFrame * CFrame.new(1.05, -1.45, -0.15)).Position
-	local elbowL = (camera.CFrame * CFrame.new(-0.75, -1.5, -0.25)).Position
+	local elbowR = (camera.CFrame * CFrame.new(0.95, -2.0, -0.75)).Position
+	local elbowL = (camera.CFrame * CFrame.new(-0.45, -2.05, -0.85)).Position
 	-- coloca guante (piezas fijas respecto a la mano) y antebrazo (de la muñeca al codo, fuera de pantalla)
 	-- poses de los dedos: agarre, índice en el gatillo (se contrae al disparar y sale al correr),
 	-- dedos abiertos al cambiar el cargador, cierre progresivo al sacar el arma y leve movimiento en reposo
