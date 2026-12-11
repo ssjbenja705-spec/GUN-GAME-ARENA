@@ -833,14 +833,16 @@ local function updateVM(dt: number)
 		-- mano derecha en la empuñadura; izquierda en el guardamanos (Fore) con la palma por debajo
 		local fore = vm:FindFirstChild("Fore", true) :: BasePart?
 		local support = if fore then fore.CFrame else final * CFrame.new(0, -0.05, -0.9)
-		handR = final * CFrame.new(0, -0.17, 0.05) * CFrame.Angles(math.rad(14), 0, 0)
+		-- origen de la mano = centro de la empuñadura a la altura de los nudillos; la empuñadura cae
+		-- hacia atrás (inclinación de pistola/rifle), así que la mano gira con ella
+		handR = final * CFrame.new(0, 0.05, 0.03) * CFrame.Angles(math.rad(-16), 0, 0)
 		if short then
 			-- pistola: la izquierda envuelve los dedos de la derecha desde el lado izquierdo
-			handL = handR * CFrame.new(-0.17, -0.04, -0.03) * CFrame.Angles(0, math.rad(-22), math.rad(6))
+			handL = handR * CFrame.new(-0.05, -0.07, -0.03) * CFrame.Angles(0, math.rad(-20), math.rad(4))
 		else
 			-- guardamanos horizontal: eje de agarre de la mano (Y) hacia delante, palma hacia arriba,
 			-- dedos por debajo hacia la derecha y cerrándose por el lado derecho
-			local fp = support.Position - final.UpVector * 0.07
+			local fp = support.Position - final.UpVector * 0.02
 			handL = CFrame.fromMatrix(fp, final.UpVector, -final.LookVector, -final.RightVector) * CFrame.Angles(0, 0, math.rad(-12))
 		end
 		if rt then

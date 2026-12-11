@@ -20,6 +20,7 @@ OUT, OLD_GLB, SKINS = argv[0], argv[1], argv[2]
 LUAU = argv[3] if len(argv) > 3 else None
 os.makedirs(OUT, exist_ok=True)
 S = 10.0  # unidades de Blender por stud (igual que build_hands.py)
+OUT_SCALE = 5.8 / 3.6  # las armas del juego miden ~5.8 studs por metro (Beretta: 1.25 studs de largo)
 STUDS_PER_M = 3.6  # escala de las armas del juego (empuñaduras algo más grandes que las reales)
 
 def to_b(p):
@@ -340,6 +341,8 @@ def build_variant(name, sd, mirror, ell_c, ell_ab, phi_deg, y0, index_scale, cle
                 q = Quaternion().slerp(qfull, w)
                 v.co = wrist_h + q @ (v.co - wrist_h)
         fdir = ft
+    me.transform(Matrix.Scale(OUT_SCALE, 4))
+    wrist_h = wrist_h * OUT_SCALE
     me.transform(B)
     if mirror ^ (H.determinant() < 0):
         pass
@@ -352,7 +355,7 @@ def build_variant(name, sd, mirror, ell_c, ell_ab, phi_deg, y0, index_scale, cle
 
 # --------------------------------------------------------------------- variantes
 SEAT = 0.62
-GRIP_C, GRIP_AB = (0.02, 0.0), (0.055, 0.08)  # empuñadura del juego (HandRig.Grip)
+GRIP_C, GRIP_AB = (0.0, 0.0), (0.059, 0.09)  # empuñadura del juego (HandRig.Grip)
 vars_ = []
 vars_.append(build_variant("HandR_Real", "R", False, GRIP_C, GRIP_AB, 25, 0.0, (0.72, 0.45, 0.4), fore_t=(0.25, -0.45, 0.86)))
 # izquierda en guardamanos: cilindro más grueso, mano más abierta
@@ -457,7 +460,7 @@ for o in [o for o in bpy.data.objects if o.name in (body.name, rig.name)]:
     bpy.data.objects.remove(o)
 before = set(bpy.data.objects)
 bpy.ops.import_scene.gltf(filepath=OLD_GLB)
-keep_old = {"HandR_Sleeve": 0.75, "HandL_Sleeve": 0.75, "HandL_Watch": 0.66, "Hand_O": None, "Hand_X": None, "Hand_U": None}
+keep_old = {"HandR_Sleeve": 1.15, "HandL_Sleeve": 1.15, "HandL_Watch": 1.02, "Hand_O": None, "Hand_X": None, "Hand_U": None}
 for o in list(set(bpy.data.objects) - before):
     nm = o.name.split(".")[0]
     if o.type == 'MESH' and nm in keep_old:
