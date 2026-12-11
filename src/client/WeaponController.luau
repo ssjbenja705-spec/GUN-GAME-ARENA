@@ -84,13 +84,16 @@ end
 -- -Z = hacia delante, +Y = arriba, +X = fuera; en la mano izquierda X se refleja).
 type ArmPiece = { Part: BasePart, Offset: CFrame }
 type FingerPiece = { Piece: ArmPiece, Chain: number, Index: number, Local: CFrame }
-type ArmSide = { Hand: { ArmPiece }, Lower: BasePart, Upper: BasePart, Cuff: BasePart, Mag: BasePart?, Fingers: { FingerPiece }?, Sleeve: { ArmPiece }? }
+type ArmSide = { Hand: { ArmPiece }, Lower: BasePart, Upper: BasePart, Cuff: BasePart, Mag: BasePart?, Fingers: { FingerPiece }?, Sleeve: { ArmPiece }?, Real: { [string]: ArmPiece }? }
 
 ------------------------------------------------------------------ manos articuladas (Blender)
 -- Assets.GGHands = mallas importadas de build/blender/hands/GGHands.glb (HandR_*/HandL_* + Hand_O/X/U).
 -- HandRig (generado por build_hands.py) da las cadenas de articulaciones y las poses de agarre calculadas
 -- para no atravesar la empuñadura. Cada falange se coloca por cinemática directa en cada fotograma.
 local HandRig = require(Shared.HandRig)
+-- Manos realistas (MPFB2/MakeHuman, build_real_hands.py): una malla posada por variante de agarre
+-- (HandR_Real; HandL_Fore en guardamanos; HandL_Pistol envolviendo la pistola) + muñeca y eje del antebrazo.
+local RealHands = require(Shared.RealHands) :: any
 type HandTpl = { Part: BasePart, Rest: CFrame, Size: Vector3 }
 local handTpl: { [string]: HandTpl }? = nil
 local loggedHands = false
@@ -236,6 +239,15 @@ local function buildArms(): Model
 					end
 				end
 			end
+			-- manos realistas: variantes posadas completas (sustituyen palma y falanges)
+			local real: { [string]: ArmPiece } = {}
+			for _, nm in (if side == "R" then { "Real" } else { "Fore", "Pistol" }) do
+				local full = "Hand" .. side .. "_" .. nm
+				local c = mesh(full)
+				if c then
+					real[nm] = { Part = c, Offset = tpl[full].Rest }
+				end
+			end
 			local sleeve: { ArmPiece } = {}
 			for _, nm in { "Sleeve", "Watch" } do
 				local c = mesh("Hand" .. side .. "_" .. nm)
@@ -257,7 +269,7 @@ local function buildArms(): Model
 			if side == "L" then
 				mag = part("Mag", Vector3.new(0.14, 0.42, 0.24), Color3.fromRGB(28, 28, 30), Enum.Material.Metal)
 			end
-			armSides[side] = { Hand = hand, Lower = lower, Upper = upper, Cuff = cuff, Mag = mag, Fingers = fingers, Sleeve = if hasSleeve then sleeve else nil }
+			armSides[side] = { Hand = hand, Lower = lower, Upper = upper, Cuff = cuff, Mag = mag, Fingers = fingers, Sleeve = if hasSleeve then sleeve else nil, Real = if next(real) then real else nil }
 			continue
 		end
 		-- dorso de la mano y protección de nudillos
@@ -915,7 +927,23 @@ local function updateVM(dt: number)
 			pc.Part.CFrame = h * pc.Offset
 		end
 		local wrist = (h * CFrame.new(0.07 * s, -0.02, 0.33)).Position
-		local dir = elbow - wrist
+		local foreDir: Vector3? = nil
+		if sd.Real then
+			-- variante de agarre activa; las demás se esconden
+			local want = if s > 0 then "Real" elseif vmLen < 1.25 then "Pistol" else "Fore"
+			if not sd.Real[want] then
+				want = next(sd.Real) :: string
+			end
+			for k, pc in sd.Real do
+				pc.Part.CFrame = if k == want then h * pc.Offset else CFrame.new(0, -1e4, 0)
+			end
+			local info = RealHands["Hand" .. (if s > 0 then "R" else "L") .. "_" .. want]
+			if info then
+				wrist = (h * CFrame.new(info.Wrist[1], info.Wrist[2], info.Wrist[3])).Position
+				foreDir = h:VectorToWorldSpace(Vector3.new(info.Fore[1], info.Fore[2], info.Fore[3]))
+			end
+		end
+		local dir = if foreDir then foreDir * 2 else elbow - wrist
 		local len = math.max(dir.Magnitude, 0.5)
 		local u = if dir.Magnitude > 0.01 then dir.Unit else Vector3.new(0, -1, 0)
 		local function seg(p: BasePart, a0: number, a1: number)
