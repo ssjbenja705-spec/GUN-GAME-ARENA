@@ -257,7 +257,10 @@ def build_variant(name, sd, mirror, ell_c, ell_ab, phi_deg, y0, index_scale, cle
         setc(key, th, FW)
         kbest[key] = th
     report = {"k": kbest}
-    if index_scale[0] != 1:
+    if TRIGGER and name == "HandR_Real":
+        # índice en el gatillo: casi recto desde el nudillo, flexión en las falanges medias
+        setc("I", TRIGGER[0], TRIGGER[1])
+    elif index_scale[0] != 1:
         setc("I", kbest["I"] * index_scale[0], FW)
     # pulgar: búsqueda del giro de su base que deja la yema en el costado opuesto de la empuñadura,
     # apuntando hacia delante, sin atravesarla
@@ -355,6 +358,7 @@ def build_variant(name, sd, mirror, ell_c, ell_ab, phi_deg, y0, index_scale, cle
 
 # --------------------------------------------------------------------- variantes
 SEAT = 0.62
+TRIGGER = (float(os.environ.get("GG_TRIG", "32")), (0.3, 1.0, 0.55))
 GRIP_C, GRIP_AB = (0.0, 0.0), (0.059, 0.09)  # empuñadura del juego (HandRig.Grip)
 vars_ = []
 vars_.append(build_variant("HandR_Real", "R", False, GRIP_C, GRIP_AB, 25, 0.0, (0.72, 0.45, 0.4), fore_t=(0.25, -0.45, 0.86)))

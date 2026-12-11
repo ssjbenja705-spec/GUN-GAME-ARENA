@@ -736,7 +736,7 @@ local function updateVM(dt: number)
 	local sightY = (vm:GetAttribute("SightY") :: number?) or 0.2
 	local short = vmLen < 1.25
 	local hip = if short
-		then CFrame.new(0.42, -0.6, -1.3) * CFrame.Angles(0, math.rad(4), 0)
+		then CFrame.Angles(0, math.rad(8), 0) * CFrame.new(0.3, -0.6, -0.72)
 		else CFrame.new(0.5, -0.66, -1.05) * CFrame.Angles(0, math.rad(3), math.rad(-2))
 	local ads = CFrame.new(0, -sightY, if short then -1.2 else -0.95)
 	local base = hip:Lerp(ads, aimBlend)
@@ -835,7 +835,7 @@ local function updateVM(dt: number)
 		local support = if fore then fore.CFrame else final * CFrame.new(0, -0.05, -0.9)
 		-- origen de la mano = centro de la empuñadura a la altura de los nudillos; la empuñadura cae
 		-- hacia atrás (inclinación de pistola/rifle), así que la mano gira con ella
-		handR = final * CFrame.new(0, 0.05, 0.03) * CFrame.Angles(math.rad(-16), 0, 0)
+		handR = final * CFrame.new(0, 0.05, 0.2) * CFrame.Angles(math.rad(-6), 0, 0)
 		if short then
 			-- pistola: la izquierda envuelve los dedos de la derecha desde el lado izquierdo
 			handL = handR * CFrame.new(-0.05, -0.07, -0.03) * CFrame.Angles(0, math.rad(-20), math.rad(4))
@@ -954,7 +954,15 @@ local function updateVM(dt: number)
 			p.Size = Vector3.new((p1 - p0).Magnitude, p.Size.Y, p.Size.Z)
 			p.CFrame = CFrame.lookAt((p0 + p1) / 2, p1) * CYL_Z
 		end
-		if sd.Sleeve then
+		if sd.Real then
+			-- la mano realista ya trae su antebrazo: sin mangas ni cilindros
+			for _, pc in sd.Sleeve or {} do
+				pc.Part.CFrame = CFrame.new(0, -1e4, 0)
+			end
+			sd.Lower.CFrame = CFrame.new(0, -1e4, 0)
+			sd.Upper.CFrame = CFrame.new(0, -1e4, 0)
+			sd.Cuff.CFrame = CFrame.new(0, -1e4, 0)
+		elseif sd.Sleeve then
 			local scf = CFrame.lookAt(wrist, wrist - u, h.UpVector)
 			for _, pc in sd.Sleeve do
 				pc.Part.CFrame = scf * pc.Offset
