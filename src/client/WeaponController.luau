@@ -60,6 +60,14 @@ local bobT = 0
 local swayX, swayY = 0, 0
 local lastYaw, lastPitchLook = 0, Vector3.zero
 local aimBlend = 0
+local vmLen = 1.5 -- distancia empuñadura → boca del arma actual (studs)
+local wallBlend = 0 -- 0 libre · 1 arma recogida contra una pared
+local strafeTilt = 0
+local landKick = 0
+local wasAir = false
+local wallParams = RaycastParams.new()
+wallParams.FilterType = Enum.RaycastFilterType.Exclude
+wallParams.IgnoreWater = true
 local active = false
 local speedNow = GameConfig.WalkSpeed
 local airborneSince: number? = nil
@@ -338,6 +346,9 @@ local function buildVM(def: any)
 	if def.Mode == "knives" then
 		vmL = prepVM(template, "GGViewModelL")
 	end
+	local mz = vm:FindFirstChild("Muzzle", true)
+	local mzPos = if mz and mz:IsA("Attachment") then mz.WorldPosition elseif mz and mz:IsA("BasePart") then mz.Position else nil
+	vmLen = if mzPos then math.clamp(math.abs(vm:GetPivot():PointToObjectSpace(mzPos).Z), 0.5, 4) else 1.5
 	local camo = myItem("Camo")
 	WeaponRig.ApplyCamo(vm :: Model, camo)
 	if vmL then
@@ -711,8 +722,11 @@ local function updateVM(dt: number)
 	swayX += (math.clamp(-dyaw * 3, -0.2, 0.2) * ms - swayX) * math.min(1, dt * 10)
 	swayY += (math.clamp(-dpitch * 3, -0.2, 0.2) * ms - swayY) * math.min(1, dt * 10)
 	local sightY = (vm:GetAttribute("SightY") :: number?) or 0.2
-	local hip = CFrame.new(0.6, -0.7, -1.5)
-	local ads = CFrame.new(0, -sightY, -1.3)
+	local short = vmLen < 1.25
+	local hip = if short
+		then CFrame.new(0.42, -0.6, -1.3) * CFrame.Angles(0, math.rad(4), 0)
+		else CFrame.new(0.5, -0.66, -1.05) * CFrame.Angles(0, math.rad(3), math.rad(-2))
+	local ads = CFrame.new(0, -sightY, if short then -1.2 else -0.95)
 	local base = hip:Lerp(ads, aimBlend)
 	local sway = CFrame.new(swayX * (1 - aimBlend * 0.8), swayY * (1 - aimBlend * 0.8), 0) * CFrame.Angles(swayY * 0.6, swayX * 0.8, 0)
 	-- correr: bajar y girar el arma
@@ -731,7 +745,32 @@ local function updateVM(dt: number)
 	end
 	bobT += dt * speed * 0.55
 	local amp = math.clamp(speed / 16, 0, 1.4) * (1 - aimBlend * 0.85) * ms
-	local bob = CFrame.new(math.sin(bobT) * 0.025 * amp, -math.abs(math.cos(bobT)) * 0.03 * amp, 0) * CFrame.Angles(0, 0, math.sin(bobT) * 0.025 * amp)
+	-- paso en forma de ocho, más suave al apuntar
+	local bob = CFrame.new(math.sin(bobT) * 0.022 * amp, -math.abs(math.cos(bobT)) * 0.028 * amp, 0) * CFrame.Angles(math.abs(math.cos(bobT)) * 0.012 * amp, math.sin(bobT) * 0.01 * amp, math.sin(bobT) * 0.02 * amp)
+	-- inclinación al moverse de lado
+	local side = 0
+	if hrp then
+		side = camera.CFrame.RightVector:Dot(hrp.AssemblyLinearVelocity) / 16
+	end
+	strafeTilt += (math.clamp(side, -1, 1) - strafeTilt) * math.min(1, dt * 8)
+	local tilt = CFrame.new(-strafeTilt * 0.03 * (1 - aimBlend * 0.7), 0, 0) * CFrame.Angles(0, 0, -strafeTilt * math.rad(5) * (1 - aimBlend * 0.7))
+	-- golpe al aterrizar
+	local inAir = hum ~= nil and hum.FloorMaterial == Enum.Material.Air
+	if wasAir and not inAir then
+		landKick = 1
+	end
+	wasAir = inAir
+	landKick = math.max(0, landKick - dt * 4)
+	local lk = math.sin(landKick * math.pi) * landKick
+	local landPose = CFrame.new(0, -0.07 * lk, 0.03 * lk) * CFrame.Angles(math.rad(-5) * lk, 0, 0)
+	-- pared delante: el arma se recoge en vez de atravesarla
+	wallParams.FilterDescendantsInstances = { char :: any, vm :: any, arms :: any, vmL :: any }
+	local reach = vmLen + 1.1
+	local hit = workspace:Raycast(camera.CFrame.Position, camera.CFrame.LookVector * reach, wallParams)
+	local wallT = if hit then math.clamp((reach - hit.Distance) / (vmLen * 0.9), 0, 1) else 0
+	wallBlend += (wallT - wallBlend) * math.min(1, dt * 10)
+	local wb = wallBlend * wallBlend * (3 - 2 * wallBlend)
+	local wallPose = CFrame.new(0.1 * wb, -0.12 * wb, 0.55 * wb) * CFrame.Angles(math.rad(38) * wb, math.rad(22) * wb, math.rad(-10) * wb)
 	local clock = os.clock()
 	local breathe = CFrame.new(0, math.sin(clock * 1.7) * 0.006 * (1 - aimBlend * 0.7), 0) * CFrame.Angles(math.sin(clock * 1.3) * 0.004 * (1 - aimBlend * 0.7), 0, 0)
 	-- recarga: el arma se inclina hacia la izquierda y la mano izquierda cambia el cargador
@@ -777,13 +816,21 @@ local function updateVM(dt: number)
 		handR = final * CFrame.new(0, -0.05, 0.05)
 		handL = left * CFrame.new(0, -0.05, 0.05)
 	else
-		final = camera.CFrame * base * sway * bob * breathe * sprintPose * equipPose * reloadPose * meleePose * chargePose * kick
+		final = camera.CFrame * base * sway * bob * tilt * landPose * breathe * wallPose * sprintPose * equipPose * reloadPose * meleePose * chargePose * kick
 		vm:PivotTo(final)
 		-- mano derecha en la empuñadura; izquierda en el guardamanos (Fore) con la palma por debajo
 		local fore = vm:FindFirstChild("Fore", true) :: BasePart?
 		local support = if fore then fore.CFrame else final * CFrame.new(0, -0.05, -0.9)
-		handR = final * CFrame.new(0, -0.18, 0.05)
-		handL = support * CFrame.new(0, -0.15, 0) * CFrame.Angles(0, 0, math.rad(-20))
+		handR = final * CFrame.new(0, -0.17, 0.05) * CFrame.Angles(math.rad(14), 0, 0)
+		if short then
+			-- pistola: la izquierda envuelve los dedos de la derecha desde el lado izquierdo
+			handL = handR * CFrame.new(-0.17, -0.04, -0.03) * CFrame.Angles(0, math.rad(-22), math.rad(6))
+		else
+			-- guardamanos horizontal: eje de agarre de la mano (Y) hacia delante, palma hacia arriba,
+			-- dedos por debajo hacia la derecha y cerrándose por el lado derecho
+			local fp = support.Position - final.UpVector * 0.07
+			handL = CFrame.fromMatrix(fp, final.UpVector, -final.LookVector, -final.RightVector) * CFrame.Angles(0, 0, math.rad(-12))
+		end
 		if rt then
 			-- 0–18 % mano al cargador · 18–40 % lo saca hacia abajo · 40–50 % cargador nuevo
 			-- 50–72 % lo sube · 72–80 % golpe para encajarlo · 80–100 % vuelve al guardamanos
@@ -847,6 +894,9 @@ local function updateVM(dt: number)
 					local tr = (P.Trigger :: any).I
 					local off = if Cam.Sprinting and aimBlend < 0.1 then 1 else 0
 					ang = { tr[1] * (1 - 0.6 * off), tr[2] * (1 - 0.7 * off) + 0.35 * shotPull, tr[3] * (1 - 0.7 * off) + 0.2 * shotPull }
+				end
+				if side == "L" and not short and n ~= "T" then
+					ang = { ang[1] * 0.72, ang[2] * 0.72, ang[3] * 0.72 }
 				end
 				local wob = math.sin(clock * 0.9 + f.Chain * 1.7) * 0.025 * (1 - aimBlend)
 				for i = 1, 3 do
