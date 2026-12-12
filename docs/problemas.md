@@ -109,3 +109,33 @@ Revisión del código con `grep` y lectura de los gestores del servidor.
   - MareaNegra: cubiertas laterales del yate.
   - Cortarlos exigiría rediseñar la planta.
 - **No comprobado:** si los bots rodean bien las cajas nuevas.
+
+## Prompt 9: interfaz y flujo de partida (12-12-2026)
+**Ya existía:**
+- HUD con nivel X/25 y la siguiente arma, líder, munición, vida y mira.
+- Feed de 4 bajas y flechas de daño.
+- Tabla de puntuación.
+- Resumen de muerte: arma, distancia y si fue a la cabeza.
+- Cámara que mira al rival durante los 3 s de reaparición.
+- Podio con los 3 primeros, XP y créditos.
+- Votación de mapa.
+- Partida de 6 min (el límite es 8).
+
+**Añadido:**
+- Resumen de muerte:
+  - Vida que le quedó al rival (`hp`).
+  - Marca de venganza («MARCADO para venganza»; la bonificación de venganza ya existía).
+- Cámara de la baja final:
+  - Sigue al ganador durante 2,5 s con el aviso «BAJA FINAL» y luego muestra la pantalla de victoria.
+  - No es una repetición grabada; eso quedaría para más adelante.
+- Anuncios de primera sangre y de victoria en el chat, con `TextChannel:DisplaySystemMessage` (solo en el cliente).
+
+**Sin cambios:**
+- La interfaz usa tamaños de texto fijos con `UIScale` en lugar de `TextScaled`.
+- `ResetOnSpawn=false` ya está en todas las pantallas.
+
+**No visto en pantalla:**
+- El resumen de muerte nuevo (en la prueba morí, pero la captura no cayó en esos 3 s).
+- La cámara de la baja final.
+- El mensaje del chat.
+- Sí se comprobó que no hubo errores al morir.
