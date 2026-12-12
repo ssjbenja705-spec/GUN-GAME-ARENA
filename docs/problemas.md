@@ -26,11 +26,11 @@ Revisión del código con `grep` y lectura de los gestores del servidor.
 - Spawns: puntaje por distancia al rival, rivales que ven el punto y muertes recientes (`SpawnManager`).
 
 ## Pendiente, por gravedad
-1. **El recorrido de Studio podría haber quedado activado en el place guardado.** El 12-12 a las 18:09 se guardó antes de que se ejecutara el comando para apagarlo. Al repetirlo, Studio respondió «No se detectaron cambios», así que no se puede confirmar cómo quedó. Solo afecta a Studio (`RunService:IsStudio`), no a los jugadores. Si al pulsar Probar aparece la etiqueta «TOUR …», ejecutar `workspace:SetAttribute("GGDebugTour", nil)` y guardar.
+1. ~~El recorrido de Studio podía haber quedado activado en el place guardado.~~ **Resuelto:** a las 18:19 se puso a `nil` junto con la sincronización, la prueba de juego no mostró la etiqueta «TOUR» y se guardó a las 18:27.
 2. **Lanzacohetes:** la mano izquierda ya agarra en puño bajo el tubo, aunque con un pequeño hueco. Se puede afinar con `WeaponHold.Petardo.Fore`.
 3. **Lighting.Technology** no se puede leer ni escribir desde la barra de comandos (falta la capacidad RobloxScript). Se reemplazaría con LightingStyle (prompt 15).
 4. **Reglas que faltan frente a la investigación** (prompts 2 y 10):
    - Matar a alguien recién aparecido sí da nivel.
    - No hay detección de pares que se matan entre sí para subir (granjeo).
    - Caer del mapa no baja de arma: es una decisión de diseño (`SuicideDemotes = false`).
-5. **Sin comprobar todavía:** deslizamiento, venganza y resumen de muerte, emulador móvil, y las asistencias en una partida real.
+5. **Sin comprobar todavía:** deslizamiento, venganza y resumen de muerte, emulador móvil, y las asistencias en una partida real (se jugaron unos 4 min con bots sin errores, pero no se vio ningún aviso de asistencia).
