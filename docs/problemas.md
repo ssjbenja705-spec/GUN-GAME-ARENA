@@ -34,3 +34,21 @@ Revisión del código con `grep` y lectura de los gestores del servidor.
    - No hay detección de pares que se matan entre sí para subir (granjeo).
    - Caer del mapa no baja de arma: es una decisión de diseño (`SuicideDemotes = false`).
 5. **Sin comprobar todavía:** deslizamiento, venganza y resumen de muerte, emulador móvil, y las asistencias en una partida real (se jugaron unos 4 min con bots sin errores, pero no se vio ningún aviso de asistencia).
+
+## Prompts 4–6 (12-12-2026)
+- **Ya existía:**
+  - viewmodel que se retrae ante paredes (`wallPose`);
+  - balanceo, bob e inclinación;
+  - ADS y FOV por arma;
+  - retroceso aprendible por arma;
+  - sonidos de impacto, cabeza y eliminación distintos;
+  - hitmarker blanco, amarillo a la cabeza y rojo al matar;
+  - flechas de daño;
+  - sprint, deslizamiento y velocidad por arma (`MoveMult`);
+  - pasos por material;
+  - validación de velocidad en el servidor.
+- **Añadido:**
+  - números de daño junto a la mira (6 etiquetas reutilizadas);
+  - vibración en mando al acertar y al matar;
+  - al matar, la música y el ambiente bajan un instante (`DuckPulse(0.7)`).
+- **Sin comprobar:** no conseguí acertar a un bot durante la prueba, así que no vi en pantalla los números de daño ni noté la vibración. La partida corrió unos 3 minutos sin errores.
