@@ -1360,13 +1360,43 @@ function Weapon.Start()
 		-- (9–15); al final, el cuchillo equipable (sacar y tajos). Sirve para revisar agarres y miras.
 		if workspace:GetAttribute("GGDebugTour") then
 			task.spawn(function()
-				local list = { 3, 2, 10, 17, 21, 4, 1, 5, 9, 11, 13, 15 }
+				local list = { 17, 15, 2, 10, 3, 21, 4, 1, 5, 9, 11, 13 }
+				-- etiqueta de fase para saber qué pose se está viendo en cada captura
+				local sg = Instance.new("ScreenGui")
+				sg.Name = "GGTourLabel"
+				sg.DisplayOrder = 100
+				sg.Parent = player:WaitForChild("PlayerGui")
+				local lab = Instance.new("TextLabel")
+				lab.Size = UDim2.fromOffset(260, 30)
+				lab.Position = UDim2.new(0.5, -130, 0, 70)
+				lab.BackgroundTransparency = 0.3
+				lab.BackgroundColor3 = Color3.new(0, 0, 0)
+				lab.TextColor3 = Color3.new(1, 1, 0)
+				lab.TextSize = 22
+				lab.Parent = sg
+				local function phase(t: string)
+					lab.Text = string.format("TOUR %s · %s", Weapon.Def.Id, t)
+				end
 				while true do
 					repeat
 						task.wait(0.5)
 					until canAct()
-					-- primero el cuchillo equipable, luego las armas con recarga especial
+					for _, lv in list do
+						Weapon.SetLevel(lv)
+						phase("REPOSO")
+						task.wait(5)
+						Input.SetHeld("Aim", true)
+						phase("APUNTA")
+						task.wait(4)
+						Input.SetHeld("Aim", false)
+						if Weapon.Def.Reload > 0 then
+							reloadUntil = os.clock() + Weapon.Def.Reload
+						end
+						phase("RECARGA")
+						task.wait(6)
+					end
 					Weapon.SetLevel(4)
+					phase("CUCHILLO")
 					task.wait(1)
 					setKnife(true)
 					for _ = 1, 4 do
@@ -1375,17 +1405,6 @@ function Weapon.Start()
 					end
 					task.wait(3)
 					setKnife(false)
-					for _, lv in list do
-						Weapon.SetLevel(lv)
-						task.wait(5)
-						Input.SetHeld("Aim", true)
-						task.wait(4)
-						Input.SetHeld("Aim", false)
-						if Weapon.Def.Reload > 0 then
-							reloadUntil = os.clock() + Weapon.Def.Reload
-						end
-						task.wait(6)
-					end
 				end
 			end)
 		end
