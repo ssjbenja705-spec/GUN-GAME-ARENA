@@ -28,6 +28,18 @@ local Intro = require(here.IntroScene)
 
 local player = Players.LocalPlayer
 
+-- anuncios importantes también en el chat (mensaje de sistema local; sin enviar nada al servidor)
+local TextChatService = game:GetService("TextChatService")
+local function chatAnnounce(text: string)
+	pcall(function()
+		local ch = TextChatService:FindFirstChild("TextChannels")
+		local general = ch and ch:FindFirstChild("RBXGeneral") :: TextChannel?
+		if general then
+			general:DisplaySystemMessage('<font color="#F5C542"><b>[GUN GAME]</b></font> ' .. text)
+		end
+	end)
+end
+
 -- interfaz nativa que no se usa en este modo
 for _, t in { Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Health, Enum.CoreGuiType.Backpack, Enum.CoreGuiType.EmotesMenu } do
 	pcall(function()
@@ -201,9 +213,25 @@ State.GameEvent:Connect(function(e)
 	local k = e.k
 	if k == "Announce" then
 		Audio.Announce(e.voice, e.text)
+		if e.voice == "VoFirstBlood" then
+			chatAnnounce(e.text)
+		end
 	elseif k == "Victory" then
+		if not e.cancelled and e.name then
+			chatAnnounce(if e.reason == "time" then e.name .. " gana la partida por clasificación" else e.name .. " completó todas las armas y gana la partida")
+		end
 		if view == "Match" or view == "Spectate" then
-			MS.Victory(e)
+			if e.cancelled then
+				MS.Victory(e)
+			else
+				-- cámara de la baja final: 2,5 s siguiendo al ganador antes de la pantalla de victoria
+				MS.Notify("BAJA FINAL", e.name or "", 2, Color3.fromRGB(245, 197, 66))
+				task.delay(2.5, function()
+					if State.Match.phase == "Victory" and (view == "Match" or view == "Spectate") then
+						MS.Victory(e)
+					end
+				end)
+			end
 		end
 	elseif k == "Results" then
 		if view == "Match" or view == "Spectate" or view == "Lobby" then

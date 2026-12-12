@@ -210,7 +210,10 @@ function Progression.OnDeath(victim: Player, killer: Player?, info: KillInfo?)
 	local kr = k.Character and k.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local vr = victim.Character and victim.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local dist = if kr and vr then math.floor((kr.Position - vr.Position).Magnitude * 0.28 + 0.5) else nil
-	ctx.Announcement.Event(victim, { k = "Died", by = k.DisplayName, byId = k.UserId, level = vst.Level, text = string.format(MSG.KilledBy, k.DisplayName), weapon = if info.Melee then "CUCHILLO" else weapon.Name, dist = dist, head = info.Head })
+	-- vida que le quedó al rival (el resumen de muerte enseña si estuviste cerca)
+	local khum = k.Character and k.Character:FindFirstChildOfClass("Humanoid")
+	local khp = if khum and khum.Health > 0 then math.ceil(khum.Health) else nil
+	ctx.Announcement.Event(victim, { k = "Died", by = k.DisplayName, byId = k.UserId, level = vst.Level, text = string.format(MSG.KilledBy, k.DisplayName), weapon = if info.Melee then "CUCHILLO" else weapon.Name, dist = dist, head = info.Head, hp = khp, mark = true })
 	local revenge = lastKiller[k] == victim
 	lastKiller[victim] = k
 	if revenge then

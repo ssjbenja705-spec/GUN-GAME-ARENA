@@ -662,7 +662,14 @@ function HUD.Start()
 			respawnAt = os.clock() + GameConfig.RespawnDelay
 			refs.respawn.Text = e.text
 			refs.respawnSub.Text = if e.by and e.weapon
-				then string.format("%s%s%s · reapareces en breve", e.weapon, if e.dist then " · " .. e.dist .. " m" else "", if e.head then " · a la cabeza" else "")
+				then string.format(
+					"%s%s%s%s%s",
+					e.weapon,
+					if e.dist then " · " .. e.dist .. " m" else "",
+					if e.head then " · a la cabeza" else "",
+					if e.hp then " · le quedaron " .. e.hp .. " de vida" else "",
+					if e.mark then " · MARCADO para venganza" else " · reapareces en breve"
+				)
 				elseif e.by then "Cámara del rival · reapareces en breve"
 				else "Reapareces en breve"
 		elseif k == "Spawned" then
