@@ -237,9 +237,11 @@ def barrel(x, y, z, color="#4c6a4a", tipped=False):
     if tipped:
         cyl(x, y, z + 1.4, 3.6, 2.8, color, "Metal", axis="X", name="Barrel", scale="none")
     else:
+        begin_prop("Barrel", x, y, z, 0, (1.0, 1.0, 1.0), color)
         cyl(x, y, z + 1.8, 3.6, 2.8, color, "Metal", axis="Z", name="Barrel", scale="none")
         for zz in (0.9, 2.7):
             cyl(x, y, z + zz, 0.2, 2.95, "#3a3a3a", "Metal", axis="Z", name="BarrelRing", collide=False, scale="none")
+        end_prop()
 
 def pallet(x, y, z, yaw=0, load=True):
     push(x, y, z, yaw)
@@ -284,11 +286,13 @@ def mailbox(x, y, z, yaw=0, color="#2f4f7a"):
 
 def bench(x, y, z, yaw=0):
     push(x, y, z, yaw)
+    begin_prop("Bench", 0, 0, 0)
     for k in range(3):
         deco("BenchSlat", -3, -0.9 + k * 0.6, 1.8, 3, -0.5 + k * 0.6, 2.0, "#7a5a3a", "WoodPlanks")
     deco("BenchBack", -3, 0.8, 2.2, 3, 1.0, 3.6, "#7a5a3a", "WoodPlanks")
     for sx in (-2.6, 2.6):
         box(sx - 0.15, -1, 0, sx + 0.15, 1, 1.8, "#2c2c2c", "Metal", name="BenchLeg", collide=False)
+    end_prop()
     pop()
 
 def cone(x, y, z):
@@ -298,11 +302,13 @@ def cone(x, y, z):
 
 def street_lamp(x, y, z, yaw=0, h=16, light=True, color="#ffd9a6", rng=30, bright=1.1):
     push(x, y, z, yaw)
+    begin_prop("StreetLamp", 0, 0, 0, 0, (1.0, 1.0, h / 16.0))
     cyl(0, 0, 0.6, 1.2, 1.4, "#3d3d3d", "Metal", name="LampBase", scale="none")
     cyl(0, 0, h / 2, h, 0.55, "#4a4a4a", "Metal", name="LampPole", scale="none")
     beam((0, 0, h - 0.4), (3.2, 0, h + 0.4), 0.35, 0.35, "#4a4a4a", "Metal", name="LampArm", collide=False)
     deco("LampHead", 2.6, -0.7, h - 0.1, 4.6, 0.7, h + 0.6, "#3a3a3a", "Metal")
     deco("LampGlow", 2.8, -0.5, h - 0.25, 4.4, 0.5, h - 0.1, "#fff1d0", "Neon")
+    end_prop()
     pop()
     if light:
         a = math.radians(yaw)

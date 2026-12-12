@@ -203,7 +203,8 @@ local function applyProps(m: Model): number
 				c.Transparency = 0
 				if e.Suffix == "Paint" then
 					c.Color = mk.Color
-					c.Material = Enum.Material.Metal
+					-- la lona de los puestos es tela; el resto de pinturas (coches, barriles, contenedores) es metal
+					c.Material = if mk:GetAttribute("GGPropKind") == "MarketStall" then Enum.Material.Fabric else Enum.Material.Metal
 				elseif e.Suffix == "Glass" then
 					c.Color = Color3.fromRGB(24, 32, 38)
 					c.Material = Enum.Material.Glass

@@ -101,6 +101,7 @@ def backdrop(x0, x1, y0, y1, h, color, trim, face="S", roofcol=ROOF, rnd=None):
 def stall(x, y, yaw, canopy):
     """Puesto del mercado: mostrador (cobertura baja 3), postes y toldo de tela."""
     push(x, y, 0, yaw)
+    begin_prop("MarketStall", 0, 0, 0, 0, (1.0, 1.0, 1.0), canopy)
     box(-4, -1.4, 0, 4, 1.4, 3.0, WOOD, "WoodPlanks", name="StallCounter")
     deco("StallTop", -4.2, -1.6, 3.0, 4.2, 1.6, 3.25, "#8a6a4a", "Wood")
     for gx in (-3.8, 3.8):
@@ -110,17 +111,20 @@ def stall(x, y, yaw, canopy):
     for k in range(4):
         c = ("#c8462f", "#e0a63a", "#6f9a3a", "#b8443a")[k]
         ball(-3 + k * 2, -0.4, 3.7, 1.0, c, "SmoothPlastic", name="Fruit", collide=False)
+    end_prop()
     crate(5.2, 0, 0, 2.6, "#8a6a3c", "WoodPlanks")
     pop()
 
 
 def fountain(x, y):
+    begin_prop("Fountain", x, y, 0)
     cyl(x, y, 1.25, 2.5, 16, STONE, "Concrete", axis="Z", name="FountainBasin")
     cyl(x, y, 2.45, 0.2, 14.4, "#4f7f92", "Glass", axis="Z", name="FountainWater", collide=False, transp=0.25, refl=0.3)
     cyl(x, y, 2.6, 0.3, 16.6, STONE2, "Concrete", axis="Z", name="FountainLip", collide=False)
     cyl(x, y, 4.5, 6.0, 2.4, STONE, "Concrete", axis="Z", name="FountainColumn")
     cyl(x, y, 7.6, 0.6, 6.0, STONE2, "Concrete", axis="Z", name="FountainBowl")
     ball(x, y, 8.6, 1.6, "#c9b27a", "Metal", name="FountainTop", collide=False)
+    end_prop()
     lamp(x, y, 3.2, "#9fd6ff", 14, 0.5, 0.6)
 
 

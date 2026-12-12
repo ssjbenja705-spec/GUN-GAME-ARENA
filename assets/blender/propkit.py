@@ -209,6 +209,12 @@ M = {
     "seat": lambda: material("seat", "opaque", "#2a2622", var=0.2),
     "tail": lambda: material("tail", "opaque", "#8a1a1a", var=0.1),
     "steel": lambda: material("steel", "opaque", "#6a6a66", rust=0.6, dirt=0.5, streak=0.4, ztop=8, var=0.15),
+    "stone": lambda: material("stone", "opaque", "#9c9282", dirt=0.6, streak=0.3, ztop=6, var=0.3),
+    "iron": lambda: material("iron", "opaque", "#2c2c2c", rust=0.35, dirt=0.4, ztop=12, var=0.1),
+    "brass": lambda: material("brass", "opaque", "#b59a5a", dirt=0.4, ztop=10, var=0.15),
+    "water": lambda: material("water", "opaque", "#3f6f82", var=0.1),
+    "canvas": lambda: material("canvas", "paint", "#3a3326", dirt=0.6, streak=0.5, ztop=10, var=0.25),
+    "barrel_paint": lambda: material("barrel_paint", "paint", "#3a3326", rust=0.5, dirt=0.6, streak=0.5, ztop=4, var=0.2),
 }
 
 # ------------------------------------------------------------------------------ construcción con bmesh

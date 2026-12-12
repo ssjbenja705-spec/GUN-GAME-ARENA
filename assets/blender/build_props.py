@@ -369,9 +369,94 @@ def build_car(kind):
            glass.finish(c), neon.finish(c)]
     return obs
 
+# ------------------------------------------------------------------------------ MOBILIARIO URBANO
+def build_lamp():
+    """Farola de 16 de alto con brazo hacia +X (igual que street_lamp de detail.py)."""
+    c = new_prop("StreetLamp")
+    m = Mesh("StreetLamp_Main")
+    m.cyl((0, 0, 0.6), 0.8, 0.65, 1.2, "iron", segs=16)
+    m.cyl((0, 0, 1.4), 0.55, 0.4, 0.4, "iron", segs=16)
+    m.cyl((0, 0, 8.6), 0.3, 0.22, 14.4, "iron", segs=12)
+    for z in (4.0, 15.2):
+        m.cyl((0, 0, z), 0.4, 0.4, 0.3, "iron", segs=12)
+    m.box((1.6, 0, 15.9), (3.4, 0.3, 0.3), "iron")
+    m.box((0.9, 0, 15.2), (1.4, 0.2, 0.2), "iron", rot=Matrix.Rotation(math.radians(35), 4, 'Y'))
+    m.cyl((3.6, 0, 15.7), 0.2, 0.9, 0.8, "iron", segs=14)
+    m.cyl((3.6, 0, 16.2), 0.15, 0.15, 0.3, "iron", segs=8)
+    neon = Mesh("StreetLamp_Neon")
+    neon.cyl((3.6, 0, 15.2), 0.75, 0.6, 0.25, "neon", segs=14)
+    return [m.finish(c, bevel=0.03, smooth_angle=40), neon.finish(c)]
+
+def build_bench():
+    c = new_prop("Bench")
+    m = Mesh("Bench_Main")
+    for k in range(3):
+        m.box((0, -0.7 + k * 0.6, 1.9), (6.0, 0.5, 0.18), "wood")
+    for k in range(2):
+        m.box((0, 0.9, 2.5 + k * 0.6), (6.0, 0.16, 0.45), "wood")
+    for sx in (-2.6, 2.6):
+        m.box((sx, 0, 0.9), (0.18, 1.8, 0.16), "iron")
+        m.box((sx, -0.8, 0.9), (0.18, 0.16, 1.8), "iron")
+        m.box((sx, 0.85, 1.6), (0.18, 0.16, 3.2), "iron")
+        m.box((sx, 0, 1.75), (0.18, 2.0, 0.14), "iron")
+        m.box((sx, -0.6, 2.6), (0.18, 0.9, 0.14), "iron")
+    return [m.finish(c, bevel=0.04, smooth_angle=40)]
+
+def build_barrel():
+    c = new_prop("Barrel")
+    p = Mesh("Barrel_Paint")
+    p.cyl((0, 0, 1.8), 1.38, 1.38, 3.5, "barrel_paint", segs=24)
+    m = Mesh("Barrel_Main")
+    for z in (0.08, 0.9, 2.7, 3.55):
+        m.cyl((0, 0, z), 1.45, 1.45, 0.16, "steel", segs=24)
+    m.cyl((0.6, 0.3, 3.58), 0.22, 0.22, 0.1, "steel", segs=10)
+    return [p.finish(c, bevel=0.03, smooth_angle=40), m.finish(c, smooth_angle=40)]
+
+def build_stall():
+    """Puesto del mercado: mostrador de tablas, postes, toldo de lona (color del mapa) y cajas de fruta."""
+    c = new_prop("MarketStall")
+    m = Mesh("MarketStall_Main")
+    m.box((0, 0, 1.5), (8.0, 2.8, 3.0), "wood")
+    m.box((0, 0, 3.12), (8.4, 3.2, 0.25), "wood")
+    for gx in (-3.8, 3.8):
+        for gy in (-1.2, 2.6):
+            m.box((gx, gy, 4.0), (0.38, 0.38, 8.0), "wood")
+        m.box((gx, 0.7, 7.7), (0.3, 4.2, 0.3), "wood")
+    for k in range(4):
+        m.box((-3 + k * 2, -0.4, 3.5), (1.7, 1.2, 0.55), "wood")
+    fruit = ("tail", "yellow", "leaves", "tail")
+    for k in range(4):
+        for j in range(3):
+            m.sphere((-3.5 + k * 2 + j * 0.5, -0.4 + (j % 2) * 0.3, 3.95), 0.32, fruit[k], segs=8, rings=6)
+    p = Mesh("MarketStall_Paint")
+    # toldo inclinado con faldón delantero ondulado
+    p.box((0, 0.7, 8.6), (9.2, 5.2, 0.18), "canvas", rot=Matrix.Rotation(math.radians(-14), 4, 'X'))
+    for k in range(9):
+        p.box((-4.1 + k * 1.02, -1.85, 7.85), (0.9, 0.08, 0.9), "canvas")
+    return [m.finish(c, bevel=0.03, smooth_angle=40), p.finish(c, smooth_angle=40)]
+
+def build_fountain():
+    """Fuente de plaza: pilón de piedra de 16 de diámetro, columna, taza y remate de latón."""
+    c = new_prop("Fountain")
+    m = Mesh("Fountain_Main")
+    m.cyl((0, 0, 1.15), 8.0, 8.0, 2.3, "stone", segs=40)
+    m.cyl((0, 0, 2.45), 8.3, 8.3, 0.3, "stone", segs=40)
+    m.cyl((0, 0, 0.15), 8.4, 8.4, 0.3, "stone", segs=40)
+    m.cyl((0, 0, 2.5), 7.2, 7.2, 0.12, "water", segs=40)
+    m.cyl((0, 0, 3.4), 1.6, 1.1, 1.8, "stone", segs=20)
+    m.cyl((0, 0, 5.6), 1.1, 1.1, 2.6, "stone", segs=20)
+    m.cyl((0, 0, 7.3), 1.1, 3.0, 0.8, "stone", segs=24)
+    m.cyl((0, 0, 7.8), 3.0, 3.0, 0.2, "water", segs=24)
+    m.sphere((0, 0, 8.6), 0.8, "brass", segs=14, rings=10)
+    for k in range(8):
+        a = k * math.tau / 8
+        m.cyl((math.cos(a) * 2.8, math.sin(a) * 2.8, 7.2), 0.12, 0.12, 0.6, "brass", segs=8)
+    return [m.finish(c, bevel=0.04, smooth_angle=45)]
+
 # ------------------------------------------------------------------------------ construir y hornear todo
 builders = [build_pine, build_leafy, build_tank, lambda: build_box(False), lambda: build_box(True), build_container]
 builders += [(lambda k: (lambda: build_car(k)))(k) for k in ("sedan", "pickup", "van", "truck", "bus")]
+builders += [build_lamp, build_bench, build_barrel, build_stall, build_fountain]
 only = os.environ.get("GG_PROP_ONLY")
 report = []
 for b in builders:
