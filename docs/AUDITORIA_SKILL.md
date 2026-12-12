@@ -42,7 +42,7 @@ justifica reconstruir por sí sola).
 | 2 | Retículas propias al apuntar: visor telescópico (Precisión), holográfica (Rifles, Ráfagas), punto rojo (Automático, Subfusiles), anillo de energía (Energía) | 3 | 0.7 | 4 h | Hecho en código (`src/client/ReticleController.luau`) |
 | 3 | Botones táctiles que se solapan | – | – | – | Descartado: el código actual no tiene solapes (comprobado por cálculo) |
 | 4 | Rendimiento móvil | 5 | 0.4 | 6 h | Parcial: piezas del mapa sin eventos de contacto y ~1 000 piezas pequeñas sin sombra. `StreamingEnabled` NO se activa: la pantalla de carga cuenta las piezas del mapa y el minimapa las lee; con streaming esperaría hasta el tiempo límite y el minimapa saldría incompleto. El modo de bajo rendimiento ya existe |
-| 5 | Deuda de arte, por visibilidad: 1) vistas desde los puntos de aparición, 2) camino principal, 3) periferia. Un kit cada vez, con la misma huella y colisión | 3 | 0.7 | 10 h por mapa | Pendiente |
+| 5 | Deuda de arte, por visibilidad: 1) vistas desde los puntos de aparición, 2) camino principal, 3) periferia. Un kit cada vez, con la misma huella y colisión | 3 | 0.7 | 10 h por mapa | Parcial: 5 modelos nuevos de Blender con textura horneada (farola, banco, barril, puesto del mercado, fuente) sustituyen a sus piezas en los 4 mapas (Frontera 18+10+8, Prueba 59 8+2+2, Mirador 20+4+4+8+1), además de pinos, árboles, vagones, contenedores y coches. Los edificios siguen siendo piezas; ver `docs/props_nuevos.png` |
 | 6 | Mapa nuevo **original** de arena compacta (barrio de dos casas, tres carriles) inspirado en la escala de los mapas de Black Ops 2, hecho entero en Blender | 3 | 0.4 | 30 h | Hecho: MIRADOR (pueblo de montaña de tres carriles, simetría especular, torre del reloj como hito, terraza elevada conectada con la 2.ª planta del hostal); 3 371 piezas, `assets/blender/map_mirador.py`, vista `docs/mirador_vista.png`. Falta probarlo en Roblox |
 | 7 | Iluminación por mapa con clave, relleno y contorno (`lighting-and-atmosphere.md`) | 3 | 0.7 | 4 h | Hecho (4d6d854): clave cálida (`ColorShift_Top`), rebote frío (`ColorShift_Bottom`), sol inclinado (`GeographicLatitude`), saturación de Frontera dentro del rango seguro (−0.18) |
 
@@ -69,3 +69,12 @@ de "combate en un barco".
 2. Jugar con CHISPA (pistola): el índice debe entrar al guardamonte y la mano envolver la empuñadura.
 3. Apuntar con LINCE (Precisión): visor negro con lente. Con RÁFAGA: holográfica. Con AVISPA: punto rojo.
 4. Repetir en el emulador de móvil: las retículas deben quedar centradas y del mismo tamaño relativo.
+
+
+## Pasos para pasarlo a Roblox (actualizado)
+
+1. En Studio, con el Importador 3D, importar desde `C:\Users\DOCENTE\GunGameDownloads\import\`: `GGHands.glb` y `GGProps.glb` (sustituir los anteriores).
+2. Ejecutar `tools/studio/setup_materials.luau` en la barra de comandos (mueve las manos a `ReplicatedStorage.GunGame.Assets` y los objetos a `ServerStorage.GGProps`).
+3. Ejecutar `tools/studio/sync_from_github.luau` para traer los scripts del último commit (mapa MIRADOR incluido).
+4. Probar en PC y móvil: manos y retículas al apuntar, los 4 mapas en la votación y MIRADOR completo.
+5. Publicar solo cuando tú lo confirmes.
