@@ -1366,6 +1366,16 @@ function Weapon.Start()
 		if workspace:GetAttribute("GGDebugTour") then
 			task.spawn(function()
 				local list = { 4, 15, 10, 2, 17, 3, 21, 1, 5, 9, 11, 13 }
+				-- workspace:SetAttribute("GGDebugTourList", "4,2") revisa solo esos niveles (sin cuchillo)
+				local custom = workspace:GetAttribute("GGDebugTourList")
+				local onlyList = false
+				if type(custom) == "string" and custom ~= "" then
+					list = {}
+					for n in string.gmatch(custom, "%d+") do
+						table.insert(list, tonumber(n) :: number)
+					end
+					onlyList = #list > 0
+				end
 				-- etiqueta de fase para saber qué pose se está viendo en cada captura
 				local sg = Instance.new("ScreenGui")
 				sg.Name = "GGTourLabel"
@@ -1406,6 +1416,9 @@ function Weapon.Start()
 						end
 						phase("RECARGA")
 						task.wait(6)
+					end
+					if onlyList then
+						continue
 					end
 					Weapon.SetLevel(4)
 					phase("CUCHILLO")
