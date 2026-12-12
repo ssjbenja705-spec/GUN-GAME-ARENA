@@ -1076,7 +1076,10 @@ local function updateVM(dt: number)
 	if aimBlend > 0.01 and not knifeOn then
 		-- al apuntar la empuñadura apenas se ve y los nudillos asomaban sobre la mira: las manos bajan
 		-- un poco (siguen solapando la empuñadura) para dejar la línea de mira despejada
-		local drop = camera.CFrame.UpVector * (-(if short then 0.2 else 0.14) * aimBlend)
+		-- armas con la mira baja (escopetas sin pistolete: SightY < 0.6) tienen la empuñadura casi a la
+		-- altura del ojo, así que la mano baja lo que falte hasta quedar por debajo de la línea de mira
+		local need = (if short then 0.2 else 0.14) + math.max(0, 0.6 - sightY)
+		local drop = camera.CFrame.UpVector * (-need * aimBlend)
 		handR = handR + drop
 		handL = handL + drop * (if short then 1 else 0.5)
 	end
@@ -1203,7 +1206,9 @@ local function updateVM(dt: number)
 	end
 	limb(armSides.R, handR, elbowR, 1)
 	limb(armSides.L, handL, elbowL, -1)
-	local hide = Cam.ThirdPerson
+	-- con mira telescópica la imagen la da la óptica: el arma y las manos no se dibujan dentro
+	local scoped = aimBlend > 0.85 and not knifeOn and (def.Optic == "scope" or (def.Optic == nil and def.Category == "Precisión"))
+	local hide = Cam.ThirdPerson or scoped
 	local lp = (arms :: Model):FindFirstChild("VMLight") :: BasePart?
 	if lp then
 		lp.CFrame = camera.CFrame * CFrame.new(0.3, 0.5, -0.6)
@@ -1360,7 +1365,7 @@ function Weapon.Start()
 		-- (9–15); al final, el cuchillo equipable (sacar y tajos). Sirve para revisar agarres y miras.
 		if workspace:GetAttribute("GGDebugTour") then
 			task.spawn(function()
-				local list = { 17, 15, 2, 10, 3, 21, 4, 1, 5, 9, 11, 13 }
+				local list = { 4, 15, 10, 2, 17, 3, 21, 1, 5, 9, 11, 13 }
 				-- etiqueta de fase para saber qué pose se está viendo en cada captura
 				local sg = Instance.new("ScreenGui")
 				sg.Name = "GGTourLabel"
