@@ -426,6 +426,21 @@ for _, scr in { { 667, 375 }, { 844, 390 }, { 1024, 768 } } do
 		end
 	end)
 end
+test("armas: perfiles de sujeción válidos y de armas que existen", function()
+	local Hold = requireShared("WeaponHold")
+	local WC = requireShared("WeaponConfig")
+	local styles = { mag = true, shell = true, ["break"] = true, revolver = true, rocket = true }
+	for id, h in Hold.ById do
+		assert(WC.Defs[id], "perfil de un arma que no existe: " .. id)
+		assert(styles[h.Reload or "mag"], "estilo de recarga desconocido en " .. id)
+		local hip = h.Hip
+		assert(hip == nil or (#hip == 5 and hip[3] < -0.4 and hip[3] > -1.4), "posición de cadera fuera de rango en " .. id)
+	end
+	for id in WC.Defs do
+		local h = Hold.For(id, 2)
+		assert(h.Hip and h.AdsZ and h.Reload, "perfil incompleto para " .. id)
+	end
+end)
 test("ajustes: existe la sensibilidad táctil", function()
 	local found = false
 	for _, s in Schema.List or Schema do

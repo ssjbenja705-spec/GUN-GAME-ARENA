@@ -16,6 +16,7 @@ local Remotes = require(Shared.Remotes)
 local State = require(script.Parent.State)
 local Cosmetics = require(Shared.CosmeticsConfig)
 local WeaponRig = require(Shared.WeaponRig)
+local WeaponHold = require(Shared.WeaponHold)
 
 -- cosmético equipado del propio jugador (lo confirma el servidor en el perfil)
 local function myItem(kind: string): any
@@ -812,10 +813,14 @@ local function updateVM(dt: number)
 	swayY += (math.clamp(-dpitch * 3, -0.2, 0.2) * ms - swayY) * math.min(1, dt * 10)
 	local sightY = (vm:GetAttribute("SightY") :: number?) or 0.2
 	local short = vmLen < 1.25
+	local hold = WeaponHold.For(def.Id, vmLen)
+	local hp = hold.Hip :: { number }
 	local hip = if short
-		then CFrame.Angles(0, math.rad(8), 0) * CFrame.new(0.3, -0.6, -0.72)
-		else CFrame.new(0.5, -0.66, -1.05) * CFrame.Angles(0, math.rad(3), math.rad(-2))
-	local ads = CFrame.new(0, -sightY, if short then -1.2 else -0.95)
+		then CFrame.Angles(0, math.rad(hp[4]), 0) * CFrame.new(hp[1], hp[2], hp[3])
+		else CFrame.new(hp[1], hp[2], hp[3]) * CFrame.Angles(0, math.rad(hp[4]), math.rad(hp[5]))
+	local ads = CFrame.new(0, -sightY, hold.AdsZ :: number)
+	local fix = if hold.Fix then CFrame.Angles(math.rad(hold.Fix[1]), math.rad(hold.Fix[2]), math.rad(hold.Fix[3])) else CFrame.identity
+	local style = hold.Reload or "mag"
 	local base = hip:Lerp(ads, aimBlend)
 	local sway = CFrame.new(swayX * (1 - aimBlend * 0.8), swayY * (1 - aimBlend * 0.8), 0) * CFrame.Angles(swayY * 0.6, swayX * 0.8, 0)
 	-- correr: bajar y girar el arma
@@ -868,7 +873,19 @@ local function updateVM(dt: number)
 	if clock < reloadUntil and def.Reload > 0 then
 		rt = math.clamp(1 - (reloadUntil - clock) / def.Reload, 0, 1)
 		local k = math.sin((rt :: number) * math.pi)
-		reloadPose = CFrame.new(-0.05 * k, -0.22 * k, 0.08 * k) * CFrame.Angles(math.rad(-14) * k, math.rad(-8) * k, math.rad(28) * k)
+		-- la inclinación depende del mecanismo: cargador (gira a la izquierda), cartuchos (de lado
+		-- con la ventana hacia arriba), basculante (boca abajo), tambor (de lado) o cohete (bajado)
+		if style == "shell" then
+			reloadPose = CFrame.new(0.04 * k, -0.1 * k, 0.04 * k) * CFrame.Angles(math.rad(6) * k, math.rad(-4) * k, math.rad(-22) * k)
+		elseif style == "break" then
+			reloadPose = CFrame.new(0, -0.12 * k, 0.1 * k) * CFrame.Angles(math.rad(-38) * k, 0, math.rad(8) * k)
+		elseif style == "revolver" then
+			reloadPose = CFrame.new(-0.1 * k, 0.04 * k, 0.05 * k) * CFrame.Angles(math.rad(12) * k, 0, math.rad(55) * k)
+		elseif style == "rocket" then
+			reloadPose = CFrame.new(0.05 * k, -0.35 * k, 0.15 * k) * CFrame.Angles(math.rad(-18) * k, 0, math.rad(-6) * k)
+		else
+			reloadPose = CFrame.new(-0.05 * k, -0.22 * k, 0.08 * k) * CFrame.Angles(math.rad(-14) * k, math.rad(-8) * k, math.rad(28) * k)
+		end
 	end
 	-- contacto: empuje hacia delante
 	local m = math.sin(meleeT * math.pi)
@@ -940,7 +957,7 @@ local function updateVM(dt: number)
 		handL = left * CFrame.new(0, -0.05, 0.05)
 	else
 		final = camera.CFrame * base * sway * bob * tilt * landPose * breathe * wallPose * sprintPose * equipPose * reloadPose * meleePose * chargePose * kick
-		vm:PivotTo(final)
+		vm:PivotTo(final * fix)
 		-- mano derecha en la empuñadura; izquierda en el guardamanos (Fore) con la palma por debajo
 		local fore = vm:FindFirstChild("Fore", true) :: BasePart?
 		local support = if fore then fore.CFrame else final * CFrame.new(0, -0.05, -0.9)
@@ -956,7 +973,41 @@ local function updateVM(dt: number)
 			local fp = support.Position - final.UpVector * 0.02
 			handL = CFrame.fromMatrix(fp, final.UpVector, -final.LookVector, -final.RightVector) * CFrame.Angles(0, 0, math.rad(-12)) * CFrame.Angles(0, math.rad(-90), 0)
 		end
-		if rt then
+		local function ease(x: number): number
+			x = math.clamp(x, 0, 1)
+			return x * x * (3 - 2 * x)
+		end
+		if rt and style ~= "mag" then
+			local t = rt :: number
+			local rest = handL
+			local pouch = final * CFrame.new(-0.35, -0.8, 0.15) * CFrame.Angles(math.rad(30), 0, 0)
+			if style == "shell" then
+				-- tres cartuchos por la ventana de carga (abajo) y golpe de corredera al final
+				local port = final * CFrame.new(0.02, -0.2, -0.42) * CFrame.Angles(math.rad(-10), 0, math.rad(25))
+				if t < 0.78 then
+					local c = (t / 0.78 * 3) % 1
+					handL = if c < 0.5 then pouch:Lerp(port, ease(c / 0.5)) else port:Lerp(pouch, ease((c - 0.5) / 0.5))
+					if t < 0.08 then
+						handL = rest:Lerp(pouch, ease(t / 0.08))
+					end
+				else
+					-- corredera: la mano vuelve al guardamanos y tira hacia atrás y adelante
+					local c = (t - 0.78) / 0.22
+					local back = rest * CFrame.new(0, 0, 0.28)
+					handL = if c < 0.35 then pouch:Lerp(rest, ease(c / 0.35)) elseif c < 0.65 then rest:Lerp(back, ease((c - 0.35) / 0.3)) else back:Lerp(rest, ease((c - 0.65) / 0.35))
+				end
+			elseif style == "break" then
+				local breech = final * CFrame.new(-0.02, 0.08, -0.3) * CFrame.Angles(math.rad(-60), 0, 0)
+				handL = if t < 0.3 then rest:Lerp(pouch, ease(t / 0.3)) elseif t < 0.6 then pouch:Lerp(breech, ease((t - 0.3) / 0.3)) else breech:Lerp(rest, ease((t - 0.6) / 0.4))
+			elseif style == "revolver" then
+				local cyl = final * CFrame.new(-0.1, 0.12, -0.28) * CFrame.Angles(0, 0, math.rad(-35))
+				handL = if t < 0.25 then rest:Lerp(cyl, ease(t / 0.25)) elseif t < 0.5 then cyl:Lerp(pouch, ease((t - 0.25) / 0.25)) elseif t < 0.75 then pouch:Lerp(cyl, ease((t - 0.5) / 0.25)) else cyl:Lerp(rest, ease((t - 0.75) / 0.25))
+			elseif style == "rocket" then
+				local front = final * CFrame.new(0, 0.12, -vmLen * 0.92) * CFrame.Angles(math.rad(-80), 0, 0)
+				local back = final * CFrame.new(-0.4, -0.9, -0.2)
+				handL = if t < 0.35 then rest:Lerp(back, ease(t / 0.35)) elseif t < 0.7 then back:Lerp(front, ease((t - 0.35) / 0.35)) else front:Lerp(rest, ease((t - 0.7) / 0.3))
+			end
+		elseif rt then
 			-- 0–18 % mano al cargador · 18–40 % lo saca hacia abajo · 40–50 % cargador nuevo
 			-- 50–72 % lo sube · 72–80 % golpe para encajarlo · 80–100 % vuelve al guardamanos
 			local well = final * CFrame.new(-0.02, -0.5, -0.32) * CFrame.Angles(0, 0, math.rad(-15))
@@ -1230,6 +1281,22 @@ function Weapon.Start()
 		buildVM(Weapon.Def)
 	end)
 	RunService:BindToRenderStep("GGWeapon", Enum.RenderPriority.Camera.Value + 2, step)
+	if RunService:IsStudio() then
+		-- SOLO en Studio, para revisar cada arma en primera persona desde la barra de comandos del cliente:
+		--   game.Players.LocalPlayer:SetAttribute("GGDebugLevel", 4)   -> muestra el arma del nivel 4
+		--   game.Players.LocalPlayer:SetAttribute("GGDebugReload", os.clock()) -> reproduce su recarga
+		player:GetAttributeChangedSignal("GGDebugLevel"):Connect(function()
+			local lv = player:GetAttribute("GGDebugLevel")
+			if type(lv) == "number" then
+				Weapon.SetLevel(math.clamp(math.floor(lv), 1, WeaponConfig.Count()))
+			end
+		end)
+		player:GetAttributeChangedSignal("GGDebugReload"):Connect(function()
+			if Weapon.Def.Reload > 0 then
+				reloadUntil = os.clock() + Weapon.Def.Reload
+			end
+		end)
+	end
 	State.GameEvent:Connect(function(e)
 		if e.k == "Equip" then
 			Weapon.SetLevel(e.level, e.ammo, e.level > Weapon.Level)
