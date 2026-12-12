@@ -335,6 +335,8 @@ def cover_from_json(map_id, style="crates"):
                 oz = (i // 2) * s
                 col = rnd.choice(("#8a6a3c", "#7a5a34", "#94733f"))
                 part("CoverCrate", "Block", (ox, 0, oz + s / 2), (s, s, s), col, "WoodPlanks", scale="none")
+                for e in (-1, 1):  # flejes oscuros en las dos caras largas (mismo detalle que crate_stack)
+                    part("CoverBand", "Block", (ox, e * (s / 2 + 0.06), oz + s * 0.5), (s + 0.02, 0.12, 0.45), "#4a3420", "Wood", collide=False, scale="none")
             part("CoverStrap", "Block", (0, 0, s * 2 + 0.05), (s * 2 + 0.3, 0.3, 0.1), "#3a3a36", "Fabric", collide=False, scale="none")
         else:  # "locker": taquilla de cubierta del yate
             part("CoverLocker", "Block", (0, 0, 4.0), (9.2, 4.6, 8.0), "#ece8df", "SmoothPlastic", scale="none")

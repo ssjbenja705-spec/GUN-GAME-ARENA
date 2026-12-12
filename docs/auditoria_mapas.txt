@@ -1,12 +1,12 @@
-Frontera: 5642 piezas · sin anclar 0 · bajo KillY 0 · decoración consultable 24 · caras coplanares de distinto color 62
-    Threshold / DoorFrame en (17, 1, -46)
-    Threshold / DoorFrame en (17, 1, -46)
-    Threshold / DoorFrame en (17, 1, -46)
-    Threshold / DoorFrame en (17, 1, -46)
+Frontera: 5834 piezas · sin anclar 0 · bajo KillY 0 · decoración consultable 24 · caras coplanares de distinto color 62
     Threshold / DoorFrame en (135, 1, 82)
     Threshold / DoorFrame en (135, 1, 82)
     Threshold / DoorFrame en (135, 1, 82)
     Threshold / DoorFrame en (135, 1, 82)
+    Threshold / DoorFrame en (-35, 1, 82)
+    Threshold / DoorFrame en (-35, 1, 82)
+    Threshold / DoorFrame en (-35, 1, 82)
+    Threshold / DoorFrame en (-35, 1, 82)
 MareaNegra: 1352 piezas · sin anclar 0 · bajo KillY 0 · decoración consultable 32 · caras coplanares de distinto color 0
 Mirador: 3418 piezas · sin anclar 0 · bajo KillY 292 · decoración consultable 12 · caras coplanares de distinto color 44
     Cornice / Wall en (-74, 20, 33)
@@ -18,7 +18,7 @@ Mirador: 3418 piezas · sin anclar 0 · bajo KillY 292 · decoración consultabl
     Cornice / Wall en (16, 20, 33)
     Cornice / Wall en (16, 20, 33)
     bajo KillY: PropMarker×40, PineLeaves×200, PineTop×11, PineTrunk×40, Valley×1
-Prueba59: 2818 piezas · sin anclar 0 · bajo KillY 0 · decoración consultable 21 · caras coplanares de distinto color 16
+Prueba59: 2994 piezas · sin anclar 0 · bajo KillY 0 · decoración consultable 21 · caras coplanares de distinto color 16
     Threshold / DoorFrame en (26, 1, 54)
     Threshold / DoorFrame en (26, 1, 54)
     Threshold / DoorFrame en (26, 1, 54)
