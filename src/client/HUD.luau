@@ -60,7 +60,8 @@ end
 HUD.CenterMsg = centerMsg
 
 local function addFeed(e: any)
-	-- estilo de las referencias: «autor   arma   víctima» con letra grande, sin fondo, a media altura
+	-- notificación compacta arriba a la derecha (debajo de la munición): «autor  arma  víctima»,
+	-- letra 15 sobre una franja translúcida, máx. 4 filas, entra deslizándose y se va a los 4 s
 	local me = player.DisplayName
 	local function name(n: string?): string
 		if not n then
@@ -74,17 +75,24 @@ local function addFeed(e: any)
 		text = name(e.victim) .. '    <font color="#c8c8c8">se eliminó</font>'
 	else
 		local wcol = if e.melee then cb().Warn else Color3.fromRGB(200, 200, 200)
-		text = name(e.killer) .. string.format('    <font color="#%s" size="20">%s%s</font>    ', wcol:ToHex(), e.weapon or "", if e.head then " ◎" else "") .. name(e.victim)
+		text = name(e.killer) .. string.format('  <font color="#%s">%s%s</font>  ', wcol:ToHex(), e.weapon or "", if e.head then " ◎" else "") .. name(e.victim)
 	end
-	local f = UI.New("Frame", { Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, LayoutOrder = -os.clock() * 100, Parent = refs.feed })
-	local t = txt({ Text = text, Font = UI.F.Medium, Size = 28, Box = UDim2.fromScale(1, 1), TextStrokeTransparency = 0.55, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false, Parent = f })
+	local f = UI.New("Frame", { Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, LayoutOrder = -os.clock() * 100, Parent = refs.feed })
+	local bg = UI.New("Frame", { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 20), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 24, 0, 1), BackgroundColor3 = Color3.fromRGB(10, 12, 16), BackgroundTransparency = 1, BorderSizePixel = 0, Parent = f }, {
+		UI.Corner(3),
+		UI.New("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }),
+	})
+	local t = UI.New("TextLabel", { Text = text, RichText = true, Font = UI.F.Medium, TextSize = 15, TextColor3 = Color3.new(1, 1, 1), TextTransparency = 1, TextStrokeTransparency = 0.7, BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 20), Parent = bg })
+	UI.Tween(bg, 0.18, { Position = UDim2.new(1, 0, 0, 1), BackgroundTransparency = 0.55 })
+	UI.Tween(t, 0.18, { TextTransparency = 0 })
 	table.insert(feedItems, f)
-	while #feedItems > 3 do
+	while #feedItems > 4 do
 		table.remove(feedItems, 1):Destroy()
 	end
-	task.delay(5, function()
+	task.delay(4, function()
 		if f.Parent then
 			UI.Tween(t, 0.4, { TextTransparency = 1, TextStrokeTransparency = 1 })
+			UI.Tween(bg, 0.4, { BackgroundTransparency = 1 })
 			task.wait(0.4)
 			f:Destroy()
 			local i = table.find(feedItems, f)
@@ -413,7 +421,7 @@ local function build()
 	refs.pos = txt({ Text = "", Size = 13, Font = UI.F.Bold, Position = UDim2.fromOffset(0, 250), Box = UDim2.new(1, 0, 0, 18), Parent = side })
 	refs.board = UI.New("Frame", { Size = UDim2.new(0, 230, 0, 150), Position = UDim2.fromOffset(0, 270), BackgroundTransparency = 1, Parent = side }, { UI.List(nil, 3) })
 	---------------------------------------------------------------- lateral izquierdo: bajas
-	refs.feed = UI.New("Frame", { Size = UDim2.fromOffset(820, 110), Position = UDim2.new(0, 280, 0.44, 0), BackgroundTransparency = 1, Parent = root }, { UI.New("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	refs.feed = UI.New("Frame", { Size = UDim2.fromOffset(360, 96), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 142), BackgroundTransparency = 1, ClipsDescendants = false, Parent = root }, { UI.New("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Right }) })
 	refs.score = txt({ Text = "", Font = UI.F.Medium, Size = 64, TextTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.18, 0, 1, -18), Box = UDim2.fromOffset(240, 70), Parent = root })
 	---------------------------------------------------------------- centro
 	buildCrosshair()
@@ -467,7 +475,8 @@ local function applySettings()
 	local inset = game:GetService("GuiService").TopbarInset
 	local topY = (math.max(inset.Max.Y, 58) + 8) / math.max(scale, 0.1) -- 58 px: alto de la barra de Roblox si aún no se ha medido
 	refs.side.Position = if right then UDim2.new(1, -262, 0, 146) else UDim2.fromOffset(12, topY)
-	refs.feed.Position = if right then UDim2.new(0, 12, 0.44, 0) else UDim2.new(0, 262, 0.44, 0)
+	-- las bajas van siempre bajo la tarjeta de munición (zona secundaria, lejos de la mira)
+	refs.feed.Position = UDim2.new(1, -12, 0, 142)
 	local op = s.HudOpacity
 	for _, f in { refs.top, refs.bottom, refs.ammoPanel } do
 		f.BackgroundTransparency = 1 - 0.55 * op

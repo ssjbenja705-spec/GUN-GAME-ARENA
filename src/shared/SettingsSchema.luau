@@ -53,7 +53,7 @@ local List: { Setting } = {
 	{ Key = "SoundCues", Label = "Indicadores visuales de sonidos", Section = "ACCESIBILIDAD", Kind = "bool", Default = false },
 	-- Controles (PC)
 	{ Key = "KeyReload", Label = "Recargar", Section = "CONTROLES", Kind = "key", Default = "R" },
-	{ Key = "KeyMelee", Label = "Contacto", Section = "CONTROLES", Kind = "key", Default = "V" },
+	{ Key = "KeyMelee", Label = "Cuchillo (sacar / guardar)", Section = "CONTROLES", Kind = "key", Default = "V" },
 	{ Key = "KeySprint", Label = "Correr", Section = "CONTROLES", Kind = "key", Default = "LeftShift" },
 	{ Key = "KeyBoard", Label = "Marcador", Section = "CONTROLES", Kind = "key", Default = "Tab" },
 	{ Key = "KeyPause", Label = "Pausa", Section = "CONTROLES", Kind = "key", Default = "P" },

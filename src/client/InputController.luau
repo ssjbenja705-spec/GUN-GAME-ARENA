@@ -181,7 +181,7 @@ function Input.RefreshTouch()
 				local action = if b.name == "Fire2" then "Fire" else b.name
 				local on = b.toggle and held[action] == true
 				btn.BackgroundColor3 = if on then UI.Accent else DARK
-				btn.BackgroundTransparency = if on then 1 - 0.7 * op else 1 - 0.62 * op
+				btn.BackgroundTransparency = if on then 1 - 0.6 * op else 1 - 0.42 * op
 				local stroke = btn:FindFirstChildOfClass("UIStroke")
 				if stroke then
 					stroke.Color = if on then UI.Accent else Color3.new(1, 1, 1)

@@ -401,6 +401,16 @@ for _, scr in { { 667, 375 }, { 844, 390 }, { 1024, 768 } } do
 			end
 		end
 	end)
+	test(string.format("táctil %.2f: el centro de la pantalla queda libre", aspect), function()
+		-- franja central (35–65 % del ancho, 15–85 % del alto): mira, enemigos y notificaciones
+		for name, v in touchCenters(w, h) do
+			local inX = v.x + v.r > w * 0.35 and v.x - v.r < w * 0.65
+			local inY = v.y + v.r > h * 0.15 and v.y - v.r < h * 0.85
+			assert(not (inX and inY), name .. " invade el centro de la pantalla")
+		end
+		local fire = TL.Buttons[1]
+		assert(fire.name == "Fire" and fire.size <= 80, "el botón de disparo no debe pasar de 80")
+	end)
 	test(string.format("táctil %.2f: queda zona libre para la cámara a la derecha", aspect), function()
 		-- lado derecho: el 30 % superior de la pantalla queda libre (la cámara se mueve ahí)
 		for name, v in touchCenters(w, h) do

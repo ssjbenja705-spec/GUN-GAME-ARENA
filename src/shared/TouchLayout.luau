@@ -29,19 +29,20 @@ TouchLayout.AMMO_H = 75
 -- franja izquierda reservada al joystick nativo (desde abajo)
 TouchLayout.STICK_H = 200
 
--- Distribución de las referencias: DISPARAR grande, APUNTAR arriba a su izquierda, SALTAR a su
--- derecha y RECARGAR / ABAJO / CORRER / CUCHILLO en arco por debajo. Botones oscuros con texto.
+-- Grupo compacto en la esquina inferior derecha alrededor de DISPARAR (74): APUNTAR encima a su
+-- izquierda, SALTAR arriba en el borde, CUCHILLO a la izquierda, RECARGAR debajo y CORRER / ABAJO en la esquina.
+-- Nada pasa del 40 % del ancho: el centro (mira y enemigos) queda libre. Tabla y Menú, pequeños,
+-- junto al minimapa. Un solo botón de disparo (el segundo, a la izquierda, tapaba la vista).
 TouchLayout.Buttons = {
-	{ name = "Fire", side = "R", dx = 150, y = -160, size = 92, icon = 0, accent = true, label = "Disparar" },
-	{ name = "Aim", side = "R", dx = 232, y = -232, size = 54, icon = 1, toggle = true, label = "Apuntar" },
-	{ name = "Jump", side = "R", dx = 62, y = -222, size = 50, icon = 6, label = "Saltar" },
-	{ name = "Reload", side = "R", dx = 228, y = -112, size = 48, icon = 2, label = "Recargar" },
-	{ name = "Crouch", side = "R", dx = 168, y = -56, size = 46, icon = 5, toggle = true, label = "Abajo" },
-	{ name = "Sprint", side = "R", dx = 240, y = -46, size = 44, icon = 4, toggle = true, label = "Correr" },
-	{ name = "Melee", side = "R", dx = 294, y = -88, size = 46, icon = 3, label = "Cuchillo" },
-	{ name = "Fire2", side = "L", dx = 250, y = -150, size = 52, icon = 0, accent = true, label = "Disparar" },
-	{ name = "Board", side = "L", dx = 165, y = 92, size = 40, icon = 7, label = "Tabla" },
-	{ name = "Pause", side = "L", dx = 165, y = 140, size = 40, icon = 8, label = "Menú" },
+	{ name = "Fire", side = "R", dx = 100, y = -118, size = 74, icon = 0, accent = true, label = "Disparar" },
+	{ name = "Aim", side = "R", dx = 180, y = -188, size = 48, icon = 1, toggle = true, label = "Apuntar" },
+	{ name = "Jump", side = "R", dx = 40, y = -200, size = 42, icon = 6, label = "Saltar" },
+	{ name = "Reload", side = "R", dx = 168, y = -60, size = 42, icon = 2, label = "Recargar" },
+	{ name = "Melee", side = "R", dx = 226, y = -118, size = 42, icon = 3, toggle = true, label = "Cuchillo" },
+	{ name = "Crouch", side = "R", dx = 36, y = -40, size = 40, icon = 5, toggle = true, label = "Abajo" },
+	{ name = "Sprint", side = "R", dx = 100, y = -30, size = 40, icon = 4, toggle = true, label = "Correr" },
+	{ name = "Board", side = "L", dx = 165, y = 92, size = 34, icon = 7, label = "Tabla" },
+	{ name = "Pause", side = "L", dx = 165, y = 134, size = 34, icon = 8, label = "Menú" },
 } :: { Button }
 
 -- Factor de escala para una pantalla de w x h puntos. Limitado también por el ancho (referencia
