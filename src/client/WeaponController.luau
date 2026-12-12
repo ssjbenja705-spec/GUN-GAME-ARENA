@@ -1374,7 +1374,12 @@ function Weapon.Start()
 				lab.TextColor3 = Color3.new(1, 1, 0)
 				lab.TextSize = 22
 				lab.Parent = sg
+				local cur = 1
 				local function phase(t: string)
+					-- al reaparecer el servidor vuelve a equipar el arma real: se recupera la del recorrido
+					if Weapon.Level ~= cur then
+						Weapon.SetLevel(cur)
+					end
 					lab.Text = string.format("TOUR %s · %s", Weapon.Def.Id, t)
 				end
 				while true do
@@ -1382,12 +1387,14 @@ function Weapon.Start()
 						task.wait(0.5)
 					until canAct()
 					for _, lv in list do
-						Weapon.SetLevel(lv)
+						cur = lv
 						phase("REPOSO")
 						task.wait(5)
 						Input.SetHeld("Aim", true)
 						phase("APUNTA")
-						task.wait(4)
+						task.wait(2)
+						phase("APUNTA")
+						task.wait(2)
 						Input.SetHeld("Aim", false)
 						if Weapon.Def.Reload > 0 then
 							reloadUntil = os.clock() + Weapon.Def.Reload
