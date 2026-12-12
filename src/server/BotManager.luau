@@ -25,11 +25,14 @@ local ctx: any
 -- cada disparo suma temblor (Jitter) y retroceso acumulado (Recoil por disparo seguido). Los rivales
 -- que se mueven y el propio movimiento del bot añaden error. Miss = desvío extra en studs (cuenta
 -- sobre todo de cerca). Reaction = segundos antes de disparar.
+-- Turn = giro máximo del cuerpo (rad/s): el bot no se da la vuelta al instante y solo dispara cuando
+-- ya mira al rival (FaceDeg). Cover = probabilidad de buscar cobertura al recargar o con poca vida.
+-- Ningún bot sabe dónde está un rival que no ha visto u oído: va a la última posición conocida o patrulla.
 local DIFF = {
-	Facil = { Reaction = 1.1, Start = 9, Settle = 1.3, Floor = 2.6, Jitter = 1.5, Recoil = 0.45, Miss = 1.6, Head = 0.05, Fov = 0.2, Strafe = 0.5 },
-	Normal = { Reaction = 0.8, Start = 7.5, Settle = 1.0, Floor = 2.0, Jitter = 1.2, Recoil = 0.4, Miss = 1.2, Head = 0.1, Fov = 0.05, Strafe = 0.8 },
-	Dificil = { Reaction = 0.5, Start = 5.5, Settle = 0.6, Floor = 1.0, Jitter = 0.7, Recoil = 0.25, Miss = 0.9, Head = 0.2, Fov = -0.15, Strafe = 1 },
-	Experto = { Reaction = 0.35, Start = 4.5, Settle = 0.45, Floor = 0.7, Jitter = 0.5, Recoil = 0.2, Miss = 0.7, Head = 0.28, Fov = -0.35, Strafe = 1 },
+	Facil = { Reaction = 1.1, Start = 9, Settle = 1.3, Floor = 2.6, Jitter = 1.5, Recoil = 0.45, Miss = 1.6, Head = 0.05, Fov = 0.2, Strafe = 0.5, Turn = 4, FaceDeg = 12, Cover = 0.2 },
+	Normal = { Reaction = 0.8, Start = 7.5, Settle = 1.0, Floor = 2.0, Jitter = 1.2, Recoil = 0.4, Miss = 1.2, Head = 0.1, Fov = 0.05, Strafe = 0.8, Turn = 6, FaceDeg = 15, Cover = 0.45 },
+	Dificil = { Reaction = 0.5, Start = 5.5, Settle = 0.6, Floor = 1.0, Jitter = 0.7, Recoil = 0.25, Miss = 0.9, Head = 0.2, Fov = -0.15, Strafe = 1, Turn = 8, FaceDeg = 18, Cover = 0.7 },
+	Experto = { Reaction = 0.35, Start = 4.5, Settle = 0.45, Floor = 0.7, Jitter = 0.5, Recoil = 0.2, Miss = 0.7, Head = 0.28, Fov = -0.35, Strafe = 1, Turn = 10, FaceDeg = 20, Cover = 0.85 },
 }
 Bots.Difficulties = DIFF
 
@@ -88,6 +91,12 @@ type Brain = {
 	LastHurtFrom: Vector3?,
 	LastHurtAt: number,
 	Seq: number,
+	LastSeenPos: Vector3?,
+	LastSeenAt: number,
+	PatrolGoal: Vector3?,
+	PatrolUntil: number,
+	CoverPos: Vector3?,
+	CoverAt: number,
 }
 
 local bots: { any } = {}
@@ -215,6 +224,12 @@ local function brainOf(bot: any): Brain
 			LastHurtFrom = nil,
 			LastHurtAt = 0,
 			Seq = 0,
+			LastSeenPos = nil,
+			LastSeenAt = 0,
+			PatrolGoal = nil,
+			PatrolUntil = 0,
+			CoverPos = nil,
+			CoverAt = 0,
 		}
 		brains[bot] = b
 	end
@@ -250,7 +265,7 @@ function BotMethods.LoadCharacter(self: any)
 	align.Mode = Enum.OrientationAlignmentMode.OneAttachment
 	align.Attachment0 = att
 	align.MaxTorque = 1e6
-	align.Responsiveness = 40
+	align.Responsiveness = 18
 	align.Enabled = false
 	align.Parent = hrp
 	char.Parent = folder()
@@ -258,6 +273,7 @@ function BotMethods.LoadCharacter(self: any)
 		hrp:SetNetworkOwner(nil) -- el servidor mueve a los bots
 	end)
 	local b = brainOf(self)
+	align.MaxAngularVelocity = b.Diff.Turn or 6 -- giro limitado: tarda en encarar al rival
 	b.Align = align
 	b.Tracks = {}
 	b.Cur = nil
@@ -503,15 +519,41 @@ local function pickTarget(bot: any, b: Brain, char: Model, hrp: BasePart, eye: V
 	return nil
 end
 
-local function nearestEnemyPos(bot: any, from: Vector3): Vector3?
-	local best, bestD = nil, math.huge
-	for op in ctx.Progression.Participants() do
-		if op ~= bot then
-			local _, _, ohrp = alive(op)
-			if ohrp then
-				local d = (ohrp.Position - from).Magnitude
-				if d < bestD then
-					best, bestD = ohrp.Position, d
+-- Adónde ir sin rival a la vista, solo con lo que el bot sabe: última posición donde vio a alguien
+-- (8 s), de dónde le dispararon (5 s) o un punto de patrulla al azar (aparición), sin «ver» a través
+-- de las paredes. Sustituye al antiguo «ir al enemigo más cercano», que era información imposible.
+local function knownGoal(b: Brain, from: Vector3, now: number): Vector3?
+	if b.LastSeenPos and now - b.LastSeenAt < 8 and (b.LastSeenPos - from).Magnitude > 4 then
+		return b.LastSeenPos
+	end
+	if b.LastHurtFrom and now - b.LastHurtAt < 5 then
+		return b.LastHurtFrom
+	end
+	if not b.PatrolGoal or now > b.PatrolUntil or (b.PatrolGoal - from).Magnitude < 6 then
+		local spawns = ctx.Map.Spawns()
+		if #spawns > 0 then
+			b.PatrolGoal = spawns[rng:NextInteger(1, #spawns)].Position
+			b.PatrolUntil = now + 10 + rng:NextNumber() * 8
+		end
+	end
+	return b.PatrolGoal
+end
+
+-- Cobertura: punto cercano (6–12 studs) que el rival no puede ver desde su cabeza
+local function findCover(char: Model, hrp: BasePart, tchar: Model, teye: Vector3): Vector3?
+	local best, bestScore = nil, math.huge
+	for i = 0, 7 do
+		local a = i * math.pi / 4 + rng:NextNumber() * 0.3
+		local d = 6 + rng:NextNumber() * 6
+		local p = hrp.Position + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+		-- el camino hasta el punto debe estar libre y el punto, tapado para el rival
+		local path = cast(hrp.Position, p - hrp.Position, { char, tchar })
+		if not path then
+			local r = cast(teye, p - teye, { char, tchar })
+			if r and (r.Position - p).Magnitude > 1.5 then
+				local score = d + (p - teye).Magnitude * -0.05
+				if score < bestScore then
+					best, bestScore = p, score
 				end
 			end
 		end
@@ -661,6 +703,10 @@ local function think(bot: any, b: Brain, now: number)
 		sight = 160
 	end
 	local target, tpos = pickTarget(bot, b, char, hrp, eye, sight)
+	if target and tpos then
+		b.LastSeenPos = tpos
+		b.LastSeenAt = now
+	end
 	if target ~= b.Target then
 		b.Target = target
 		b.SeenAt = now
@@ -714,6 +760,22 @@ local function think(bot: any, b: Brain, now: number)
 		if mv.Magnitude > 0.05 then
 			moveTo = hrp.Position + mv.Unit * 6
 		end
+		-- recargando o con poca vida: buscar cobertura (según la dificultad) en vez de quedarse plantado
+		local low = hum.Health < hum.MaxHealth * 0.4
+		if not melee and (reloading or low) then
+			if now - b.CoverAt > 1.2 then
+				b.CoverAt = now
+				local tchar = target.Character :: Model?
+				local th = tchar and tchar:FindFirstChild("Head") :: BasePart?
+				b.CoverPos = if tchar and th and rng:NextNumber() < (b.Diff.Cover or 0.4) then findCover(char, hrp, tchar, th.Position) else nil
+			end
+			if b.CoverPos then
+				moveTo = b.CoverPos
+				speed = GameConfig.SprintSpeed
+			end
+		else
+			b.CoverPos = nil
+		end
 		if melee then
 			speed = GameConfig.SprintSpeed
 		end
@@ -723,7 +785,11 @@ local function think(bot: any, b: Brain, now: number)
 			b.PauseUntil = now + 0.25 + rng:NextNumber() * 0.45
 			b.Streak = 0
 		end
-		if now >= b.ReactAt and now >= b.PauseUntil and now >= b.NextShot and not reloading then
+		-- solo dispara si su cuerpo ya mira al rival (el giro está limitado por la dificultad)
+		local facing = hrp.CFrame.LookVector
+		local facingDot = Vector3.new(facing.X, 0, facing.Z).Unit:Dot(fwd)
+		local faced = facingDot >= math.cos(math.rad(b.Diff.FaceDeg or 15))
+		if faced and now >= b.ReactAt and now >= b.PauseUntil and now >= b.NextShot and not reloading then
 			if melee then
 				if (tpos - eye).Magnitude <= def.Range then
 					shoot(bot, b, char, eye, target, def)
@@ -756,13 +822,8 @@ local function think(bot: any, b: Brain, now: number)
 			b.Align.Enabled = false
 		end
 		speed = GameConfig.SprintSpeed
-		local goal = nearestEnemyPos(bot, hrp.Position)
-		if not goal then
-			local spawns = ctx.Map.Spawns()
-			if #spawns > 0 then
-				goal = spawns[rng:NextInteger(1, #spawns)].Position
-			end
-		end
+		speed = if b.LastSeenPos and now - b.LastSeenAt < 8 then GameConfig.SprintSpeed else GameConfig.WalkSpeed
+		local goal = knownGoal(b, hrp.Position, now)
 		if goal then
 			local stale = not b.Path or not b.PathGoal or (b.PathGoal - goal).Magnitude > 20 or now - b.PathAt > 4
 			if stale and now - b.PathAt > 1.2 then
