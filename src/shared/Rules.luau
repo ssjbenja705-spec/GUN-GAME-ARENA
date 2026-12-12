@@ -95,4 +95,24 @@ function Rules.FormatTime(sec: number): string
 	return string.format("%02d:%02d", sec // 60, sec % 60)
 end
 
+-- Asistencias: quién (sin contar al que remató) hizo al menos `frac` de la vida máxima de la víctima
+-- en los últimos `window` segundos. log = { [atacante] = { { a = daño, t = momento }, ... } }
+function Rules.Assisters(log: { [any]: { { a: number, t: number } } }, killer: any, now: number, maxHealth: number, window: number, frac: number): { any }
+	local out = {}
+	for who, list in log do
+		if who ~= killer then
+			local sum = 0
+			for _, e in list do
+				if now - e.t <= window then
+					sum += e.a
+				end
+			end
+			if sum >= maxHealth * frac then
+				table.insert(out, who)
+			end
+		end
+	end
+	return out
+end
+
 return Rules

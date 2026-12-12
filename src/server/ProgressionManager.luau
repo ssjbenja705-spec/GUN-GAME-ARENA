@@ -30,6 +30,7 @@ export type PState = {
 	MeleeKills: number,
 	Headshots: number,
 	Demoted: number,
+	Assists: number,
 	KillTimes: { number },
 	LastLevelShot: string?,
 	Medals: { [string]: number },
@@ -76,6 +77,7 @@ function Progression.Begin(players: { Player })
 			MeleeKills = 0,
 			Headshots = 0,
 			Demoted = 0,
+			Assists = 0,
 			KillTimes = {},
 			Medals = {},
 			Emblem = eq.Emblem or "EmbMira",
@@ -320,6 +322,28 @@ function Progression.OnDeath(victim: Player, killer: Player?, info: KillInfo?)
 		end
 		ctx.Match.SetNearWin(true)
 	end
+end
+
+-- asistencia: puntos siempre; cada GameConfig.AssistsPerLevel sube un arma, pero nunca al último
+-- nivel por esta vía (la victoria y el desafío final se ganan con una baja)
+function Progression.OnAssist(p: Player, victim: Player)
+	if not ctx.Match.IsLive() then
+		return
+	end
+	local st = active[p]
+	if not st or p == victim then
+		return
+	end
+	st.Assists += 1
+	st.Score += GameConfig.Score.Assist
+	ctx.Announcement.Event(p, { k = "Toast", text = string.format("ASISTENCIA · %s  +%d", victim.DisplayName, GameConfig.Score.Assist) })
+	local total = WeaponConfig.Count()
+	if st.Assists % GameConfig.AssistsPerLevel == 0 and st.Level < total - 1 then
+		setLevel(p, st, st.Level + 1)
+		local nw = WeaponConfig.Get(st.Level)
+		ctx.Announcement.Event(p, { k = "LevelUp", level = st.Level, total = total, weapon = nw.Id, name = nw.Name, final = false })
+	end
+	ctx.Scoreboard.MarkDirty()
 end
 
 function Progression.Disconnect(p: Player)

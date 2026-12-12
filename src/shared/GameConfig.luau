@@ -72,6 +72,11 @@ local GameConfig = {
 	MeleeDamage = 100,
 	MeleeConeDot = 0.55,
 	SuicideDemotes = false,
+	-- asistencias (25 % o más de la vida de quien murió en los últimos 5 s): cada AssistsPerLevel suben
+	-- un arma; nunca dan la victoria (el último nivel exige una baja)
+	AssistWindow = 5,
+	AssistFraction = 0.25,
+	AssistsPerLevel = 2,
 
 	-- Personaje
 	MaxHealth = 100,
@@ -108,7 +113,7 @@ local GameConfig = {
 	},
 
 	-- Puntuación (independiente del progreso)
-	Score = { Kill = 100, Headshot = 25, Melee = 150, FirstBlood = 50, MultiKill = 50, Revenge = 50, Win = 500 },
+	Score = { Kill = 100, Headshot = 25, Melee = 150, FirstBlood = 50, MultiKill = 50, Revenge = 50, Assist = 40, Win = 500 },
 
 	-- Progresión de cuenta
 	XP = { Match = 100, Completed = 150, Kill = 25, Win = 500, PlaceBonus = { 300, 200, 100 } },

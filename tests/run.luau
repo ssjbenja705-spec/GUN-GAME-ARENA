@@ -72,6 +72,17 @@ local Rules = requireShared("Rules")
 local function row(id, lvl, k, at, d, con)
 	return { UserId = id, Name = "P" .. id, Level = lvl, Kills = k, Deaths = d or 0, Score = 0, LevelAt = at or 0, Connected = con ~= false }
 end
+test("asistencias: 25 % en 5 s, sin contar al que remata", function()
+	local log = {
+		A = { { a = 30, t = 9 } }, -- 30 % reciente: asiste
+		B = { { a = 10, t = 9 }, { a = 10, t = 9.5 } }, -- 20 %: no llega
+		C = { { a = 60, t = 1 } }, -- hace 9 s: caducó
+		K = { { a = 50, t = 9.8 } }, -- el que remató
+	}
+	local r = Rules.Assisters(log, "K", 10, 100, 5, 0.25)
+	eq(#r, 1, "asistentes")
+	eq(r[1], "A", "asistente")
+end)
 test("clasificación: nivel primero", function()
 	local r = Rules.Sort({ row(1, 5, 10), row(2, 7, 2) })
 	eq(r[1].UserId, 2)

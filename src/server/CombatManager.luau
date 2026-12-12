@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Root = ReplicatedStorage:WaitForChild("GunGame")
 local Shared = Root:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
+local Rules = require(Shared.Rules)
 local WeaponConfig = require(Shared.WeaponConfig)
 local WeaponRig = require(Shared.WeaponRig)
 local UIConfig = require(Shared.UIConfig)
@@ -38,6 +39,8 @@ type HitRec = { Attacker: Player, Info: any, T: number }
 
 local wstate: { [Player]: WState } = {}
 local lastHit: { [Player]: HitRec } = {}
+-- daño recibido por víctima y atacante (para asistencias)
+local dmgLog: { [Player]: { [Player]: { { a: number, t: number } } } } = {}
 local deathHandled: { [Humanoid]: boolean } = {}
 
 type Proj = { Owner: Player, Pos: Vector3, Vel: Vector3, Level: number, ShotId: string, T0: number, Dist: number }
@@ -139,6 +142,20 @@ function Combat.Damage(attacker: Player, victim: Player, hum: Humanoid, amount: 
 		return
 	end
 	lastHit[victim] = { Attacker = attacker, Info = info, T = os.clock() }
+	local log = dmgLog[victim]
+	if not log then
+		log = {}
+		dmgLog[victim] = log
+	end
+	local list = log[attacker]
+	if not list then
+		list = {}
+		log[attacker] = list
+	end
+	table.insert(list, { a = math.min(amount, hum.Health), t = os.clock() })
+	if #list > 30 then
+		table.remove(list, 1)
+	end
 	local vw = getW(victim)
 	vw.LastDamaged = os.clock()
 	hum:TakeDamage(amount)
@@ -267,7 +284,14 @@ function Combat.OnSpawned(p: Player, char: Model)
 			killer = rec.Attacker
 			info = rec.Info
 		end
+		local log = dmgLog[p]
+		dmgLog[p] = nil
 		ctx.Progression.OnDeath(p, killer, info)
+		if log and killer then
+			for _, a in Rules.Assisters(log, killer, os.clock(), hum.MaxHealth, GameConfig.AssistWindow, GameConfig.AssistFraction) do
+				ctx.Progression.OnAssist(a, p)
+			end
+		end
 		task.delay(5, function()
 			deathHandled[hum] = nil
 		end)
@@ -655,6 +679,7 @@ end
 function Combat.Reset()
 	wstate = {}
 	lastHit = {}
+	dmgLog = {}
 	projectiles = {}
 	lastSweep = os.clock()
 end
