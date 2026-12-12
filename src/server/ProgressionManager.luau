@@ -204,7 +204,7 @@ function Progression.OnDeath(victim: Player, killer: Player?, info: KillInfo?)
 
 	ctx.Announcement.Event(victim, { k = "Died", by = k.DisplayName, byId = k.UserId, level = vst.Level, text = string.format(MSG.KilledBy, k.DisplayName) })
 	local weapon = WeaponConfig.Get(info.Level)
-	ctx.Announcement.All({ k = "Feed", killer = k.DisplayName, victim = victim.DisplayName, weapon = if info.Melee then "CONTACTO" else weapon.Name, head = info.Head, melee = info.Melee, color = weapon.Color })
+	ctx.Announcement.All({ k = "Feed", killer = k.DisplayName, victim = victim.DisplayName, weapon = if info.Melee then "CUCHILLO" else weapon.Name, head = info.Head, melee = info.Melee, color = weapon.Color })
 
 	local first = ctx.Announcement.TryFirstBlood()
 	if first then

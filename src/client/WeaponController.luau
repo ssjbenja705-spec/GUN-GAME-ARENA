@@ -73,6 +73,14 @@ local speedNow = GameConfig.WalkSpeed
 local airborneSince: number? = nil
 local triggerArmed = true
 local pendingShot = false -- pulsación guardada: dispara aunque el botón se suelte en el mismo fotograma
+-- cuchillo equipable (tecla de Ajustes / botón «Cuchillo»): se saca y se guarda; con él en la mano,
+-- DISPARAR da un tajo validado por el servidor (mismo alcance, cono y regla de humillación)
+Weapon.KnifeOut = false
+local knifeVM: Model? = nil
+local knifeT = 1 -- 0 → 1 al sacarlo
+local knifeAtkT = 1 -- 0 → 1 durante un tajo
+local knifeDir = 1 -- alterna tajo lateral y estocada
+local setKnife: (boolean, boolean?) -> ()
 
 local function weaponsFolder(): Instance
 	return Root:WaitForChild("Assets"):WaitForChild("Weapons")
@@ -408,6 +416,9 @@ function Weapon.SetLevel(level: number, ammo: number?, isLevelUp: boolean?)
 		end
 	end
 	Cam.AimFov = def.AimFov
+	if def.Mode == "knives" and Weapon.KnifeOut then
+		setKnife(false) -- el nivel final ya son cuchillos
+	end
 	setAmmo(ammo or def.Mag)
 	Weapon.Changed:Fire(def, level)
 end
@@ -472,6 +483,9 @@ local function canAct(): boolean
 end
 
 function Weapon.Reload()
+	if Weapon.KnifeOut then
+		return
+	end
 	local def = Weapon.Def
 	if not canAct() or os.clock() < reloadUntil or Weapon.Ammo >= def.Mag or def.Reload <= 0 then
 		return
@@ -522,6 +536,9 @@ local function knifeSwing(origin: Vector3, dir: Vector3)
 end
 
 local function shoot(charge: number?)
+	if Weapon.KnifeOut then
+		return
+	end
 	local def = Weapon.Def
 	if Weapon.Ammo <= 0 then
 		Audio.Play("Empty")
@@ -609,12 +626,72 @@ local function melee()
 	Remotes.Event("Action"):FireServer("Melee", camera.CFrame.LookVector)
 end
 
+setKnife = function(on: boolean, silent: boolean?)
+	if on and Weapon.Def.Mode == "knives" then
+		return
+	end
+	if Weapon.KnifeOut == on then
+		return
+	end
+	Weapon.KnifeOut = on
+	;(Input :: any).KnifeOn = on
+	if Input.RefreshTouch then
+		Input.RefreshTouch()
+	end
+	if knifeVM then
+		knifeVM:Destroy()
+		knifeVM = nil
+	end
+	if on then
+		local tpl = weaponsFolder():FindFirstChild(GameConfig.KnifeModel) :: Model?
+		if tpl then
+			knifeVM = prepVM(tpl, "GGKnifeVM")
+		end
+		knifeT, knifeAtkT = 0, 1
+		Cam.Aiming = false
+		chargeStart = nil
+		burstLeft = 0
+		Weapon.Charge:Fire(0)
+	else
+		equipT = 0
+	end
+	if not silent then
+		Audio.Play("Equip", if on then 1.3 else 1)
+		Remotes.Event("Action"):FireServer("Knife", on)
+	end
+end
+Weapon.SetKnife = setKnife
+
+local function knifeAttack()
+	if not canAct() or knifeT < 0.8 or os.clock() - lastMelee < GameConfig.MeleeCooldown then
+		return
+	end
+	lastMelee = os.clock()
+	knifeAtkT = 0
+	knifeDir = -knifeDir
+	Audio.Play("Melee", 1 + (math.random() - 0.5) * 0.1)
+	local look = camera.CFrame.LookVector
+	local side = knifeDir
+	task.delay(0.09, function()
+		Effects.Slash(camera.CFrame.Position + camera.CFrame.LookVector * 3, camera.CFrame.LookVector, side)
+	end)
+	Remotes.Event("Action"):FireServer("Melee", look)
+end
+
 local function onAction(name: string, began: boolean)
 	local def = Weapon.Def
 	if name == "Reload" and began then
 		Weapon.Reload()
 	elseif name == "Melee" and began then
-		melee()
+		if def.Mode == "knives" then
+			melee()
+		elseif canAct() then
+			setKnife(not Weapon.KnifeOut)
+		end
+	elseif name == "Fire" and Weapon.KnifeOut then
+		if began then
+			knifeAttack()
+		end
 	elseif name == "Crouch" then
 		Cam.Crouching = began
 		if began then
@@ -808,7 +885,41 @@ local function updateVM(dt: number)
 	local handR: CFrame
 	local handL: CFrame
 	local showMag = false
-	if def.Mode == "knives" and vmL then
+	local knifeOn = Weapon.KnifeOut and knifeVM ~= nil
+	if knifeOn then
+		-- cuchillo: sacar (0,3 s, sube girando desde abajo), reposo con la hoja al frente y ataque en tres
+		-- tiempos: preparación 0–20 %, tajo 20–45 %, recuperación 45–100 % (0,42 s en total)
+		knifeT = math.min(1, knifeT + dt / 0.3)
+		knifeAtkT = math.min(1, knifeAtkT + dt / 0.42)
+		local ke = 1 - (1 - knifeT) ^ 3
+		local kEquip = CFrame.new(0.25 * (1 - ke), -0.9 * (1 - ke), 0.2 * (1 - ke)) * CFrame.Angles(math.rad(-70) * (1 - ke), 0, math.rad(40) * (1 - ke))
+		local idle = CFrame.new(0.52, -0.58, -1.0) * CFrame.Angles(math.rad(-6), math.rad(14), math.rad(-28))
+		local wind, strike
+		if knifeDir > 0 then
+			-- tajo lateral de derecha a izquierda
+			wind = CFrame.new(0.75, -0.35, -0.85) * CFrame.Angles(math.rad(10), math.rad(45), math.rad(-60))
+			strike = CFrame.new(-0.25, -0.5, -1.45) * CFrame.Angles(math.rad(-15), math.rad(-35), math.rad(-10))
+		else
+			-- estocada al frente
+			wind = CFrame.new(0.4, -0.8, -0.7) * CFrame.Angles(math.rad(-30), math.rad(10), math.rad(-18))
+			strike = CFrame.new(0.08, -0.38, -1.7) * CFrame.Angles(math.rad(4), math.rad(-4), math.rad(-25))
+		end
+		local function ease(x: number): number
+			x = math.clamp(x, 0, 1)
+			return x * x * (3 - 2 * x)
+		end
+		local t = knifeAtkT
+		local pose = if t < 0.2
+			then idle:Lerp(wind, ease(t / 0.2))
+			elseif t < 0.45 then wind:Lerp(strike, 1 - (1 - (t - 0.2) / 0.25) ^ 3)
+			else strike:Lerp(idle, ease((t - 0.45) / 0.55))
+		final = camera.CFrame * pose * sway * bob * breathe * sprintPose:Lerp(CFrame.identity, 0.5) * kEquip
+		;(knifeVM :: Model):PivotTo(final)
+		vm:PivotTo(final * CFrame.new(0, -40, 0)) -- el arma de fuego queda guardada
+		handR = final * CFrame.new(0, 0.05, 0.2) * CFrame.Angles(math.rad(-6), 0, 0)
+		-- izquierda baja y relajada, casi fuera de pantalla
+		handL = camera.CFrame * CFrame.new(-0.75, -1.3, -0.75) * CFrame.Angles(math.rad(70), math.rad(-10), math.rad(25))
+	elseif def.Mode == "knives" and vmL then
 		-- cuchillos dobles: uno en cada mano, hoja hacia delante; cada ataque alterna de mano
 		swingT = math.min(1, swingT + dt / 0.28)
 		local s = math.sin(swingT * math.pi)
@@ -904,7 +1015,7 @@ local function updateVM(dt: number)
 				local grip = (P.Grip :: any)[n]
 				local relax = (P.Relax :: any)[n]
 				local ang = { grip[1], grip[2], grip[3] }
-				if side == "R" and n == "I" and def.Mode ~= "knives" then
+				if side == "R" and n == "I" and def.Mode ~= "knives" and not knifeOn then
 					local tr = (P.Trigger :: any).I
 					local off = if Cam.Sprinting and aimBlend < 0.1 then 1 else 0
 					ang = { tr[1] * (1 - 0.6 * off), tr[2] * (1 - 0.7 * off) + 0.35 * shotPull, tr[3] * (1 - 0.7 * off) + 0.2 * shotPull }
@@ -999,7 +1110,14 @@ local function updateVM(dt: number)
 	end
 	for _, d in vm:GetDescendants() do
 		if d:IsA("BasePart") then
-			d.LocalTransparencyModifier = if hide then 1 else 0
+			d.LocalTransparencyModifier = if hide or knifeOn then 1 else 0
+		end
+	end
+	if knifeVM then
+		for _, d in knifeVM:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = if hide then 1 else 0
+			end
 		end
 	end
 end
@@ -1025,10 +1143,16 @@ local function step(dt: number)
 	end
 	sendLook()
 	updateMovement(dt)
-	Cam.Aiming = Input.IsHeld("Aim") and canAct() and not Cam.Sprinting
+	Cam.Aiming = Input.IsHeld("Aim") and canAct() and not Cam.Sprinting and not Weapon.KnifeOut
 	updateVM(dt)
 	Weapon.Spread = currentSpread()
 	if not canAct() then
+		return
+	end
+	if Weapon.KnifeOut then
+		if Input.IsHeld("Fire") then
+			knifeAttack() -- mantener pulsado encadena tajos al ritmo del enfriamiento
+		end
 		return
 	end
 	local def = Weapon.Def
@@ -1073,6 +1197,7 @@ function Weapon.Activate(v: boolean)
 		equipT = 0
 		speedNow = GameConfig.WalkSpeed
 	else
+		setKnife(false, true)
 		clearVM()
 		if arms then
 			arms.Parent = nil
@@ -1114,6 +1239,7 @@ function Weapon.Start()
 		end
 	end)
 	player.CharacterAdded:Connect(function(char)
+		setKnife(false, true) -- el personaje nuevo aparece con el arma de fuego
 		local hum = char:WaitForChild("Humanoid") :: Humanoid
 		if arms then
 			arms:Destroy()

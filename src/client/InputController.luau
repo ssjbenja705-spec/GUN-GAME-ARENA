@@ -179,7 +179,7 @@ function Input.RefreshTouch()
 				btn.Position = UDim2.new(if right then 1 else 0, (if right then -b.dx else b.dx) * k, if b.y < 0 then 1 else 0, b.y * k)
 				btn.Size = UDim2.fromOffset(size, size)
 				local action = if b.name == "Fire2" then "Fire" else b.name
-				local on = b.toggle and held[action] == true
+				local on = b.toggle and (held[action] == true or (action == "Melee" and (Input :: any).KnifeOn == true))
 				btn.BackgroundColor3 = if on then UI.Accent else DARK
 				btn.BackgroundTransparency = if on then 1 - 0.6 * op else 1 - 0.42 * op
 				local stroke = btn:FindFirstChildOfClass("UIStroke")

@@ -187,7 +187,9 @@ local function attachWorldWeapon(p: Player, level: number)
 	local w = WeaponConfig.Get(level)
 	char:SetAttribute("WeaponId", w.Id)
 	char:SetAttribute("GGLevel", level)
-	local template = weaponsFolder():FindFirstChild(w.Id) :: Model?
+	-- con el cuchillo en la mano, los demás ven el cuchillo (modelo del nivel final)
+	local shown = if char:GetAttribute("GGKnife") then GameConfig.KnifeModel else w.Id
+	local template = (weaponsFolder():FindFirstChild(shown) or weaponsFolder():FindFirstChild(w.Id)) :: Model?
 	local hand = char:FindFirstChild("RightHand") :: BasePart?
 	if not template or not hand then
 		return
@@ -326,6 +328,9 @@ local function onFire(p: Player, packet: any)
 		return -- disparo con un equipamiento que ya no tiene (cambio de nivel en tránsito)
 	end
 	local def = WeaponConfig.Get(w.Level)
+	if char:GetAttribute("GGKnife") and def.Mode ~= "knives" then
+		return -- con el cuchillo sacado no se dispara
+	end
 	local origin = packet.o
 	if not ctx.AntiExploit.IsVector(origin) then
 		ctx.AntiExploit.Strike(p, "origen")
@@ -518,6 +523,13 @@ local function onAction(p: Player, kind: any, arg: any)
 			w.ReloadUntil = now + def.Reload
 			ctx.Announcement.Event(p, { k = "Reload", time = def.Reload })
 			Remotes.Unreliable("Fx"):FireAllClients({ t = "reload", u = p.UserId })
+		end
+	elseif kind == "Knife" then
+		-- sacar / guardar el cuchillo: solo cambia el modelo visible y bloquea los disparos
+		local want = arg == true
+		if (char:GetAttribute("GGKnife") == true) ~= want then
+			char:SetAttribute("GGKnife", want)
+			attachWorldWeapon(p, w.Level)
 		end
 	elseif kind == "Melee" then
 		if now - w.LastMelee < GameConfig.MeleeCooldown then
