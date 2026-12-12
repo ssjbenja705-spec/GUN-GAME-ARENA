@@ -312,3 +312,35 @@ def render_preview(path, target, dist, height, res=640):
     scn.camera = cam
     scn.render.filepath = path
     bpy.ops.render.render(write_still=True)
+
+
+def cover_from_json(map_id, style="crates"):
+    """Cobertura propuesta por tools/place_cover.luau (assets/blender/cover/<Id>.json): piezas de 9,2 × 4,6 × 9
+    studs en coordenadas de Roblox (x, z; y = suelo). Se construye sin la escala del mapa."""
+    import json, os, random
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cover", map_id + ".json")
+    if not os.path.isfile(p):
+        return 0
+    with open(p, encoding="utf-8") as f:
+        pts = json.load(f)
+    saved = _xf[0]
+    _xf[0] = Matrix.Identity(4)
+    for c in pts:
+        rnd = random.Random(int(c["x"] * 31 + c["z"] * 17))
+        push(c["x"], -c["z"], c["g"], c["yaw"])
+        if style == "crates":
+            s = 4.5
+            for i in range(4):
+                ox = -(s + 0.2) / 2 + (i % 2) * (s + 0.2)
+                oz = (i // 2) * s
+                col = rnd.choice(("#8a6a3c", "#7a5a34", "#94733f"))
+                part("CoverCrate", "Block", (ox, 0, oz + s / 2), (s, s, s), col, "WoodPlanks", scale="none")
+            part("CoverStrap", "Block", (0, 0, s * 2 + 0.05), (s * 2 + 0.3, 0.3, 0.1), "#3a3a36", "Fabric", collide=False, scale="none")
+        else:  # "locker": taquilla de cubierta del yate
+            part("CoverLocker", "Block", (0, 0, 4.0), (9.2, 4.6, 8.0), "#ece8df", "SmoothPlastic", scale="none")
+            part("CoverLockerTop", "Block", (0, 0, 8.15), (9.6, 5.0, 0.3), "#8a6a4a", "Wood", scale="none")
+            part("CoverLockerStripe", "Block", (0, 0, 2.0), (9.3, 4.7, 0.4), "#2f5a8a", "SmoothPlastic", collide=False, scale="none")
+        pop()
+    _xf[0] = saved
+    print(f"[GG] {map_id}: {len(pts)} coberturas añadidas")
+    return len(pts)

@@ -88,3 +88,24 @@ Revisión del código con `grep` y lectura de los gestores del servidor.
   - Prueba59: 11,7 % (máximo 221).
   - MareaNegra: 13,2 % (máximo 380).
 - **No comprobado:** la grilla de 5 studs y el máximo de 3 entradas por zona; requiere revisión manual.
+
+## Líneas de visión largas en los otros mapas (12-12-2026)
+- `tools/sightlines.luau` ahora mide solo la vista útil: termina en el último punto pisable. Antes también contaba el mar y el valle.
+- **Herramienta nueva:** `lune run tools/place_cover.luau <Id> [n]`.
+  - Elige, con un algoritmo voraz, dónde poner pilas de cajas de 9,2 × 4,6 × 9 studs.
+  - Condiciones: suelo plano, 6 studs libres alrededor y más de 12 studs de las apariciones.
+  - Guarda los puntos en `assets/blender/cover/<Id>.json`. Blender los construye con `cover_from_json`; en MareaNegra son taquillas de cubierta.
+  - Cada ejecución añade puntos a los que ya hay. Hay que reconstruir en Blender entre una ronda y la siguiente.
+
+| Mapa | Rayos de más de 120 studs, antes | Después | Coberturas |
+|---|---|---|---|
+| Frontera | 7,7 % | 5,5 % | 24 |
+| Prueba59 | 11,2 % | 4,4 % | 22 |
+| MareaNegra | 5,3 % | 4,9 % | 2 |
+| Mirador | 0,9 % | sin cambios | — |
+
+- **Lo que queda:** pasillos estrechos donde no caben coberturas con paso libre alrededor:
+  - Frontera: carriles entre trenes y la calle larga de 316 studs.
+  - MareaNegra: cubiertas laterales del yate.
+  - Cortarlos exigiría rediseñar la planta.
+- **No comprobado:** si los bots rodean bien las cajas nuevas.

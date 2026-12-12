@@ -609,6 +609,7 @@ def map_marea():
             # cubierta inferior
             (-66, 0, 1), (-30, 0, 1), (8, 0, 1), (40, 0, 1), (-70, -10, 1), (34, 8, 1), (-36, 12, 1)):
         spawn(x, y, z)
+    cover_from_json("MareaNegra", "locker")
     bounds(-100, -38, -6, 100, 38, 60)
     skip = "YS_Canopy,YS_FasciaUpper,YS_FasciaBlueUpper,YS_FasciaSun,YS_FasciaBlueSun,YS_FasciaBridge,YS_FasciaBlueBridge"
     return {"MareaNegra": {"KillY": -3, "SkinSkip": skip}}

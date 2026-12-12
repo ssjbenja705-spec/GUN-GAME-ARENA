@@ -95,14 +95,16 @@ for _, entry in fs.readDir("src/server") do
 			return tmin
 		end
 		local step = 8
+		local ky = m:GetAttribute("KillY") or -50
 		local worst, worstAt, over, total = 0, nil, 0, 0
 		local hot = {}
+		local rows = {}
 		local x = B[1] + step / 2
 		while x < B[4] do
 			local z = B[3] + step / 2
 			while z < B[6] do
 				local g = ground(x, z, 13)
-				if g and g > (m:GetAttribute("KillY") or -50) then
+				if g and g > ky then
 					local o = { x = x, y = g + 5, z = z }
 					-- descartar puntos dentro de un sólido
 					local inside = false
@@ -120,10 +122,29 @@ for _, entry in fs.readDir("src/server") do
 							local tx = if d.x > 1e-9 then (B[4] - o.x) / d.x elseif d.x < -1e-9 then (B[1] - o.x) / d.x else math.huge
 							local tz = if d.z > 1e-9 then (B[6] - o.z) / d.z elseif d.z < -1e-9 then (B[3] - o.z) / d.z else math.huge
 							local t = cast(o, d, math.min(tx, tz))
+							-- la vista útil termina en el último punto pisable (con suelo por encima de KillY)
+							local seen, sAt = 0, 4
+							while sAt <= t do
+								local gx = ground(o.x + d.x * sAt, o.z + d.z * sAt, o.y + 2)
+								if gx and gx > ky then
+									seen = sAt
+								end
+								sAt += 4
+							end
+							t = seen
 							total += 1
 							if t > 120 then
 								over += 1
-								local key = string.format("x%.0f z%.0f dir%d len%.0f", math.floor(o.x / 32) * 32, math.floor(o.z / 16) * 16, k * 22.5, math.floor(t / 20) * 20)
+								if k % 4 == 0 then
+									local key2 = if k % 8 == 0 then string.format("fila z=%.0f (eje X)", o.z) else string.format("columna x=%.0f (eje Z)", o.x)
+									rows[key2] = rows[key2] or { 0, math.huge, -math.huge }
+									local r = rows[key2]
+									r[1] += 1
+									local along = if k % 8 == 0 then o.x else o.z
+									r[2] = math.min(r[2], along)
+									r[3] = math.max(r[3], along)
+								end
+								local key = string.format("x%.0f z%.0f dir%d len%.0f", math.floor(o.x / 24) * 24, math.floor(o.z / 24) * 24, k * 22.5, math.floor(t / 20) * 20)
 								hot[key] = (hot[key] or 0) + 1
 							end
 							if t > worst then
@@ -135,6 +156,19 @@ for _, entry in fs.readDir("src/server") do
 				z += step
 			end
 			x += step
+		end
+		if process.env.GG_ROWS then
+			local rl = {}
+			for k2, v in rows do
+				table.insert(rl, { k2, v })
+			end
+			table.sort(rl, function(a, b)
+				return a[2][1] > b[2][1]
+			end)
+			for i2 = 1, math.min(14, #rl) do
+				print(string.format("    %s: %d rayos, desde %.0f a %.0f", rl[i2][1], rl[i2][2][1], rl[i2][2][2], rl[i2][2][3]))
+			end
+			hot = {}
 		end
 		local hl = {}
 		for k2, v in hot do
