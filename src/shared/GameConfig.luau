@@ -55,11 +55,11 @@ local GameConfig = {
 	IntroFlyover = 5.5, -- segundos de sobrevuelo cinematográfico antes de la cuenta
 
 	-- Partida
-	MatchDuration = 600, -- 10 minutos
+	MatchDuration = 360, -- 6 minutos (rondas cortas: más partidas por sesión)
 	VictoryDuration = 7,
 	ResultsDuration = 18,
 	RespawnDelay = 3,
-	SpawnProtection = 2.5, -- termina antes si el jugador dispara
+	SpawnProtection = 2, -- termina antes si el jugador dispara
 	ReconnectGrace = 90, -- segundos para recuperar el progreso si se reconecta al mismo servidor
 	NearWinOffset = 0, -- 0 = avisar al llegar al último nivel
 
@@ -82,6 +82,9 @@ local GameConfig = {
 	AimWalkMultiplier = 0.7,
 	JumpHeight = 7.2,
 	AccelTime = 0.18, -- tiempo de aceleración arcade
+	SlideTime = 0.6, -- deslizamiento: agacharse mientras se esprinta
+	SlideCooldown = 1.2,
+	SlideBoost = 1.3, -- velocidad inicial del deslizamiento respecto al esprint
 	OutOfBoundsGrace = 3,
 	AllowThirdPerson = false,
 

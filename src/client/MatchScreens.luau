@@ -373,7 +373,7 @@ function MS.Start()
 	UI.List(nil, 10).Parent = refs.resBody
 	local bar = UI.New("Frame", { Size = UDim2.new(1, 0, 0, 50), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), BackgroundTransparency = 1, Parent = rp }, { UI.List(Enum.FillDirection.Horizontal, 10) })
 	refs.resTimer = UI.Text({ Text = "", Size = 14, TextColor3 = C.Dim, LayoutOrder = 3, Box = UDim2.fromOffset(300, 48), Parent = bar })
-	UI.Button({ Text = "JUGAR OTRA", Size = UDim2.fromOffset(220, 48), LayoutOrder = 1, Parent = bar, OnClick = function()
+	UI.Button({ Text = "JUGAR OTRA VEZ", Size = UDim2.fromOffset(220, 48), LayoutOrder = 1, Parent = bar, OnClick = function()
 		State.Request("Queue")
 		if MS.OnPlayAgain then
 			MS.OnPlayAgain()

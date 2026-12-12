@@ -49,6 +49,17 @@ local vm: Model? = nil
 local arms: Model? = nil
 local seq = 0
 local lastShot = 0
+-- retroceso aprendible: cada arma sigue siempre el mismo dibujo horizontal (85 %) con un 15 % de azar;
+-- el dibujo empieza de nuevo tras 0,35 s sin disparar
+local recoilN, recoilPrev = 0, 0
+local function recoilPattern(id: string, n: number): number
+	local seed = 0
+	for i = 1, #id do
+		seed += string.byte(id, i) * i
+	end
+	return math.sin(n * 0.85 + seed % 7) * 0.7 + math.sin(n * 0.31 + seed % 3) * 0.3
+end
+local slideUntil, slideReady = 0, 0
 local reloadUntil = 0
 local burstLeft = 0
 local nextBurst = 0
@@ -605,9 +616,13 @@ local function shoot(charge: number?)
 	Remotes.Event("Fire"):FireServer({ s = seq, l = Weapon.Level, o = origin, d = dirs, h = hits, c = charge })
 	setAmmo(Weapon.Ammo - 1)
 	Effects.MuzzleFlash(muzzleCF(), def)
-	Audio.Play("Fire_" .. def.Id, 1 + (rng:NextNumber() - 0.5) * 0.06)
+	Audio.Play("Fire_" .. def.Id, 1 + (rng:NextNumber() - 0.5) * 0.1)
 	local ms = if State.Settings.ReducedMotion then 0.5 else 1
-	Cam.Kick(def.Recoil * (1 - aimBlend * 0.45) * ms, (rng:NextNumber() - 0.5) * def.Recoil * 0.5 * ms)
+	local nowR = os.clock()
+	recoilN = if nowR - recoilPrev > 0.35 then 0 else recoilN + 1
+	recoilPrev = nowR
+	local side = recoilPattern(def.Id, recoilN) * 0.85 + (rng:NextNumber() - 0.5) * 2 * 0.15
+	Cam.Kick(def.Recoil * (1 - aimBlend * 0.45) * ms, side * def.Recoil * 0.25 * ms)
 	kickZ = math.min(kickZ + 0.12 * def.Recoil, 0.6)
 	kickRot = math.min(kickRot + math.rad(2.5) * def.Recoil, math.rad(14))
 	kickRoll = math.clamp(kickRoll + (rng:NextNumber() - 0.5) * math.rad(4) * def.Recoil, -math.rad(8), math.rad(8))
@@ -694,6 +709,17 @@ local function onAction(name: string, began: boolean)
 			knifeAttack()
 		end
 	elseif name == "Crouch" then
+		if began then
+			-- agacharse mientras se esprinta = deslizamiento corto (0,6 s) con enfriamiento
+			local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			local now = os.clock()
+			if Cam.Sprinting and hum and hum.MoveDirection.Magnitude > 0.1 and hum.FloorMaterial ~= Enum.Material.Air and now >= slideReady then
+				slideUntil = now + GameConfig.SlideTime
+				slideReady = now + GameConfig.SlideTime + GameConfig.SlideCooldown
+				speedNow = GameConfig.SprintSpeed * GameConfig.SlideBoost
+				Audio.Play("Land", 0.8)
+			end
+		end
 		Cam.Crouching = began
 		if began then
 			Cam.Sprinting = false
@@ -766,7 +792,11 @@ local function updateMovement(dt: number)
 	if Cam.Aiming then
 		target *= GameConfig.AimWalkMultiplier
 	end
-	if not moving then
+	if os.clock() < slideUntil and moving then
+		-- deslizamiento: parte rápido y frena hasta la velocidad agachado
+		local k = (slideUntil - os.clock()) / GameConfig.SlideTime
+		speedNow = target + (GameConfig.SprintSpeed * GameConfig.SlideBoost - target) * k
+	elseif not moving then
 		speedNow = GameConfig.WalkSpeed * 0.55
 	else
 		speedNow = math.min(target, speedNow + target / GameConfig.AccelTime * dt)

@@ -429,7 +429,10 @@ local function onFire(p: Player, packet: any)
 				continue
 			end
 			local vroot = (hum.Parent :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?
-			if not vroot or (vroot.Position - x).Magnitude > 9 then
+			-- tolerancia de latencia: el objetivo pudo moverse mientras viajaba el disparo
+			local lag = math.clamp(p:GetNetworkPing(), 0, 0.35)
+			local slack = 9 + (if vroot then vroot.AssemblyLinearVelocity.Magnitude * lag * 1.5 else 0)
+			if not vroot or (vroot.Position - x).Magnitude > slack then
 				ctx.AntiExploit.Strike(p, "posicion objetivo", 0.5)
 				continue
 			end

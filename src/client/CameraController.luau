@@ -14,7 +14,7 @@ local State = require(script.Parent.State)
 local Cam = {}
 Cam.Mode = "Menu"
 Cam.Aiming = false
-Cam.AimFov = 60
+Cam.AimFov = 55
 Cam.Sprinting = false
 Cam.Crouching = false
 Cam.CustomCF = CFrame.new() -- modo "Custom": la cámara la controla una cinemática
@@ -191,7 +191,7 @@ local function fpsCF(dt: number): CFrame?
 	if Cam.Aiming then
 		target = base * (Cam.AimFov / 70)
 	elseif Cam.Sprinting and speed > 10 then
-		target = base + 6 * ms
+		target = base + 5 * ms
 	end
 	fov += (target - fov) * math.min(1, dt * 12)
 	camera.FieldOfView = fov
