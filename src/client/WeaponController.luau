@@ -1011,6 +1011,11 @@ local function updateVM(dt: number)
 			-- dedos por debajo hacia la derecha y cerrándose por el lado derecho
 			local fp = support.Position - final.UpVector * 0.02
 			handL = CFrame.fromMatrix(fp, final.UpVector, -final.LookVector, -final.RightVector) * CFrame.Angles(0, 0, math.rad(-12)) * CFrame.Angles(0, math.rad(-90), 0)
+			if hold.LeftGrip == "fist" then
+				-- empuñadura delantera vertical: la izquierda se cierra como la derecha en la trasera
+				handL = CFrame.new(support.Position) * final.Rotation * CFrame.Angles(math.rad(-6), 0, 0)
+					* CFrame.new(-0.05, -0.07, -0.03) * CFrame.Angles(0, math.rad(-20), math.rad(4))
+			end
 		end
 		local function ease(x: number): number
 			x = math.clamp(x, 0, 1)
@@ -1140,7 +1145,7 @@ local function updateVM(dt: number)
 			-- al apuntar el arma queda justo bajo el ojo y los antebrazos (que salen hacia la cámara)
 			-- cruzaban la mira: se gira cada mano sobre su agarre hasta que su antebrazo apunte hacia
 			-- abajo en pantalla. Funciona igual para cualquier malla porque usa la dirección real
-			local want0 = if s > 0 then "Real" elseif vmLen < 1.25 then "Pistol" else "Fore"
+			local want0 = if s > 0 then "Real" elseif vmLen < 1.25 or hold.LeftGrip == "fist" then "Pistol" else "Fore"
 			local inf = RealHands["Hand" .. (if s > 0 then "R" else "L") .. "_" .. want0]
 			if inf then
 				local d = h:VectorToWorldSpace(Vector3.new(inf.Fore[1], inf.Fore[2], inf.Fore[3])).Unit
@@ -1160,7 +1165,7 @@ local function updateVM(dt: number)
 		local foreDir: Vector3? = nil
 		if sd.Real then
 			-- variante de agarre activa; las demás se esconden
-			local want = if s > 0 then "Real" elseif vmLen < 1.25 then "Pistol" else "Fore"
+			local want = if s > 0 then "Real" elseif vmLen < 1.25 or hold.LeftGrip == "fist" then "Pistol" else "Fore"
 			if not sd.Real[want] then
 				want = next(sd.Real) :: string
 			end

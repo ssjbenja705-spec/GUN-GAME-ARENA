@@ -7,6 +7,7 @@
 --            "revolver" tambor · "rocket" carga por la boca
 --   Fix    = { pitch°, yaw°, roll° } corrección de orientación del modelo si viniera girado (normalmente 0)
 --   Fore   = { x, y, z } apoyo de la mano izquierda (espacio del arma) si el del modelo no toca el arma
+--   LeftGrip = "fist" la izquierda agarra una empuñadura delantera vertical (puño) en vez de la palma abierta
 -- Las armas sin entrada usan el perfil de su clase (pistola / larga), calculado por longitud.
 
 export type Hold = {
@@ -15,6 +16,7 @@ export type Hold = {
 	Reload: string?,
 	Fix: { number }?,
 	Fore: { number }?,
+	LeftGrip: string?,
 }
 
 local PISTOL: Hold = { Hip = { 0.3, -0.6, -0.72, 8, 0 }, AdsZ = -1.2, Reload = "mag" }
@@ -29,8 +31,9 @@ local BY_ID: { [string]: Hold } = {
 	Cobalto = { Hip = { 0.3, -0.6, -0.75, 8, 0 }, AdsZ = -1.25, Reload = "revolver" },
 	Bengala = { Hip = { 0.3, -0.6, -0.75, 8, 0 }, AdsZ = -1.25, Reload = "revolver" },
 	-- lanzacohetes al hombro, más alto y pegado
-	-- el apoyo del modelo queda 0.12 por debajo del tubo (centro y=0.31, radio 0.18): la mano iba al aire
-	Petardo = { Hip = { 0.55, -0.5, -0.7, 2, 0 }, AdsZ = -0.8, Reload = "rocket", Fore = { 0, 0.1, -0.85 } },
+	-- al hombro el tubo queda casi a la altura del ojo y la palma abierta se veía de lado, con los dedos
+	-- al aire: la izquierda agarra en puño la empuñadura delantera, justo bajo el tubo (fondo en y=0.12)
+	Petardo = { Hip = { 0.55, -0.5, -0.7, 2, 0 }, AdsZ = -0.8, Reload = "rocket", Fore = { 0, 0.02, -0.85 }, LeftGrip = "fist" },
 	-- fusiles largos de precisión: algo más atrás para que el cañón no ocupe media pantalla
 	Halcon = { Hip = { 0.5, -0.68, -0.95, 3, -2 }, AdsZ = -1.05, Reload = "mag" },
 	Lince = { Hip = { 0.5, -0.68, -0.98, 3, -2 }, AdsZ = -1.08, Reload = "mag" },
@@ -53,6 +56,7 @@ function WeaponHold.For(id: string, length: number): Hold
 		Reload = h.Reload or base.Reload,
 		Fix = h.Fix,
 		Fore = h.Fore,
+		LeftGrip = h.LeftGrip,
 	}
 end
 
