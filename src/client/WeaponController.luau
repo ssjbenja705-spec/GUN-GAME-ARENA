@@ -964,6 +964,9 @@ local function updateVM(dt: number)
 		-- origen de la mano = centro de la empuñadura a la altura de los nudillos; la empuñadura cae
 		-- hacia atrás (inclinación de pistola/rifle), así que la mano gira con ella
 		handR = final * CFrame.new(0, 0.05, 0.2) * CFrame.Angles(math.rad(-6), 0, 0)
+		-- al apuntar la empuñadura queda justo bajo el ojo y el antebrazo (que sale hacia atrás, +Z de
+		-- la mano) cruzaba el centro de la pantalla: se inclina hacia abajo para dejar libre la mira
+		handR = handR * CFrame.Angles(math.rad(if short then 22 else 34) * aimBlend, 0, 0)
 		if short then
 			-- pistola: la izquierda envuelve los dedos de la derecha desde el lado izquierdo
 			handL = handR * CFrame.new(-0.05, -0.07, -0.03) * CFrame.Angles(0, math.rad(-20), math.rad(4))
