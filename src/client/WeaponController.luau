@@ -1301,11 +1301,21 @@ function Weapon.Start()
 		-- (9–15); al final, el cuchillo equipable (sacar y tajos). Sirve para revisar agarres y miras.
 		if workspace:GetAttribute("GGDebugTour") then
 			task.spawn(function()
-				local list = { 1, 2, 3, 4, 5, 9, 11, 13, 15, 25 }
+				local list = { 10, 17, 21, 4, 1, 2, 3, 5, 9, 11, 13, 15 }
 				while true do
 					repeat
 						task.wait(0.5)
 					until canAct()
+					-- primero el cuchillo equipable, luego las armas con recarga especial
+					Weapon.SetLevel(4)
+					task.wait(1)
+					setKnife(true)
+					for _ = 1, 4 do
+						task.wait(2.5)
+						knifeAttack()
+					end
+					task.wait(3)
+					setKnife(false)
 					for _, lv in list do
 						Weapon.SetLevel(lv)
 						task.wait(5)
@@ -1317,15 +1327,6 @@ function Weapon.Start()
 						end
 						task.wait(6)
 					end
-					Weapon.SetLevel(4)
-					task.wait(1)
-					setKnife(true)
-					for _ = 1, 4 do
-						task.wait(2.5)
-						knifeAttack()
-					end
-					task.wait(3)
-					setKnife(false)
 				end
 			end)
 		end
