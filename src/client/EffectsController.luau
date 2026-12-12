@@ -139,7 +139,26 @@ function Effects.MuzzleFlash(cf: CFrame, def: any)
 	end
 end
 
-function Effects.Impact(pos: Vector3, normal: Vector3, color: Color3, onCharacter: boolean)
+-- tono del impacto según la superficie (metal agudo, madera y tierra graves)
+local IMPACT_PITCH: { [Enum.Material]: number } = {
+	[Enum.Material.Metal] = 1.3,
+	[Enum.Material.CorrodedMetal] = 1.2,
+	[Enum.Material.DiamondPlate] = 1.3,
+	[Enum.Material.Glass] = 1.45,
+	[Enum.Material.Wood] = 0.82,
+	[Enum.Material.WoodPlanks] = 0.82,
+	[Enum.Material.Grass] = 0.7,
+	[Enum.Material.Ground] = 0.7,
+	[Enum.Material.Sand] = 0.68,
+	[Enum.Material.Fabric] = 0.75,
+}
+
+function Effects.Impact(pos: Vector3, normal: Vector3, color: Color3, onCharacter: boolean, mat: Enum.Material?)
+	if not onCharacter then
+		-- el acierto en personajes lo confirma el servidor (sonido del HUD); aquí solo superficies
+		local soft = mat == Enum.Material.Grass or mat == Enum.Material.Ground or mat == Enum.Material.Sand
+		Audio.PlayAt("Impact", pos, if mat then IMPACT_PITCH[mat] or 1 else 1, if soft then 0.6 else 1)
+	end
 	if onCharacter then
 		burst(pos, Color3.fromRGB(255, 255, 255), 6, 10, SPARK, 0.3, 0.25)
 	else
@@ -302,16 +321,20 @@ local function onFx(e: any)
 			return
 		end
 		local from = worldMuzzle(e.u) or e.o
-		for _, to in e.e do
+		for i, to in e.e do
 			Effects.Tracer(def, from, to, false)
+			if i == 1 then
+				-- bala ajena que golpea cerca: se oye el impacto (sensación de fuego de supresión)
+				Audio.PlayAt("Impact", to, 1, 0.7, true)
+			end
 		end
-		Audio.PlayAt("Fire_" .. def.Id, from)
+		Audio.PlayAt("Fire_" .. def.Id, from, 1, 1, true)
 	elseif e.t == "proj" then
 		local def = WeaponConfig.Defs[e.w]
 		if def then
 			Effects.Projectile(def, if mine then e.o else (worldMuzzle(e.u) or e.o), e.v, e.g)
 			if not mine then
-				Audio.PlayAt("Fire_" .. def.Id, e.o)
+				Audio.PlayAt("Fire_" .. def.Id, e.o, 1, 1, true)
 			end
 		end
 	elseif e.t == "boom" then
@@ -319,10 +342,10 @@ local function onFx(e: any)
 		Effects.Explosion(e.x, e.r, if def then def.Color else Color3.new(1, 0.5, 0))
 	elseif e.t == "pulse" and not mine then
 		Effects.Pulse(e.o, e.d, Color3.fromRGB(255, 215, 90))
-		Audio.PlayAt("Fire_PulsoFinal", e.o)
+		Audio.PlayAt("Fire_PulsoFinal", e.o, 1, 1, true)
 	elseif e.t == "knife" and not mine then
 		Effects.Slash(e.o + e.d * 2, e.d, 1)
-		Audio.PlayAt("Melee", e.o)
+		Audio.PlayAt("Melee", e.o, 1, 1, true)
 	elseif e.t == "melee" and not mine then
 		local ch = Chars.ByUserId(e.u)
 		local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?

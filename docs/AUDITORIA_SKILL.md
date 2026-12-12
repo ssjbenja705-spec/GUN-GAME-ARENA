@@ -78,3 +78,8 @@ de "combate en un barco".
 3. Ejecutar `tools/studio/sync_from_github.luau` para traer los scripts del último commit (mapa MIRADOR incluido).
 4. Probar en PC y móvil: manos y retículas al apuntar, los 4 mapas en la votación y MIRADOR completo.
 5. Publicar solo cuando tú lo confirmes.
+## Audio y sensación de disparo (skill vfx-and-audio)
+
+- Diagnóstico: los impactos de bala eran mudos (el sonido `Impact` estaba subido pero ningún script lo reproducía); sin límite de voces las armas automáticas apilaban copias; distancias de sonido iguales para todo; los disparos lejanos sonaban igual que los cercanos.
+- Cambios (solo cliente, sin audios nuevos): impacto con tono por superficie (metal agudo, madera/tierra grave) y también para balas ajenas que pegan cerca; distancia por categoría con InverseTapered y puerta de distancia; tope por sonido (corta la copia más antigua) y global (16 táctil / 24 PC); variación de tono ±4 % y volumen en sonidos frecuentes; disparos ajenos a 0,75 y con agudos atenuados a partir de 60 studs; la música y el ambiente bajan ~4 dB 0,4 s con explosiones cercanas.
+- Pendiente de verificar en partida real: balance en altavoz de móvil con el servidor lleno.

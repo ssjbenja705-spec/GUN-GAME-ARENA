@@ -573,7 +573,7 @@ local function shoot(charge: number?)
 					from = r.Position
 				else
 					ends[i] = r.Position
-					Effects.Impact(r.Position, r.Normal, def.Color, false)
+					Effects.Impact(r.Position, r.Normal, def.Color, false, r.Material)
 					break
 				end
 			end

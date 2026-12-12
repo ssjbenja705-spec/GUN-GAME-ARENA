@@ -21,6 +21,7 @@ local voice: Sound? = nil
 local voicePriority = 0
 local voiceQueue: { { key: string, text: string, pri: number } } = {}
 local ducked = false
+local pulse = 1 -- reacción breve de la mezcla (DuckPulse)
 
 local function applyVolumes()
 	local s = State.Settings
@@ -28,7 +29,7 @@ local function applyVolumes()
 		local g = groups[ch]
 		if g then
 			local base = s[ch] or 1
-			local duck = if ducked and (ch == "Music" or ch == "Ambient") then 0.45 else 1
+			local duck = if ch == "Music" or ch == "Ambient" then (if ducked then 0.45 else 1) * pulse else 1
 			g.Volume = base * (s.Master or 1) * duck
 		end
 	end
@@ -66,17 +67,102 @@ function Audio.PreloadList(): { Instance }
 	return out
 end
 
+-- Mezcla de efectos (guía de audio de la Skill §5–§7):
+--  * distancia por categoría con InverseTapered (nunca el 10–10 000 por defecto) y puerta de distancia;
+--  * límite de voces: por clave (se corta la copia más antigua) y global (16 en táctil, 24 en PC);
+--  * variación de tono y volumen en los sonidos frecuentes, sin tocar los símbolos aprendidos;
+--  * los disparos de otros jugadores suenan a 0,75 y se apagan en agudos con la distancia.
+local UserInputService = game:GetService("UserInputService")
+
+type Profile = { min: number, max: number, cap: number, jitter: boolean?, muffle: boolean? }
+local PROFILES: { [string]: Profile } = {
+	Fire = { min = 12, max = 300, cap = 4, jitter = true, muffle = true },
+	Impact = { min = 4, max = 70, cap = 3, jitter = true },
+	Explosion = { min = 25, max = 480, cap = 3, muffle = true },
+	Melee = { min = 6, max = 100, cap = 3, jitter = true },
+	Reload = { min = 4, max = 50, cap = 2 },
+	Death = { min = 6, max = 120, cap = 3 },
+}
+local DEFAULT_PROFILE: Profile = { min = 10, max = 150, cap = 3 }
+local GLOBAL_CAP = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then 16 else 24
+local COOLDOWN = 0.03
+
+local live: { [string]: { Sound } } = {}
+local liveCount = 0
+local lastAt: { [string]: number } = {}
+
+local function profileOf(key: string): Profile
+	return PROFILES[key] or PROFILES[(string.match(key, "^(%a+)_") or "")] or DEFAULT_PROFILE
+end
+
+local function track(key: string, s: Sound, cap: number)
+	local list = live[key]
+	if not list then
+		list = {}
+		live[key] = list
+	end
+	-- choke: con el tope alcanzado se corta la copia más antigua (evita el "fase" metálico)
+	while #list >= cap do
+		local old = table.remove(list, 1) :: Sound
+		if old.Parent then
+			old:Stop()
+		end
+	end
+	table.insert(list, s)
+	liveCount += 1
+	local done = false
+	local function untrack()
+		if done then
+			return
+		end
+		done = true
+		liveCount -= 1
+		local i = table.find(list :: { Sound }, s)
+		if i then
+			table.remove(list :: { Sound }, i)
+		end
+	end
+	s.Ended:Once(untrack)
+	s.Stopped:Once(untrack)
+	s.Destroying:Once(untrack)
+end
+
+-- reacción breve de la mezcla: la música y el ambiente bajan ~4 dB y vuelven en 0,4 s
+local pulseConn: RBXScriptConnection? = nil
+function Audio.DuckPulse(amount: number?)
+	pulse = math.min(pulse, amount or 0.63)
+	applyVolumes()
+	if pulseConn then
+		return
+	end
+	pulseConn = game:GetService("RunService").Heartbeat:Connect(function(dt)
+		pulse = math.min(1, pulse + dt / 0.4)
+		applyVolumes()
+		if pulse >= 1 and pulseConn then
+			pulseConn:Disconnect()
+			pulseConn = nil
+		end
+	end)
+end
+
 function Audio.Play(key: string, pitch: number?, vol: number?): Sound?
 	local t = template(key)
 	if not t then
 		return nil
 	end
+	local prof = PROFILES[(string.match(key, "^(%a+)_") or key)]
 	local s = t:Clone()
 	s.PlaybackSpeed = pitch or 1
 	if vol then
 		s.Volume *= vol
 	end
+	if prof and prof.jitter then
+		s.Volume *= 0.88 + math.random() * 0.12
+	end
 	s.Parent = SoundService
+	if prof then
+		track(key, s, prof.cap + 2)
+	end
 	s:Play()
 	s.Ended:Once(function()
 		s:Destroy()
@@ -89,28 +175,54 @@ function Audio.Play(key: string, pitch: number?, vol: number?): Sound?
 	return s
 end
 
-function Audio.PlayAt(key: string, pos: Vector3, pitch: number?, vol: number?)
+-- remote: sonido causado por otro jugador (se mezcla por debajo de los propios)
+function Audio.PlayAt(key: string, pos: Vector3, pitch: number?, vol: number?, remote: boolean?)
 	local t = template(key)
 	local fx = workspace:FindFirstChild("EffectsContainer")
-	if not t or not fx then
+	local cam = workspace.CurrentCamera
+	if not t or not fx or not cam then
 		return
 	end
+	local prof = profileOf(key)
+	local dist = (cam.CFrame.Position - pos).Magnitude
+	if dist > prof.max then
+		return -- puerta de distancia: nadie lo oiría
+	end
+	local now = os.clock()
+	if now - (lastAt[key] or 0) < COOLDOWN then
+		return -- 20 impactos de un mismo frame suenan como uno
+	end
+	if liveCount >= GLOBAL_CAP and key ~= "Explosion" and key ~= "Death" then
+		return
+	end
+	lastAt[key] = now
 	local a = Instance.new("Attachment")
 	a.WorldPosition = pos
 	a.Parent = workspace.Terrain
 	local s = t:Clone()
-	s.PlaybackSpeed = pitch or 1
+	s.PlaybackSpeed = (pitch or 1) * (if prof.jitter then 0.96 + math.random() * 0.08 else 1)
 	s.RollOffMode = Enum.RollOffMode.InverseTapered
-	s.RollOffMinDistance = 12
-	s.RollOffMaxDistance = 260
-	if vol then
-		s.Volume *= vol
+	s.RollOffMinDistance = prof.min
+	s.RollOffMaxDistance = prof.max
+	s.Volume *= (vol or 1) * (if remote then 0.75 else 1) * (if prof.jitter then 0.85 + math.random() * 0.15 else 1)
+	if prof.muffle and dist > 60 then
+		-- a lo lejos se pierden los agudos: da profundidad y ayuda a juzgar la distancia
+		local k = math.clamp((dist - 60) / 220, 0, 1)
+		local eq = Instance.new("EqualizerSoundEffect")
+		eq.HighGain = -20 * k
+		eq.MidGain = -6 * k
+		eq.LowGain = 0
+		eq.Parent = s
 	end
 	s.Parent = a
+	track(key, s, prof.cap)
 	s:Play()
 	task.delay(math.max(s.TimeLength, 1.5) + 0.5, function()
 		a:Destroy()
 	end)
+	if key == "Explosion" and dist < 90 then
+		Audio.DuckPulse()
+	end
 	if State.Settings.SoundCues then
 		Audio.Cue:Fire(key, pos)
 	end
