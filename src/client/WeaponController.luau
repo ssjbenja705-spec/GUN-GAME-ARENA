@@ -996,6 +996,10 @@ local function updateVM(dt: number)
 		-- mano derecha en la empuñadura; izquierda en el guardamanos (Fore) con la palma por debajo
 		local fore = vm:FindFirstChild("Fore", true) :: BasePart?
 		local support = if fore then fore.CFrame else final * CFrame.new(0, -0.05, -0.9)
+		if hold.Fore then
+			local f = hold.Fore :: { number }
+			support = final * fix * CFrame.new(f[1], f[2], f[3])
+		end
 		-- origen de la mano = centro de la empuñadura a la altura de los nudillos; la empuñadura cae
 		-- hacia atrás (inclinación de pistola/rifle), así que la mano gira con ella
 		handR = final * CFrame.new(0, 0.05, 0.2) * CFrame.Angles(math.rad(-6), 0, 0)

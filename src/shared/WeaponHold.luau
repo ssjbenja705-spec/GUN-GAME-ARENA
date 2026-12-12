@@ -6,6 +6,7 @@
 --            "mag" cargador · "shell" cartuchos uno a uno + corredera · "break" escopeta basculante
 --            "revolver" tambor · "rocket" carga por la boca
 --   Fix    = { pitch°, yaw°, roll° } corrección de orientación del modelo si viniera girado (normalmente 0)
+--   Fore   = { x, y, z } apoyo de la mano izquierda (espacio del arma) si el del modelo no toca el arma
 -- Las armas sin entrada usan el perfil de su clase (pistola / larga), calculado por longitud.
 
 export type Hold = {
@@ -13,6 +14,7 @@ export type Hold = {
 	AdsZ: number?,
 	Reload: string?,
 	Fix: { number }?,
+	Fore: { number }?,
 }
 
 local PISTOL: Hold = { Hip = { 0.3, -0.6, -0.72, 8, 0 }, AdsZ = -1.2, Reload = "mag" }
@@ -27,7 +29,8 @@ local BY_ID: { [string]: Hold } = {
 	Cobalto = { Hip = { 0.3, -0.6, -0.75, 8, 0 }, AdsZ = -1.25, Reload = "revolver" },
 	Bengala = { Hip = { 0.3, -0.6, -0.75, 8, 0 }, AdsZ = -1.25, Reload = "revolver" },
 	-- lanzacohetes al hombro, más alto y pegado
-	Petardo = { Hip = { 0.55, -0.5, -0.7, 2, 0 }, AdsZ = -0.8, Reload = "rocket" },
+	-- el apoyo del modelo queda 0.12 por debajo del tubo (centro y=0.31, radio 0.18): la mano iba al aire
+	Petardo = { Hip = { 0.55, -0.5, -0.7, 2, 0 }, AdsZ = -0.8, Reload = "rocket", Fore = { 0, 0.1, -0.85 } },
 	-- fusiles largos de precisión: algo más atrás para que el cañón no ocupe media pantalla
 	Halcon = { Hip = { 0.5, -0.68, -0.95, 3, -2 }, AdsZ = -1.05, Reload = "mag" },
 	Lince = { Hip = { 0.5, -0.68, -0.98, 3, -2 }, AdsZ = -1.08, Reload = "mag" },
@@ -49,6 +52,7 @@ function WeaponHold.For(id: string, length: number): Hold
 		AdsZ = h.AdsZ or base.AdsZ,
 		Reload = h.Reload or base.Reload,
 		Fix = h.Fix,
+		Fore = h.Fore,
 	}
 end
 
