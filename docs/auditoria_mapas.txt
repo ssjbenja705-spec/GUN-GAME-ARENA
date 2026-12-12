@@ -8,7 +8,7 @@ Frontera: 5522 piezas · sin anclar 0 · bajo KillY 0 · decoración consultable
     Threshold / DoorFrame en (-35, 1, 82)
     Threshold / DoorFrame en (-35, 1, 82)
 MareaNegra: 1346 piezas · sin anclar 0 · bajo KillY 0 · decoración consultable 32 · caras coplanares de distinto color 0
-Mirador: 3408 piezas · sin anclar 0 · bajo KillY 292 · decoración consultable 12 · caras coplanares de distinto color 44
+Mirador: 3418 piezas · sin anclar 0 · bajo KillY 292 · decoración consultable 12 · caras coplanares de distinto color 44
     Cornice / Wall en (-74, 20, 33)
     Cornice / Wall en (-74, 20, 33)
     Cornice / Wall en (-74, 20, 33)

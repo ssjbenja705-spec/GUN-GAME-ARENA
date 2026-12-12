@@ -67,3 +67,24 @@ Revisión del código con `grep` y lectura de los gestores del servidor.
   - conexión entre apariciones;
   - huecos para caerse;
   - Decals y CollisionFidelity: no aplica, los mapas solo usan Part y WedgePart.
+
+## Prompt 8: mapa de tres carriles (12-12-2026)
+- **MIRADOR ya era el mapa de tres carriles** (commit 631ff54). Se revisó con los criterios del prompt en lugar de crear otro mapa:
+
+| Criterio | Estado |
+|---|---|
+| 3 carriles unidos por pasos transversales | Calle alta, plaza y mirador, unidos por el café, el hostal, la escalinata y los accesos laterales. Cumple. |
+| Tamaño de 150 a 200 studs | 224 × 168 studs: se pasa 24 en X. |
+| 3 alturas | Calle, terraza a 10,5 y planta alta. Cumple. |
+| Hitos y volumen de caída | Torre del reloj, glorieta, fuente y monumento; KillY -12. Cumple. |
+| Líneas de visión de 120 studs como máximo | Antes: 167 rayos (4,6 %), con un máximo de 216 a lo largo de toda la terraza sur. |
+
+- **Arreglo de las líneas de visión:** monumento y quiosco en cada mitad de la terraza, en zigzag y con pasos de al menos 12 studs.
+  - Quedan 62 rayos (2,1 %), sueltos.
+  - El máximo es de 208 studs, mirando desde encima de las cajas del acceso a lo largo del mercado.
+- **Herramienta nueva:** `lune run tools/sightlines.luau [Id]`. Lanza 16 rayos a la altura de los ojos y solo toma como obstáculo las piezas alineadas a ejes, así que la cifra que da es un máximo.
+- **Medición de los otros mapas (sin tocar):**
+  - Frontera: 8,2 % (máximo 338 studs).
+  - Prueba59: 11,7 % (máximo 221).
+  - MareaNegra: 13,2 % (máximo 380).
+- **No comprobado:** la grilla de 5 studs y el máximo de 3 entradas por zona; requiere revisión manual.

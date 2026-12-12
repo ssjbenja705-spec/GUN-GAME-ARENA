@@ -207,9 +207,21 @@ def half(s):
         deco("TerraceStone", X(x0), -44.2, 0.5, X(x0 + 13), -43.8, ZT - 0.5, STONE2, "Concrete")
     low_wall(X(-108), -73.5, X(-14), -73.5, ZT, h=3.2, t=1.2, color=STONE, mat="Concrete")
     box(X(-108), -75, ZT + 3.2, X(-14), -73, ZT + 30, "#ffffff", "SmoothPlastic", name="EdgeBlock", transp=1.0)
-    for (x, y) in ((-90, -54), (-62, -64), (-34, -54)):
+    for (x, y) in ((-90, -54), (-34, -54)):
         box(X(x) - 2.4, y - 2.4, ZT, X(x) + 2.4, y + 2.4, ZT + 3.0, STONE2, "Concrete", name="Planter")
         bush(X(x), y, ZT + 3.0, 4.4)
+    # monumento del mirador: corta la línea de visión de 216 studs a lo largo de la terraza
+    # (pasos libres de 12 studs a cada lado: hacia el pretil y hacia la fachada del hostal)
+    mx0, mx1 = min(X(-67), X(-57)), max(X(-67), X(-57))
+    box(mx0, -61, ZT, mx1, -57, ZT + 1.2, STONE2, "Concrete", name="MonumentBase")
+    box(mx0 + 1, -60.5, ZT + 1.2, mx1 - 1, -57.5, ZT + 8.0, "#b9ae9a", "Sandstone", name="Monument")
+    deco("MonumentCap", mx0 + 0.6, -60.9, ZT + 8.0, mx1 - 0.6, -57.1, ZT + 8.6, "#d8cdb8", "Concrete")
+    # quiosco junto al pretil: escalona el paso sur del monumento (zigzag, sin pasillo recto)
+    kx0, kx1 = min(X(-32), X(-25)), max(X(-32), X(-25))
+    box(kx0, -72.9, ZT, kx1, -60, ZT + 7.4, "#3f6a4a", "Wood", name="Kiosk")
+    deco("KioskRoof", kx0 - 0.6, -73.0, ZT + 7.4, kx1 + 0.6, -59.4, ZT + 8.0, "#2e3a32", "Metal")
+    deco("KioskCounter", kx0 + 0.8, -59.9, ZT + 3.2, kx1 - 0.8, -59.3, ZT + 3.5, "#8a6a4a", "Wood")
+    deco("MonumentPlaque", X(-62) - 2.2, -60.66, ZT + 3.0, X(-62) + 2.2, -60.46, ZT + 5.4, "#6f5a2c", "Metal")
     vehicle(X(-48), -50, ZT, 0, "#d9cfb8" if s < 0 else "#4a6a3a", "pickup", rnd)
     # parada de autobús (cobertura alta en la terraza)
     push(X(-76), -48, ZT, 0)
