@@ -37,11 +37,24 @@ function MapBuilder.Build(data: any): Model
 	for i, c in data.Colors do
 		cols[i] = Color3.new(c[1], c[2], c[3])
 	end
+	-- data.Inflate: índices (orden de las líneas válidas) de piezas que comparten plano con otra de
+	-- distinto color; crecen 0,02 studs para que su cara quede por delante y no parpadee (z-fighting).
+	-- Lo calcula tools/audit_maps.luau --fix y se guarda en MapFixes.luau
+	-- un índice repetido crece otro escalón (dos molduras sobre la misma pared no quedan a la par)
+	local inflate: { [number]: number } = {}
+	if type(data.Inflate) == "string" then
+		for v in string.gmatch(data.Inflate, "%d+") do
+			local i = tonumber(v) :: number
+			inflate[i] = (inflate[i] or 0) + 1
+		end
+	end
+	local n = 0
 	for line in string.gmatch(data.Parts, "[^\n]+") do
 		local f = string.split(line, ";")
 		if #f < 11 then
 			continue
 		end
+		n += 1
 		local shape = f[1]
 		local p = Instance.new(if shape == "W" then "WedgePart" else "Part") :: BasePart
 		if shape == "C" then
@@ -51,7 +64,11 @@ function MapBuilder.Build(data: any): Model
 		end
 		p.Name = data.Names[tonumber(f[3]) :: number]
 		local pos, size = nums(f[4]), nums(f[5])
-		p.Size = Vector3.new(size[1], size[2], size[3])
+		if data.Audit then
+			p:SetAttribute("GGi", n)
+		end
+		local grow = 0.02 * (inflate[n] or 0)
+		p.Size = Vector3.new(size[1] + grow, size[2] + grow, size[3] + grow)
 		local cf = CFrame.new(pos[1], pos[2], pos[3])
 		if f[6] ~= "" then
 			local r = nums(f[6])
@@ -138,6 +155,10 @@ function MapBuilder.Build(data: any): Model
 			if folder == "Water" then
 				p.CanQuery = false
 				p.CanTouch = false
+			elseif not p.CanCollide then
+				-- decoración sin colisión (hojas, flores, molduras): las balas y las líneas de vista la
+				-- atraviesan, igual que los jugadores; así no hay "paredes invisibles" para los disparos
+				p.CanQuery = false
 			end
 			p.Parent = folders[folder]
 		end

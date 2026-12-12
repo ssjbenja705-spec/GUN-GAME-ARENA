@@ -269,6 +269,14 @@ local function ensureTemplates()
 					data = table.clone(data)
 					data.Parts = table.concat(all, "\n")
 				end
+				local fixes = script.Parent:FindFirstChild("MapFixes")
+				if fixes and fixes:IsA("ModuleScript") then
+					local inf = (require(fixes) :: any)[id]
+					if inf then
+						data = table.clone(data)
+						data.Inflate = inf
+					end
+				end
 				return MapBuilder.Build(data)
 			end)
 			if ok then

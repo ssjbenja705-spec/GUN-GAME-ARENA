@@ -52,3 +52,18 @@ Revisión del código con `grep` y lectura de los gestores del servidor.
   - vibración en mando al acertar y al matar;
   - al matar, la música y el ambiente bajan un instante (`DuckPulse(0.7)`).
 - **Sin comprobar:** no conseguí acertar a un bot durante la prueba, así que no vi en pantalla los números de daño ni noté la vibración. La partida corrió unos 3 minutos sin errores.
+
+## Prompt 7: auditoría de mapas (12-12-2026)
+- Herramienta: `lune run tools/audit_maps.luau`. Con `--fix` recalcula `src/server/MapFixes.luau`; hay que repetirlo varias veces hasta que se estabilice. El informe queda en `docs/auditoria_mapas.txt`.
+- **Piezas sin anclar:** 0 en los 4 mapas. MapBuilder ancla todo.
+- **Caras del mismo plano con distinto color (parpadeo):** había 3.335; quedan 122.
+  - Arreglo: la pieza más pequeña de cada par crece entre 0,02 y 0,08 studs.
+  - Lo que queda son, sobre todo, umbrales contra marcos de puerta y cornisas contra paredes. Ahí las dos piezas ya están en el tope de 4 escalones.
+- **Decoración sin colisión:** antes las balas y las líneas de vista chocaban con ella (unas 9.500 piezas: hojas, molduras, flores). Ahora tiene `CanQuery = false` y la atraviesan.
+  - Esto también cierra un hueco del servidor: `blocked()` daba por libre un disparo cuya primera pieza tocada era decoración, aunque hubiera una pared detrás.
+- **Piezas bajo KillY en Mirador:** 292. Son pinos y el valle del decorado, fuera de la zona de juego. No es un error.
+- **No se han comprobado** (necesitan física o búsqueda de rutas en Studio):
+  - puertas y escaleras sin salida;
+  - conexión entre apariciones;
+  - huecos para caerse;
+  - Decals y CollisionFidelity: no aplica, los mapas solo usan Part y WedgePart.
