@@ -430,7 +430,11 @@ local function onFire(p: Player, packet: any)
 			end
 			local vroot = (hum.Parent :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?
 			-- tolerancia de latencia: el objetivo pudo moverse mientras viajaba el disparo
-			local lag = math.clamp(p:GetNetworkPing(), 0, 0.35)
+			-- los bots usan esta misma ruta con un objeto que no es Player: sin latencia para ellos
+			local okPing, ping = pcall(function()
+				return (p :: Player):GetNetworkPing()
+			end)
+			local lag = if okPing and type(ping) == "number" then math.clamp(ping, 0, 0.35) else 0
 			local slack = 9 + (if vroot then vroot.AssemblyLinearVelocity.Magnitude * lag * 1.5 else 0)
 			if not vroot or (vroot.Position - x).Magnitude > slack then
 				ctx.AntiExploit.Strike(p, "posicion objetivo", 0.5)
