@@ -10,7 +10,7 @@ local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
 
-local ids = if #process.args > 0 then process.args else { "MareaNegra", "Prueba59", "Frontera" }
+local ids = if #process.args > 0 then process.args else { "MareaNegra", "Prueba59", "Frontera", "Mirador" }
 local maps = serde.decode("json", fs.readFile("build/blender/maps.json"))
 
 local function fmt(v: number, d: number): string

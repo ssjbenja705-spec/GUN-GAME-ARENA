@@ -97,6 +97,25 @@ local Maps: { MapInfo } = {
 		-- cielo cubierto gris verdoso, niebla húmeda y colores apagados (como las referencias)
 		Lighting = { ClockTime = 14.6, Brightness = 1.5, Ambient = Color3.fromRGB(86, 92, 88), OutdoorAmbient = Color3.fromRGB(140, 148, 142), FogColor = Color3.fromRGB(162, 172, 165), FogEnd = 650, Density = 0.42, Haze = 2.8, AtmoColor = Color3.fromRGB(188, 198, 190), Decay = Color3.fromRGB(118, 128, 122), Glare = 0, Offset = 0.05, Exposure = 0.05, Bloom = 0.2, Tint = Color3.fromRGB(232, 242, 234), Contrast = 0.14, Saturation = -0.18, Specular = 0.3, DiffuseScale = 0.85, SunRays = 0.02, KeyTint = Color3.fromRGB(236, 234, 224), Bounce = Color3.fromRGB(58, 70, 66), Latitude = 40, Clouds = { Cover = 0.88, Density = 0.8, Color = Color3.fromRGB(196, 202, 198) }, Depth = 0.1, Particles = "Dust" },
 	},
+	{
+		Id = "Mirador",
+		Name = "MIRADOR",
+		Subtitle = "Pueblo de montaña · Tres carriles",
+		Desc = "Un pueblo de montaña compacto alrededor de una plaza con fuente y torre del reloj. Calle alta estrecha al norte, mercado en la plaza y una terraza elevada sobre el valle al sur; el café, el hostal y la escalinata conectan los tres carriles.",
+		Accent = Color3.fromRGB(214, 112, 72),
+		Ambient = "AmbTown",
+		Size = "Pequeño",
+		Zones = {
+			{ "TORRE DEL RELOJ", -7, -40, 7, -26 }, { "CAFÉ DEL RELOJ", -74, -42, -22, -24 }, { "FARMACIA", 22, -42, 74, -24 },
+			{ "HOSTAL ALBA", -74, 24, -16, 42 }, { "TALLER", 16, 24, 74, 42 }, { "GLORIETA", -9, 51, 9, 69 },
+			{ "ESCALINATA", -12, 22, 12, 44 }, { "ACCESO OESTE", -108, -62, -88, 44 }, { "ACCESO ESTE", 88, -62, 108, 44 },
+			{ "MIRADOR", -108, 44, 108, 76 }, { "CALLE ALTA", -108, -62, 108, -43 }, { "PLAZA", -30, -22, 30, 22 },
+			{ "MERCADO", -108, -24, 108, 24 },
+		},
+		Tips = { "La planta alta del hostal sale directa a la terraza del mirador.", "El lavadero corta la calle alta: rodéalo por cualquiera de los dos lados.", "La glorieta cubre el centro del mirador; se llega por la escalinata y por los accesos.", "Las ventanas del café vigilan a la vez la plaza y la calle alta." },
+		-- tarde de montaña: sol cálido desde el sur (cruza los carriles), relleno azul frío y aire limpio
+		Lighting = { ClockTime = 14.8, Brightness = 2.0, Ambient = Color3.fromRGB(78, 82, 96), OutdoorAmbient = Color3.fromRGB(128, 134, 150), FogColor = Color3.fromRGB(176, 190, 210), FogEnd = 1400, Density = 0.3, Haze = 1.4, AtmoColor = Color3.fromRGB(205, 214, 230), Decay = Color3.fromRGB(150, 128, 118), Glare = 0.15, Offset = 0.15, Exposure = 0, Bloom = 0.3, Tint = Color3.fromRGB(255, 248, 240), Contrast = 0.1, Saturation = 0.02, Specular = 0.4, DiffuseScale = 0.6, SunRays = 0.06, KeyTint = Color3.fromRGB(255, 196, 140), Bounce = Color3.fromRGB(60, 78, 110), Latitude = 50, Clouds = { Cover = 0.5, Density = 0.55, Color = Color3.fromRGB(255, 240, 228) }, Depth = 0.06 },
+	},
 }
 
 local ById: { [string]: MapInfo } = {}

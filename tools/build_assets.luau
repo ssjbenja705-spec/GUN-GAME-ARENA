@@ -93,7 +93,7 @@ local weaponsData = serde.decode("json", fs.readFile("build/blender/weapons.json
 local mapsRoot = folder("Maps")
 local previews = folder("MapPreviews")
 local report = {}
-for _, id in { "MareaNegra", "Prueba59", "Frontera" } do
+for _, id in { "MareaNegra", "Prueba59", "Frontera", "Mirador" } do
 	local data = mapsData[id]
 	assert(data, "Falta el mapa " .. id .. " en maps.json")
 	local m = Instance.new("Model")

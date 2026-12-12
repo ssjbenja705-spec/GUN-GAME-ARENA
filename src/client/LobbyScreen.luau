@@ -33,7 +33,7 @@ local lastTick = -1
 
 ------------------------------------------------------------------ construcción
 local function mapCard(parent: Instance, info: any, order: number): Frame
-	local f = UI.New("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.new(1 / 3, -8, 1, 0), BackgroundColor3 = C.Panel2, LayoutOrder = order, Parent = parent }, { UI.Corner(8) })
+	local f = UI.New("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.new(1 / #MapConfig.List, -8, 1, 0), BackgroundColor3 = C.Panel2, LayoutOrder = order, Parent = parent }, { UI.Corner(8) })
 	local stroke = UI.Stroke(info.Accent, 2, 1)
 	stroke.Parent = f
 	local vp = UI.New("ViewportFrame", { Size = UDim2.new(1, -12, 0.58, 0), Position = UDim2.fromOffset(6, 6), BackgroundColor3 = Color3.fromRGB(8, 10, 14), Ambient = Color3.fromRGB(160, 160, 170), LightColor = Color3.fromRGB(255, 240, 220), LightDirection = Vector3.new(-1, -2, -1), Parent = f }, { UI.Corner(6) })
