@@ -16,24 +16,24 @@ export type Hold = {
 }
 
 local PISTOL: Hold = { Hip = { 0.3, -0.6, -0.72, 8, 0 }, AdsZ = -1.2, Reload = "mag" }
-local LONG: Hold = { Hip = { 0.5, -0.66, -1.05, 3, -2 }, AdsZ = -0.95, Reload = "mag" }
+local LONG: Hold = { Hip = { 0.5, -0.66, -1.05, 3, -2 }, AdsZ = -1.15, Reload = "mag" }
 
 local BY_ID: { [string]: Hold } = {
 	-- escopetas
-	Martillo = { Hip = { 0.48, -0.64, -1.0, 3, -2 }, AdsZ = -0.9, Reload = "shell" }, -- REM 870 (corredera)
-	Rompeolas = { Hip = { 0.48, -0.64, -1.0, 3, -2 }, AdsZ = -0.9, Reload = "shell" },
-	Bisonte = { Hip = { 0.46, -0.62, -0.95, 4, -2 }, AdsZ = -0.95, Reload = "break" }, -- recortada basculante
+	Martillo = { Hip = { 0.48, -0.64, -1.0, 3, -2 }, AdsZ = -1.1, Reload = "shell" }, -- REM 870 (corredera)
+	Rompeolas = { Hip = { 0.48, -0.64, -1.0, 3, -2 }, AdsZ = -1.1, Reload = "shell" },
+	Bisonte = { Hip = { 0.46, -0.62, -0.95, 4, -2 }, AdsZ = -1.15, Reload = "break" }, -- recortada basculante
 	-- revólveres
 	Cobalto = { Hip = { 0.3, -0.6, -0.75, 8, 0 }, AdsZ = -1.25, Reload = "revolver" },
 	Bengala = { Hip = { 0.3, -0.6, -0.75, 8, 0 }, AdsZ = -1.25, Reload = "revolver" },
 	-- lanzacohetes al hombro, más alto y pegado
-	Petardo = { Hip = { 0.55, -0.5, -0.7, 2, 0 }, AdsZ = -0.6, Reload = "rocket" },
+	Petardo = { Hip = { 0.55, -0.5, -0.7, 2, 0 }, AdsZ = -0.8, Reload = "rocket" },
 	-- fusiles largos de precisión: algo más atrás para que el cañón no ocupe media pantalla
-	Halcon = { Hip = { 0.5, -0.68, -0.95, 3, -2 }, AdsZ = -0.85, Reload = "mag" },
-	Lince = { Hip = { 0.5, -0.68, -0.98, 3, -2 }, AdsZ = -0.88, Reload = "mag" },
-	Arpon = { Hip = { 0.5, -0.68, -0.95, 3, -2 }, AdsZ = -0.85, Reload = "mag" },
+	Halcon = { Hip = { 0.5, -0.68, -0.95, 3, -2 }, AdsZ = -1.05, Reload = "mag" },
+	Lince = { Hip = { 0.5, -0.68, -0.98, 3, -2 }, AdsZ = -1.08, Reload = "mag" },
+	Arpon = { Hip = { 0.5, -0.68, -0.95, 3, -2 }, AdsZ = -1.05, Reload = "mag" },
 	-- ametralladora ligera: más baja por el peso
-	Trueno = { Hip = { 0.52, -0.7, -1.02, 3, -3 }, AdsZ = -0.95, Reload = "mag" },
+	Trueno = { Hip = { 0.52, -0.7, -1.02, 3, -3 }, AdsZ = -1.15, Reload = "mag" },
 }
 
 local WeaponHold = {}

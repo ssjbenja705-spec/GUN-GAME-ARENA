@@ -966,7 +966,7 @@ local function updateVM(dt: number)
 		handR = final * CFrame.new(0, 0.05, 0.2) * CFrame.Angles(math.rad(-6), 0, 0)
 		-- al apuntar la empuñadura queda justo bajo el ojo y el antebrazo (que sale hacia atrás, +Z de
 		-- la mano) cruzaba el centro de la pantalla: se inclina hacia abajo para dejar libre la mira
-		handR = handR * CFrame.Angles(math.rad(if short then 22 else 34) * aimBlend, 0, 0)
+		handR = handR * CFrame.Angles(math.rad(if short then 12 else 18) * aimBlend, 0, 0)
 		if short then
 			-- pistola: la izquierda envuelve los dedos de la derecha desde el lado izquierdo
 			handL = handR * CFrame.new(-0.05, -0.07, -0.03) * CFrame.Angles(0, math.rad(-20), math.rad(4))
@@ -1304,7 +1304,7 @@ function Weapon.Start()
 		-- (9–15); al final, el cuchillo equipable (sacar y tajos). Sirve para revisar agarres y miras.
 		if workspace:GetAttribute("GGDebugTour") then
 			task.spawn(function()
-				local list = { 10, 17, 21, 4, 1, 2, 3, 5, 9, 11, 13, 15 }
+				local list = { 3, 2, 10, 17, 21, 4, 1, 5, 9, 11, 13, 15 }
 				while true do
 					repeat
 						task.wait(0.5)
