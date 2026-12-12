@@ -1,0 +1,71 @@
+# Auditoría con la Skill "roblox-game-design" (modo B, level-up)
+
+Fecha: 2026-12-11. Skill: `jestermaxdelta/roblox-building-skill`, instalada en `~/.claude/skills/roblox-game-design`
+(más 13 skills enfocadas `roblox-*`). Método: `references/audit-existing-game.md` (§3 tarjeta de 10 dimensiones,
+§4 triaje, §6 prioridad, deuda de reglas de la casa).
+
+**Alcance y límites (honesto):** auditoría estática, leyendo el repositorio. Sin panel de analíticas (no hay
+D1/D7/PTR), sin prueba en móvil real y sin Studio MCP. Por eso cada dimensión que depende de métricas queda con
+tope 3, y todo hallazgo va marcado "estático, no medido" salvo que diga otra cosa.
+
+## Tarjeta (0–5)
+
+| # | Dimensión | Nota | Evidencia (estático salvo indicación) |
+|---|---|---|---|
+| 1 | Primera sesión | 2 | Menú y lobby antes de jugar (`LobbyScreen`, botón JUGAR); sin eventos de embudo |
+| 2 | Bucle principal | 3 | Gun Game de 25 niveles con bots, partida completa probada antes en PC (`docs/INFORME_PRUEBAS.md`) |
+| 3 | Progresión | 2 | `ProgressionManager` existe; sin números de nivel ni de abandono |
+| 4 | Retención | 2 | Desafíos (`ChallengeService`); sin calendario de actualizaciones medido |
+| 5 | Monetización | 2 | `StoreService` existe; no auditado a fondo (no es el objetivo pedido) |
+| 6 | UI/UX | 3 | Controles táctiles completos en `TouchLayout`; calculé las distancias entre centros y ningún par de botones se solapa. La captura de móvil con "Letal/Táctico/Cambiar" no corresponde a este código (no existen esos botones aquí) |
+| 7 | Arte y reglas de la casa | **1** | ~11 500 Parts primitivas visibles en los mapas (Frontera 5 486, Prueba 59 2 696, Marea Negra 1 346). La regla "todo desde Blender" se incumple → tope 1. Mallas Blender ya presentes: armas reales, manos MPFB, props GGProps, casco del barco |
+| 8 | Rendimiento | 2 | `StreamingEnabled` no se configura; mapas de miles de piezas creados enteros; sin perfiles de calidad para el mapa |
+| 9 | Seguridad | 3 | Daño y combate en servidor (`CombatManager`), `AntiExploitManager`; `loadstring` solo en `tools/studio` (herramientas de editor, no se publican) |
+| 10 | Descubrimiento | 1 | Sin acceso a la página del juego ni a miniaturas: no evaluado |
+
+Total 21/50 (solo para comparar en la próxima auditoría).
+
+## Triaje
+
+No hay números, así que el árbol §4 no puede elegir por métricas. Sin bloqueos T0 conocidos (sin pérdida de datos,
+compras ni geometría atravesable comprobada). Lo siguiente es T2 (rendimiento en móvil) y la **deuda de reglas de
+la casa** (arte), que el objetivo del dueño —presentación tipo Black Ops 2— pone en primer plano.
+
+Decisión: **sprint de mejoras rápidas**, no reconstrucción (la regla §6: el bucle funciona; la deuda de arte nunca
+justifica reconstruir por sí sola).
+
+## Plan priorizado (Prioridad = Impacto × Confianza ÷ Esfuerzo)
+
+| # | Acción | Imp. | Conf. | Esfuerzo | Estado |
+|---|---|---|---|---|---|
+| 1 | Viewmodel: mano derecha cerrada en la empuñadura con el **índice en el gatillo**, mano izquierda de apoyo, encuadre más cercano, sin mangas gigantes | 4 | 0.7 | 6 h | Hecho en código y Blender (commit f18bb0c). Falta importar `GGHands.glb` en Studio |
+| 2 | Retículas propias al apuntar: visor telescópico (Precisión), holográfica (Rifles, Ráfagas), punto rojo (Automático, Subfusiles), anillo de energía (Energía) | 3 | 0.7 | 4 h | Hecho en código (`src/client/ReticleController.luau`) |
+| 3 | Botones táctiles que se solapan | – | – | – | Descartado: el código actual no tiene solapes (comprobado por cálculo) |
+| 4 | Rendimiento móvil: `StreamingEnabled`, perfiles de calidad del mapa | 5 | 0.4 | 6 h | Pendiente |
+| 5 | Deuda de arte, por visibilidad: 1) vistas desde los puntos de aparición, 2) camino principal, 3) periferia. Un kit cada vez, con la misma huella y colisión | 3 | 0.7 | 10 h por mapa | Pendiente |
+| 6 | Mapa nuevo **original** de arena compacta (barrio de dos casas, tres carriles) inspirado en la escala de los mapas de Black Ops 2, hecho entero en Blender | 3 | 0.4 | 30 h | Pendiente, requiere tu visto bueno |
+| 7 | Iluminación por mapa con la tríada clave, relleno y contorno (`lighting-and-atmosphere.md`) | 3 | 0.7 | 4 h | Pendiente |
+
+Nota sobre Nuketown, Standoff e Hijacked: son diseños de Activision. No se copian su trazado, sus nombres ni sus
+recursos. Se toma lo que los hace buenos (mapas pequeños de tres carriles, líneas de visión cortas, un punto de
+referencia fuerte en el centro, mucho detalle de props) y se aplica a mapas propios. Marea Negra ya sigue la idea
+de "combate en un barco".
+
+## Reglas de la casa que se aplican a lo nuevo
+
+- Todo modelo visible sale de Blender; nada generado ni de la Toolbox.
+- Todo lo que el jugador pisa o toca tiene colisión; el viewmodel no.
+- Compatibilidad PC y móvil; nada de configuración crítica solo en el cliente.
+
+## Qué no se verificó
+
+- Nada de este sprint se probó dentro de Roblox (por petición del dueño: trabajar sin controlar la pantalla).
+- Las retículas se comprobaron compilando (`--!strict`) y revisando el código; falta verlas en pantalla en PC y móvil.
+- La pose de la mano se comprobó en Blender, reproduciendo las mismas cuentas del juego (`vmview.py`), no en Roblox.
+
+## Prueba manual pendiente (cuando se agregue a Roblox)
+
+1. Importar `C:\Users\DOCENTE\GunGameDownloads\import\GGHands.glb`, ejecutar `setup_materials` y sincronizar.
+2. Jugar con CHISPA (pistola): el índice debe entrar al guardamonte y la mano envolver la empuñadura.
+3. Apuntar con LINCE (Precisión): visor negro con lente. Con RÁFAGA: holográfica. Con AVISPA: punto rojo.
+4. Repetir en el emulador de móvil: las retículas deben quedar centradas y del mismo tamaño relativo.
