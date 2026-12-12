@@ -202,6 +202,43 @@ local function hitmarker(kill: boolean, head: boolean)
 	UI.Tween(refs.hit, 0.2, { Size = UDim2.fromOffset(26, 26) })
 end
 
+-- vibración breve en mando (y móviles que la admitan); sin soporte no hace nada
+local HapticService = game:GetService("HapticService")
+local function haptic(strength: number, dur: number)
+	pcall(function()
+		local input = Enum.UserInputType.Gamepad1
+		if not HapticService:IsVibrationSupported(input) or not HapticService:IsMotorSupported(input, Enum.VibrationMotor.Small) then
+			return
+		end
+		HapticService:SetMotor(input, Enum.VibrationMotor.Small, strength)
+		task.delay(dur, function()
+			HapticService:SetMotor(input, Enum.VibrationMotor.Small, 0)
+		end)
+	end)
+end
+
+-- números de daño pequeños junto a la mira (amarillos a la cabeza); se reutilizan 6 etiquetas
+local dmgPool: { TextLabel } = {}
+local dmgNext = 0
+local function damageNumber(amount: number?, head: boolean, kill: boolean)
+	if not amount or amount <= 0 then
+		return
+	end
+	dmgNext = dmgNext % 6 + 1
+	local lab = dmgPool[dmgNext]
+	if not lab then
+		lab = UI.New("TextLabel", { Size = UDim2.fromOffset(60, 22), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 16, TextStrokeTransparency = 0.4, ZIndex = 20, Parent = root }) :: TextLabel
+		dmgPool[dmgNext] = lab
+	end
+	local x = 0.5 + (math.random() - 0.5) * 0.04
+	lab.Text = tostring(math.floor(amount + 0.5))
+	lab.TextColor3 = if kill then cb().Enemy elseif head then cb().Warn else Color3.new(1, 1, 1)
+	lab.TextTransparency = 0
+	lab.TextStrokeTransparency = 0.4
+	lab.Position = UDim2.new(x, 34, 0.5, -10)
+	UI.Tween(lab, 0.7, { Position = UDim2.new(x, 34, 0.5, -46), TextTransparency = 1, TextStrokeTransparency = 1 })
+end
+
 local function damageIndicator(from: Vector3?)
 	UI.Tween(refs.vignette, 0.05, { BackgroundTransparency = 0.25 })
 	task.delay(0.1, function()
@@ -586,10 +623,13 @@ function HUD.Start()
 			end
 			hitmarker(e.kill, e.head)
 			Audio.Play(if e.head then "HitHead" else "Hit")
+			damageNumber(e.dmg, e.head, e.kill)
+			haptic(if e.kill then 0.6 else 0.25, if e.kill then 0.15 else 0.05)
 		elseif k == "Hurt" then
 			damageIndicator(e.from)
 		elseif k == "Kill" then
 			Audio.Play("Kill")
+			Audio.DuckPulse(0.7) -- el resto de la mezcla cede un instante al sonido de eliminación
 			centerMsg(e.text, if e.melee then cb().Warn else C.Text, 22, 1.8)
 			scorePopup(e.score or 0)
 			if e.revenge then
