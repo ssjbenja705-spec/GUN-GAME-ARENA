@@ -1038,6 +1038,13 @@ local function updateVM(dt: number)
 			handL = final * CFrame.new(-0.5, 0, -0.6 - 0.6 * m)
 		end
 	end
+	if aimBlend > 0.01 and not knifeOn then
+		-- al apuntar la empuñadura apenas se ve y los nudillos asomaban sobre la mira: las manos bajan
+		-- un poco (siguen solapando la empuñadura) para dejar la línea de mira despejada
+		local drop = camera.CFrame.UpVector * (-(if short then 0.2 else 0.14) * aimBlend)
+		handR = handR + drop
+		handL = handL + drop * (if short then 1 else 0.5)
+	end
 	local elbowR = (camera.CFrame * CFrame.new(0.95, -2.0, -0.75)).Position
 	local elbowL = (camera.CFrame * CFrame.new(-0.45, -2.05, -0.85)).Position
 	-- coloca guante (piezas fijas respecto a la mano) y antebrazo (de la muñeca al codo, fuera de pantalla)
