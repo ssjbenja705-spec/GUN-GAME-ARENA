@@ -964,9 +964,6 @@ local function updateVM(dt: number)
 		-- origen de la mano = centro de la empuñadura a la altura de los nudillos; la empuñadura cae
 		-- hacia atrás (inclinación de pistola/rifle), así que la mano gira con ella
 		handR = final * CFrame.new(0, 0.05, 0.2) * CFrame.Angles(math.rad(-6), 0, 0)
-		-- al apuntar la empuñadura queda justo bajo el ojo y el antebrazo (que sale hacia atrás, +Z de
-		-- la mano) cruzaba el centro de la pantalla: se inclina hacia abajo para dejar libre la mira
-		handR = handR * CFrame.Angles(math.rad(if short then 12 else 18) * aimBlend, 0, 0)
 		if short then
 			-- pistola: la izquierda envuelve los dedos de la derecha desde el lado izquierdo
 			handL = handR * CFrame.new(-0.05, -0.07, -0.03) * CFrame.Angles(0, math.rad(-20), math.rad(4))
@@ -1090,6 +1087,23 @@ local function updateVM(dt: number)
 	fingerPose(armSides.R, "R")
 	fingerPose(armSides.L, "L")
 	local function limb(sd: ArmSide, h: CFrame, elbow: Vector3, s: number)
+		if sd.Real and aimBlend > 0.01 and not knifeOn then
+			-- al apuntar el arma queda justo bajo el ojo y los antebrazos (que salen hacia la cámara)
+			-- cruzaban la mira: se gira cada mano sobre su agarre hasta que su antebrazo apunte hacia
+			-- abajo en pantalla. Funciona igual para cualquier malla porque usa la dirección real
+			local want0 = if s > 0 then "Real" elseif vmLen < 1.25 then "Pistol" else "Fore"
+			local inf = RealHands["Hand" .. (if s > 0 then "R" else "L") .. "_" .. want0]
+			if inf then
+				local d = h:VectorToWorldSpace(Vector3.new(inf.Fore[1], inf.Fore[2], inf.Fore[3])).Unit
+				local up = camera.CFrame.UpVector
+				local d2 = (d - up * (1.4 * aimBlend)).Unit
+				local axis = d:Cross(d2)
+				if axis.Magnitude > 1e-4 then
+					local ang = math.acos(math.clamp(d:Dot(d2), -1, 1))
+					h = CFrame.new(h.Position) * CFrame.fromAxisAngle(axis.Unit, ang) * h.Rotation
+				end
+			end
+		end
 		for _, pc in sd.Hand do
 			pc.Part.CFrame = h * pc.Offset
 		end
