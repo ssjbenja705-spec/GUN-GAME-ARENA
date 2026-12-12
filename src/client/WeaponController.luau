@@ -1296,6 +1296,39 @@ function Weapon.Start()
 				reloadUntil = os.clock() + Weapon.Def.Reload
 			end
 		end)
+		-- Recorrido de revisión (solo Studio): con workspace:SetAttribute("GGDebugTour", true) en modo
+		-- edición, al jugar se muestra cada tipo de arma 15 s: reposo (0–5), apuntando (5–9) y recarga
+		-- (9–15); al final, el cuchillo equipable (sacar y tajos). Sirve para revisar agarres y miras.
+		if workspace:GetAttribute("GGDebugTour") then
+			task.spawn(function()
+				local list = { 1, 2, 3, 4, 5, 9, 11, 13, 15, 25 }
+				while true do
+					repeat
+						task.wait(0.5)
+					until canAct()
+					for _, lv in list do
+						Weapon.SetLevel(lv)
+						task.wait(5)
+						Input.SetHeld("Aim", true)
+						task.wait(4)
+						Input.SetHeld("Aim", false)
+						if Weapon.Def.Reload > 0 then
+							reloadUntil = os.clock() + Weapon.Def.Reload
+						end
+						task.wait(6)
+					end
+					Weapon.SetLevel(4)
+					task.wait(1)
+					setKnife(true)
+					for _ = 1, 4 do
+						task.wait(2.5)
+						knifeAttack()
+					end
+					task.wait(3)
+					setKnife(false)
+				end
+			end)
+		end
 	end
 	State.GameEvent:Connect(function(e)
 		if e.k == "Equip" then
