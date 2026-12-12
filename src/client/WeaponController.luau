@@ -615,6 +615,10 @@ local function shoot(charge: number?)
 	end
 	Remotes.Event("Fire"):FireServer({ s = seq, l = Weapon.Level, o = origin, d = dirs, h = hits, c = charge })
 	setAmmo(Weapon.Ammo - 1)
+	if Weapon.Ammo > 0 and Weapon.Ammo <= 3 and def.Mag >= 8 then
+		-- aviso sonoro de cargador casi vacío (la cifra roja del HUD es su gemelo visual)
+		Audio.Play("Empty", 1.6, 0.35)
+	end
 	Effects.MuzzleFlash(muzzleCF(), def)
 	Audio.Play("Fire_" .. def.Id, 1 + (rng:NextNumber() - 0.5) * 0.1)
 	local ms = if State.Settings.ReducedMotion then 0.5 else 1
@@ -717,6 +721,7 @@ local function onAction(name: string, began: boolean)
 				slideUntil = now + GameConfig.SlideTime
 				slideReady = now + GameConfig.SlideTime + GameConfig.SlideCooldown
 				speedNow = GameConfig.SprintSpeed * GameConfig.SlideBoost
+				;(Cam :: any).SlideUntil = slideUntil
 				Audio.Play("Land", 0.8)
 			end
 		end

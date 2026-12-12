@@ -42,6 +42,7 @@ export type PState = {
 local states: { [number]: PState } = {} -- por UserId (permite reconexión)
 local active: { [Player]: PState } = {} -- participantes conectados
 local demoteLock: { [string]: number } = {}
+local lastKiller: { [Player]: Player } = {} -- mejora: venganza (quién te eliminó la última vez)
 local startClock = 0
 
 local MSG = UIConfig.Messages
@@ -55,7 +56,7 @@ local function medal(st: PState, id: string)
 end
 
 function Progression.Begin(players: { Player })
-	states, active, demoteLock = {}, {}, {}
+	states, active, demoteLock, lastKiller = {}, {}, {}, {}
 	startClock = os.clock()
 	for _, p in players do
 		local prof = ctx.PlayerData.Get(p)
@@ -202,8 +203,17 @@ function Progression.OnDeath(victim: Player, killer: Player?, info: KillInfo?)
 	end
 	local k = killer :: Player
 
-	ctx.Announcement.Event(victim, { k = "Died", by = k.DisplayName, byId = k.UserId, level = vst.Level, text = string.format(MSG.KilledBy, k.DisplayName) })
 	local weapon = WeaponConfig.Get(info.Level)
+	-- informe de muerte: con qué arma y a qué distancia te eliminaron
+	local kr = k.Character and k.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local vr = victim.Character and victim.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local dist = if kr and vr then math.floor((kr.Position - vr.Position).Magnitude * 0.28 + 0.5) else nil
+	ctx.Announcement.Event(victim, { k = "Died", by = k.DisplayName, byId = k.UserId, level = vst.Level, text = string.format(MSG.KilledBy, k.DisplayName), weapon = if info.Melee then "CUCHILLO" else weapon.Name, dist = dist, head = info.Head })
+	local revenge = lastKiller[k] == victim
+	lastKiller[victim] = k
+	if revenge then
+		lastKiller[k] = nil
+	end
 	ctx.Announcement.All({ k = "Feed", killer = k.DisplayName, victim = victim.DisplayName, weapon = if info.Melee then "CUCHILLO" else weapon.Name, head = info.Head, melee = info.Melee, color = weapon.Color })
 
 	local first = ctx.Announcement.TryFirstBlood()
@@ -260,6 +270,10 @@ function Progression.OnDeath(victim: Player, killer: Player?, info: KillInfo?)
 			ctx.Announcement.Announce("VoStreak", string.format(MSG.Streak, s), nil, k)
 		end
 	end
+	if revenge then
+		gained += GameConfig.Score.Revenge
+		medal(kst, "Revenge")
+	end
 	kst.Score += gained
 
 	-- cuchillos dobles (último nivel): además de contar como baja, la víctima retrocede un nivel
@@ -274,7 +288,7 @@ function Progression.OnDeath(victim: Player, killer: Player?, info: KillInfo?)
 	if info.ShotId and kst.LastLevelShot == info.ShotId then
 		advance = false
 	end
-	ctx.Announcement.Event(k, { k = "Kill", victim = victim.DisplayName, head = info.Head, multi = multi, text = string.format(MSG.Kill, victim.DisplayName), score = gained })
+	ctx.Announcement.Event(k, { k = "Kill", victim = victim.DisplayName, head = info.Head, multi = multi, revenge = revenge, text = string.format(MSG.Kill, victim.DisplayName), score = gained })
 	ctx.Spawn.Respawn(victim)
 	if not advance then
 		ctx.Scoreboard.MarkDirty()

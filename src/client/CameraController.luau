@@ -193,6 +193,9 @@ local function fpsCF(dt: number): CFrame?
 	elseif Cam.Sprinting and speed > 10 then
 		target = base + 5 * ms
 	end
+	if os.clock() < ((Cam :: any).SlideUntil or 0) then
+		target += 4 * ms -- impulso del deslizamiento
+	end
 	fov += (target - fov) * math.min(1, dt * 12)
 	camera.FieldOfView = fov
 	return cf

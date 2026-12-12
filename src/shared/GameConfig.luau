@@ -108,7 +108,7 @@ local GameConfig = {
 	},
 
 	-- Puntuación (independiente del progreso)
-	Score = { Kill = 100, Headshot = 25, Melee = 150, FirstBlood = 50, MultiKill = 50, Win = 500 },
+	Score = { Kill = 100, Headshot = 25, Melee = 150, FirstBlood = 50, MultiKill = 50, Revenge = 50, Win = 500 },
 
 	-- Progresión de cuenta
 	XP = { Match = 100, Completed = 150, Kill = 25, Win = 500, PlaceBonus = { 300, 200, 100 } },

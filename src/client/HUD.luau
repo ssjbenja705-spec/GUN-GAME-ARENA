@@ -83,7 +83,9 @@ local function addFeed(e: any)
 		UI.New("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }),
 	})
 	local t = UI.New("TextLabel", { Text = text, RichText = true, Font = UI.F.Medium, TextSize = 15, TextColor3 = Color3.new(1, 1, 1), TextTransparency = 1, TextStrokeTransparency = 0.7, BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 20), Parent = bg })
-	UI.Tween(bg, 0.18, { Position = UDim2.new(1, 0, 0, 1), BackgroundTransparency = 0.55 })
+	-- las filas donde participa el jugador se marcan algo más opacas para encontrarlas de un vistazo
+	local mine = e.killer == me or e.victim == me
+	UI.Tween(bg, 0.18, { Position = UDim2.new(1, 0, 0, 1), BackgroundTransparency = if mine then 0.3 else 0.55 })
 	UI.Tween(t, 0.18, { TextTransparency = 0 })
 	table.insert(feedItems, f)
 	while #feedItems > 4 do
@@ -590,6 +592,9 @@ function HUD.Start()
 			Audio.Play("Kill")
 			centerMsg(e.text, if e.melee then cb().Warn else C.Text, 22, 1.8)
 			scorePopup(e.score or 0)
+			if e.revenge then
+				centerMsg("¡VENGANZA!", C.Gold, 26, 1.8)
+			end
 			if e.multi and e.multi >= 2 then
 				centerMsg(if e.multi == 2 then UIConfig.Messages.DoubleKill else string.format(UIConfig.Messages.MultiKill, e.multi), C.Gold, 28, 2)
 			end
@@ -616,7 +621,10 @@ function HUD.Start()
 		elseif k == "Died" then
 			respawnAt = os.clock() + GameConfig.RespawnDelay
 			refs.respawn.Text = e.text
-			refs.respawnSub.Text = if e.by then "Cámara del rival · reapareces en breve" else "Reapareces en breve"
+			refs.respawnSub.Text = if e.by and e.weapon
+				then string.format("%s%s%s · reapareces en breve", e.weapon, if e.dist then " · " .. e.dist .. " m" else "", if e.head then " · a la cabeza" else "")
+				elseif e.by then "Cámara del rival · reapareces en breve"
+				else "Reapareces en breve"
 		elseif k == "Spawned" then
 			respawnAt = 0
 			protectUntil = os.clock() + (e.protect or 0)
