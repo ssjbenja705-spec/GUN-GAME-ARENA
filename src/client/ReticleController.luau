@@ -1,10 +1,10 @@
 --!strict
 -- ReticleController: retículas de mira propias al apuntar (diseño original del juego, sin recursos externos).
---   Precisión            -> visor telescópico: lente circular, viñeta negra, cruz con postes y marcas
---   Rifles / Ráfagas      -> mira holográfica: ventana rectangular con anillo y punto
---   Automático/Subfusiles -> punto rojo: carcasa circular y punto
---   Energía               -> anillo cian segmentado
---   Resto (pistolas, escopetas, cuchillos) -> miras de hierro del propio modelo, sin superposición
+-- Regla: solo se superpone una mira si el MODELO del arma la tiene. Los modelos actuales solo traen
+-- visor en los fusiles de precisión (M98B, Mk11, rifle de francotirador) -> visor telescópico.
+-- El resto apunta con las miras de hierro del propio modelo (sin recuadros inventados); el HUD solo
+-- deja un punto de 3 px en el centro. Un arma puede forzar su mira con def.Optic
+-- ("scope" | "holo" | "reddot" | "energy" | "none") si en el futuro se le monta una óptica real.
 -- Solo es visual y local: no toca daño, dispersión ni red. Todo se dimensiona con la altura de pantalla,
 -- así se ve igual en PC, tableta y móvil.
 
@@ -20,16 +20,14 @@ export type Optic = "scope" | "holo" | "reddot" | "energy" | "none"
 
 local BY_CATEGORY: { [string]: Optic } = {
 	["Precisión"] = "scope",
-	["Rifles"] = "holo",
-	["Ráfagas"] = "holo",
-	["Automático"] = "reddot",
-	["Subfusiles"] = "reddot",
-	["Energía"] = "energy",
 }
 
 function Reticle.OpticFor(def: any): Optic
 	if def.Optic then
 		return def.Optic
+	end
+	if (Weapon :: any).KnifeOut then
+		return "none"
 	end
 	return BY_CATEGORY[def.Category or ""] or "none"
 end

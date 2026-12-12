@@ -142,8 +142,24 @@ local function buildCrosshair()
 	end
 end
 
+-- qué mostrar en el centro: "hip" (retícula del arma), "adsdot" (apuntando con miras de hierro:
+-- solo un punto), "none" (cuchillo o visor telescópico, que ya trae su propia cruz)
+local function crossMode(): string
+	local def = Weapon.Def
+	if (Weapon :: any).KnifeOut or def.Mode == "knives" then
+		return "none"
+	end
+	if Cam.Aiming then
+		return if def.Optic or def.Category == "Precisión" then "none" else "adsdot"
+	end
+	return "hip"
+end
+local lastCrossMode = ""
+
 local function styleCrosshair()
 	local def = Weapon.Def
+	local mode = crossMode()
+	lastCrossMode = mode
 	local col = CROSS_COLORS[State.Settings.Crosshair] or Color3.new(1, 1, 1)
 	local style = def.Crosshair
 	local pick = ({ ["Cruz"] = "cross", ["Punto"] = "dot", ["Círculo"] = "circle", ["Anillo y punto"] = "ringdot", ["Diamante"] = "diamond" } :: any)[State.Settings.CrosshairStyle or ""]
@@ -160,6 +176,15 @@ local function styleCrosshair()
 	refs.ring.UIStroke.Color = col
 	refs.diamond.Visible = style == "diamond"
 	refs.diamond.UIStroke.Color = col
+	if mode ~= "hip" then
+		for _, l in refs.crossParts do
+			l.Visible = false
+		end
+		refs.ring.Visible = false
+		refs.diamond.Visible = false
+		refs.dot.Visible = mode == "adsdot"
+	end
+	refs.dot.Size = if mode == "adsdot" then UDim2.fromOffset(3, 3) else UDim2.fromOffset(4, 4)
 end
 
 local function hitmarker(kill: boolean, head: boolean)
@@ -648,13 +673,18 @@ function HUD.Start()
 		end
 		-- mira: abre con la dispersión y se oculta al apuntar con armas de precisión
 		local spread = Weapon.Spread
+		if crossMode() ~= lastCrossMode then
+			styleCrosshair()
+		end
+		-- abre con la dispersión pero con tope: nunca un círculo gigante sobre el enemigo
+		spread = math.min(spread, 5.5)
 		local gap = 6 + spread * 5
 		for i, l in refs.crossParts do
 			local a = math.rad((i - 1) * 90)
 			l.Position = UDim2.new(0.5 + math.sin(a) * 0, math.sin(a) * gap, 0.5, -math.cos(a) * gap)
 		end
 		refs.ring.Size = UDim2.fromOffset(20 + spread * 8, 20 + spread * 8)
-		refs.cross.Visible = not (Cam.Aiming and Weapon.Def.AimSpread <= 0.1) and respawnAt == 0
+		refs.cross.Visible = respawnAt == 0
 		if acc < 0.2 then
 			return
 		end
