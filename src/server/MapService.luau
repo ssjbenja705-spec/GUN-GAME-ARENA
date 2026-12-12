@@ -386,6 +386,11 @@ function MapService.ApplyLighting(id: string)
 	Lighting.FogColor = L.FogColor
 	Lighting.FogEnd = L.FogEnd
 	Lighting.ExposureCompensation = L.Exposure
+	-- clave cálida y rebote frío: el contraste entre cara iluminada y cara en sombra no depende de las sombras
+	-- (en móviles con calidad baja no hay sombras)
+	Lighting.ColorShift_Top = L.KeyTint or Color3.new(0, 0, 0)
+	Lighting.ColorShift_Bottom = L.Bounce or Color3.new(0, 0, 0)
+	Lighting.GeographicLatitude = L.Latitude or 41.73
 	local atmo = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
 	atmo.Density = L.Density
 	atmo.Haze = L.Haze

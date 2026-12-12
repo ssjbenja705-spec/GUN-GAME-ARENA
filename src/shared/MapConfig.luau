@@ -38,6 +38,10 @@ export type MapInfo = {
 		DiffuseScale: number?,
 		SunRays: number?, -- intensidad de los rayos de sol (0 = sin rayos)
 		Clouds: { Cover: number, Density: number, Color: Color3 }?,
+		-- luz clave cálida y rebote frío (guía de iluminación: clave, relleno y contorno)
+		KeyTint: Color3?, -- Lighting.ColorShift_Top
+		Bounce: Color3?, -- Lighting.ColorShift_Bottom
+		Latitude: number?, -- Lighting.GeographicLatitude: sol inclinado, no cenital
 		Depth: number?, -- desenfoque solo a gran distancia (0 = nada); se apaga en calidad baja
 		Particles: string?, -- partículas ambientales del cliente: "Sea" | "Dust"
 	},
@@ -54,7 +58,7 @@ local Maps: { MapInfo } = {
 		Size = "Grande",
 		Tips = { "La sala de máquinas conecta proa y popa por debajo.", "El puente tiene dos escaleras exteriores: vigila ambas.", "El vestíbulo comunica las tres cubiertas.", "Caer al mar elimina sin dar progreso a nadie." },
 		-- tarde luminosa y marítima: cielo azul con nubes, mar azul profundo, luz cálida suave
-		Lighting = { ClockTime = 16.4, Brightness = 2.4, Ambient = Color3.fromRGB(80, 82, 90), OutdoorAmbient = Color3.fromRGB(135, 140, 150), FogColor = Color3.fromRGB(150, 180, 210), FogEnd = 3000, Density = 0.27, Haze = 0.9, AtmoColor = Color3.fromRGB(200, 215, 232), Decay = Color3.fromRGB(120, 140, 165), Glare = 0, Offset = 0.1, Exposure = 0.05, Bloom = 0.35, Tint = Color3.fromRGB(255, 250, 244), Contrast = 0.08, Saturation = 0.08, Specular = 0.75, DiffuseScale = 0.7, SunRays = 0.05, Clouds = { Cover = 0.55, Density = 0.6, Color = Color3.fromRGB(255, 255, 255) }, Depth = 0.08, Particles = "Sea" },
+		Lighting = { ClockTime = 16.4, Brightness = 2.4, Ambient = Color3.fromRGB(80, 82, 90), OutdoorAmbient = Color3.fromRGB(135, 140, 150), FogColor = Color3.fromRGB(150, 180, 210), FogEnd = 3000, Density = 0.27, Haze = 0.9, AtmoColor = Color3.fromRGB(200, 215, 232), Decay = Color3.fromRGB(120, 140, 165), Glare = 0, Offset = 0.1, Exposure = 0.05, Bloom = 0.35, Tint = Color3.fromRGB(255, 250, 244), Contrast = 0.08, Saturation = 0.08, Specular = 0.75, DiffuseScale = 0.7, SunRays = 0.05, KeyTint = Color3.fromRGB(255, 214, 172), Bounce = Color3.fromRGB(70, 92, 122), Latitude = 35, Clouds = { Cover = 0.55, Density = 0.6, Color = Color3.fromRGB(255, 255, 255) }, Depth = 0.08, Particles = "Sea" },
 	},
 	{
 		Id = "Prueba59",
@@ -72,7 +76,7 @@ local Maps: { MapInfo } = {
 		},
 		Tips = { "Las ventanas de la segunda planta dominan toda la calle.", "Los garajes abiertos unen el jardín delantero con el trasero.", "El autobús y el camión son la única cobertura en el centro.", "Rodea por los patios traseros para flanquear." },
 		-- primera hora de la mañana: sol bajo y cálido, calima del desierto
-		Lighting = { ClockTime = 8.2, Brightness = 2.2, Ambient = Color3.fromRGB(90, 84, 78), OutdoorAmbient = Color3.fromRGB(150, 140, 128), FogColor = Color3.fromRGB(220, 196, 165), FogEnd = 800, Density = 0.36, Haze = 2.2, AtmoColor = Color3.fromRGB(235, 210, 180), Decay = Color3.fromRGB(170, 130, 100), Glare = 0.1, Offset = 0.1, Exposure = -0.05, Bloom = 0.25, Tint = Color3.fromRGB(255, 244, 228), Contrast = 0.1, Saturation = -0.08, Specular = 0.35, SunRays = 0.08, Clouds = { Cover = 0.35, Density = 0.45, Color = Color3.fromRGB(255, 236, 214) }, Depth = 0.08, Particles = "Dust" },
+		Lighting = { ClockTime = 8.2, Brightness = 2.2, Ambient = Color3.fromRGB(90, 84, 78), OutdoorAmbient = Color3.fromRGB(150, 140, 128), FogColor = Color3.fromRGB(220, 196, 165), FogEnd = 800, Density = 0.36, Haze = 2.2, AtmoColor = Color3.fromRGB(235, 210, 180), Decay = Color3.fromRGB(170, 130, 100), Glare = 0.1, Offset = 0.1, Exposure = -0.05, Bloom = 0.25, Tint = Color3.fromRGB(255, 244, 228), Contrast = 0.1, Saturation = -0.08, Specular = 0.35, SunRays = 0.08, KeyTint = Color3.fromRGB(255, 202, 150), Bounce = Color3.fromRGB(118, 90, 62), Latitude = 25, Clouds = { Cover = 0.35, Density = 0.45, Color = Color3.fromRGB(255, 236, 214) }, Depth = 0.08, Particles = "Dust" },
 	},
 	{
 		Id = "Frontera",
@@ -91,7 +95,7 @@ local Maps: { MapInfo } = {
 		},
 		Tips = { "Los huecos entre vagones son los únicos pasos a nivel: vigílalos.", "La pasarela domina las tres vías, pero queda al descubierto.", "La entreplanta del almacén controla el muelle de carga.", "Sube a la azotea del taller por su escalera exterior." },
 		-- cielo cubierto gris verdoso, niebla húmeda y colores apagados (como las referencias)
-		Lighting = { ClockTime = 14.6, Brightness = 1.5, Ambient = Color3.fromRGB(86, 92, 88), OutdoorAmbient = Color3.fromRGB(140, 148, 142), FogColor = Color3.fromRGB(162, 172, 165), FogEnd = 650, Density = 0.42, Haze = 2.8, AtmoColor = Color3.fromRGB(188, 198, 190), Decay = Color3.fromRGB(118, 128, 122), Glare = 0, Offset = 0.05, Exposure = 0.05, Bloom = 0.2, Tint = Color3.fromRGB(232, 242, 234), Contrast = 0.14, Saturation = -0.25, Specular = 0.3, DiffuseScale = 0.85, SunRays = 0.02, Clouds = { Cover = 0.88, Density = 0.8, Color = Color3.fromRGB(196, 202, 198) }, Depth = 0.1, Particles = "Dust" },
+		Lighting = { ClockTime = 14.6, Brightness = 1.5, Ambient = Color3.fromRGB(86, 92, 88), OutdoorAmbient = Color3.fromRGB(140, 148, 142), FogColor = Color3.fromRGB(162, 172, 165), FogEnd = 650, Density = 0.42, Haze = 2.8, AtmoColor = Color3.fromRGB(188, 198, 190), Decay = Color3.fromRGB(118, 128, 122), Glare = 0, Offset = 0.05, Exposure = 0.05, Bloom = 0.2, Tint = Color3.fromRGB(232, 242, 234), Contrast = 0.14, Saturation = -0.18, Specular = 0.3, DiffuseScale = 0.85, SunRays = 0.02, KeyTint = Color3.fromRGB(236, 234, 224), Bounce = Color3.fromRGB(58, 70, 66), Latitude = 40, Clouds = { Cover = 0.88, Density = 0.8, Color = Color3.fromRGB(196, 202, 198) }, Depth = 0.1, Particles = "Dust" },
 	},
 }
 
