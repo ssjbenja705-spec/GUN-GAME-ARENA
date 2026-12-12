@@ -38,13 +38,13 @@ justifica reconstruir por sí sola).
 
 | # | Acción | Imp. | Conf. | Esfuerzo | Estado |
 |---|---|---|---|---|---|
-| 1 | Viewmodel: mano derecha cerrada en la empuñadura con el **índice en el gatillo**, mano izquierda de apoyo, encuadre más cercano, sin mangas gigantes | 4 | 0.7 | 6 h | Hecho en código y Blender (commit f18bb0c). Falta importar `GGHands.glb` en Studio |
+| 1 | Viewmodel: mano derecha cerrada en la empuñadura con el **índice en el gatillo**, mano izquierda de apoyo, encuadre más cercano, sin mangas gigantes | 4 | 0.7 | 6 h | Hecho (f18bb0c, 911e54a): pistola y rifles comprobados en Blender con las cuentas del juego; mano izquierda bajo el guardamanos y antebrazo completo. Falta importar `GGHands.glb` |
 | 2 | Retículas propias al apuntar: visor telescópico (Precisión), holográfica (Rifles, Ráfagas), punto rojo (Automático, Subfusiles), anillo de energía (Energía) | 3 | 0.7 | 4 h | Hecho en código (`src/client/ReticleController.luau`) |
 | 3 | Botones táctiles que se solapan | – | – | – | Descartado: el código actual no tiene solapes (comprobado por cálculo) |
-| 4 | Rendimiento móvil: `StreamingEnabled`, perfiles de calidad del mapa | 5 | 0.4 | 6 h | Pendiente |
+| 4 | Rendimiento móvil | 5 | 0.4 | 6 h | Parcial: piezas del mapa sin eventos de contacto y ~1 000 piezas pequeñas sin sombra. `StreamingEnabled` NO se activa: la pantalla de carga cuenta las piezas del mapa y el minimapa las lee; con streaming esperaría hasta el tiempo límite y el minimapa saldría incompleto. El modo de bajo rendimiento ya existe |
 | 5 | Deuda de arte, por visibilidad: 1) vistas desde los puntos de aparición, 2) camino principal, 3) periferia. Un kit cada vez, con la misma huella y colisión | 3 | 0.7 | 10 h por mapa | Pendiente |
 | 6 | Mapa nuevo **original** de arena compacta (barrio de dos casas, tres carriles) inspirado en la escala de los mapas de Black Ops 2, hecho entero en Blender | 3 | 0.4 | 30 h | Pendiente, requiere tu visto bueno |
-| 7 | Iluminación por mapa con la tríada clave, relleno y contorno (`lighting-and-atmosphere.md`) | 3 | 0.7 | 4 h | Pendiente |
+| 7 | Iluminación por mapa con clave, relleno y contorno (`lighting-and-atmosphere.md`) | 3 | 0.7 | 4 h | Hecho (4d6d854): clave cálida (`ColorShift_Top`), rebote frío (`ColorShift_Bottom`), sol inclinado (`GeographicLatitude`), saturación de Frontera dentro del rango seguro (−0.18) |
 
 Nota sobre Nuketown, Standoff e Hijacked: son diseños de Activision. No se copian su trazado, sus nombres ni sus
 recursos. Se toma lo que los hace buenos (mapas pequeños de tres carriles, líneas de visión cortas, un punto de

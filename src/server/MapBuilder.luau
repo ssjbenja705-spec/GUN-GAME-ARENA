@@ -66,6 +66,12 @@ function MapBuilder.Build(data: any): Model
 		p.Reflectance = tonumber(f[11]) or 0
 		p.TopSurface = Enum.SurfaceType.Smooth
 		p.BottomSurface = Enum.SurfaceType.Smooth
+		-- rendimiento (sobre todo en móviles): ningún script usa Touched en el mapa, así que las piezas no
+		-- generan eventos de contacto; las piezas pequeñas no proyectan sombra (no se nota y cuesta)
+		p.CanTouch = false
+		if math.max(size[1], size[2], size[3]) < 1.5 then
+			p.CastShadow = false
+		end
 		if not p.CanCollide and p.Transparency >= 0.99 then
 			p.CanQuery = false
 			p.CanTouch = false
