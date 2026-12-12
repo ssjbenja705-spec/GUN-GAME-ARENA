@@ -843,7 +843,7 @@ local function updateVM(dt: number)
 			-- guardamanos horizontal: eje de agarre de la mano (Y) hacia delante, palma hacia arriba,
 			-- dedos por debajo hacia la derecha y cerrándose por el lado derecho
 			local fp = support.Position - final.UpVector * 0.02
-			handL = CFrame.fromMatrix(fp, final.UpVector, -final.LookVector, -final.RightVector) * CFrame.Angles(0, 0, math.rad(-12))
+			handL = CFrame.fromMatrix(fp, final.UpVector, -final.LookVector, -final.RightVector) * CFrame.Angles(0, 0, math.rad(-12)) * CFrame.Angles(0, math.rad(-90), 0)
 		end
 		if rt then
 			-- 0–18 % mano al cargador · 18–40 % lo saca hacia abajo · 40–50 % cargador nuevo

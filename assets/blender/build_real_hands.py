@@ -83,7 +83,7 @@ CHAINS = {"T": 1, "I": 2, "M": 3, "R": 4, "P": 5}
 def side_bones(sd):
     hand = ["wrist." + sd] + ["metacarpal%d.%s" % (i, sd) for i in range(1, 5)]
     fing = ["finger%d-%d.%s" % (c, j, sd) for c in range(1, 6) for j in range(1, 4)]
-    return hand, fing, ["lowerarm02." + sd]
+    return hand, fing, ["lowerarm02." + sd, "lowerarm01." + sd]
 
 def build_variant(name, sd, mirror, ell_c, ell_ab, phi_deg, y0, index_scale, clear=0.006, beta_deg=0, fore_t=None):
     """Coloca la mano `sd` (R/L de MPFB) sobre una elipse (eje Y) y cierra los dedos."""
@@ -363,7 +363,7 @@ GRIP_C, GRIP_AB = (0.0, 0.0), (0.059, 0.09)  # empuñadura del juego (HandRig.Gr
 vars_ = []
 vars_.append(build_variant("HandR_Real", "R", False, GRIP_C, GRIP_AB, 25, 0.0, (0.72, 0.45, 0.4), fore_t=(0.25, -0.45, 0.86)))
 # izquierda en guardamanos: cilindro más grueso, mano más abierta
-vars_.append(build_variant("HandL_Fore", "L", True, (-0.0, 0.0), (0.085, 0.085), 12, 0.0, (1, 1, 1), fore_t=(-0.45, 0.55, 0.7)))
+vars_.append(build_variant("HandL_Fore", "L", True, (-0.0, 0.0), (0.085, 0.085), 12, 0.0, (1, 1, 1), fore_t=(0.6, 0.6, 0.5)))
 # izquierda en pistola: envuelve los dedos de la derecha
 vars_.append(build_variant("HandL_Pistol", "L", True, (-0.02, 0.0), (0.075, 0.1), 20, 0.0, (1, 1, 1), fore_t=(-0.3, -0.45, 0.84)))
 
