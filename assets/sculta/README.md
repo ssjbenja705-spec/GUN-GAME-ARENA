@@ -3,3 +3,5 @@
 - El importador 3D de Studio no aplica los colores ni los materiales PBR del GLB: todas las piezas llegan como plástico gris. Hay que asignar Material y Color por pieza desde código.
 - Importado como prueba en ServerStorage/GGPropsSculta/farol (13 MeshParts) el 13-12-2026.
 - `props.sp`: farola (StreetLamp), banco (Bench) y barril (Barrel) con geometría real, en studs, con la convención de GGProps (`<Tipo>_O/_X/_U` + piezas por material: Iron, Brass, Wood, Steel, Paint, Neon). Se importa `GGPropsSculta.glb` en `ServerStorage/GGPropsSculta`; MapService usa estas versiones en lugar de las de Blender.
+- Importante al importar: el importador 3D de Studio fusiona mallas idénticas (todas las cajas simples) bajo un solo nombre. Por eso los cubos de referencia son prismas con distinto número de lados.
+- 13-12-2026: kit importado en `ServerStorage/GGPropsSculta/Kit` (16 piezas), probado en Mirador (`mirador_ingame.jpg`) y guardado en Roblox.
