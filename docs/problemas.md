@@ -180,3 +180,11 @@ Revisión del código con `grep` y lectura de los gestores del servidor.
 - Nuevo: quien entra con un grupo de Roblox (`Player.PartyId`) se une solo al grupo del juego de sus compañeros (máx. `MaxPartySize`).
 - Decisiones: el ranking semanal sigue en OrderedDataStore con clave por semana (ya funciona; MemoryStore no aporta ahora). No hay texto libre de jugadores (sin nombres de grupo ni chat propio; el chat de Roblox ya filtra), así que `FilterStringAsync` no hace falta todavía.
 - Sin probar: el referido y `PartyId` necesitan invitaciones reales en el servidor publicado; Studio no las simula.
+
+## Prompt 14 — móvil y rendimiento (13-12)
+- Ya existía: botones táctiles propios con escala por pantalla, tamaño/opacidad/zurdo en AJUSTES; asistencia de apuntado propia (táctil y mando); `UIScale` global; decoración sin colisión ni consultas (prompt 7).
+- Medido en Studio (cliente, partida con bots en Frontera, 12 min): workspace estable en partida (7.778 → 7.819), total del juego estable (≈41.450) y estable tras volver al menú. No crece con el tiempo.
+- Arreglado (c2f5165): la pantalla de carga guardaba una copia del mapa (4.493 instancias) toda la partida → ahora se libera (queda en 21; total en partida ≈37.030). Las vistas previas de mapas de la sala (10.464 instancias) movían su cámara 30 veces/s también en partida → ahora se pausan con la sala oculta.
+- No hecho: migrar a Input Action System (las entradas actuales funcionan en PC, móvil y mando; reescribirlas es riesgo alto). `ScreenInsets`: los botones táctiles calculan su posición con el tamaño de pantalla y el toque se detecta a mano; cambiar los márgenes sin un teléfono con muesca para probar puede romperlos.
+- No medido: draw calls y FPS en el emulador de teléfono (Shift+F2 no mostró estadísticas en Studio). Texturas de armas, manos y props a 1024 px (ya subidas); bajarlas a 512 exige volver a subir los recursos.
+- Aviso: al reactivar cosméticos se aplicó el camuflaje que tenías equipado (pistola amarilla). Se cambia en PERSONALIZACIÓN → CAMUFLAJES → Original.
