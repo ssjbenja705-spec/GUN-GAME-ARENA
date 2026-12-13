@@ -76,6 +76,67 @@ Menu.Start()
 Lobby.Start()
 MS.Start()
 
+-- líder: un único Highlight dorado reutilizado (solo contorno, no se ve a través de paredes)
+local WeaponConfig = require(Shared.WeaponConfig)
+local GameConfig = require(Shared.GameConfig)
+local UserInputService = game:GetService("UserInputService")
+local leaderHL = Instance.new("Highlight")
+leaderHL.Name = "GGLeader"
+leaderHL.FillTransparency = 1
+leaderHL.OutlineColor = Color3.fromRGB(245, 197, 66)
+leaderHL.OutlineTransparency = 0.1
+leaderHL.DepthMode = Enum.HighlightDepthMode.Occluded
+leaderHL.Enabled = false
+leaderHL.Parent = workspace.CurrentCamera
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		local rows = State.Board or {}
+		local top, second = rows[1], rows[2]
+		local char = nil
+		if State.Match.phase == "Playing" and top and top.Level > 1 and (not second or second.Level < top.Level) and top.UserId ~= player.UserId then
+			char = Chars.ByUserId(top.UserId)
+		end
+		if leaderHL.Parent ~= workspace.CurrentCamera then
+			leaderHL.Parent = workspace.CurrentCamera
+		end
+		leaderHL.Adornee = char
+		leaderHL.Enabled = char ~= nil
+	end
+end)
+
+-- cuchillo (último nivel): doble salto. Un salto extra en el aire; se recarga al tocar suelo.
+local airJumpUsed = false
+UserInputService.JumpRequest:Connect(function()
+	local row = State.MyRow()
+	local total = State.Match.levels or WeaponConfig.Count()
+	if not row or row.Level < total or State.Match.phase ~= "Playing" then
+		return
+	end
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not hum or not hrp or hum.Health <= 0 then
+		return
+	end
+	local st = hum:GetState()
+	if st == Enum.HumanoidStateType.Freefall and not airJumpUsed then
+		airJumpUsed = true
+		local v = hrp.AssemblyLinearVelocity
+		hrp.AssemblyLinearVelocity = Vector3.new(v.X, GameConfig.GoldenDoubleJump, v.Z)
+	end
+end)
+task.spawn(function()
+	while true do
+		task.wait(0.1)
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum and hum.FloorMaterial ~= Enum.Material.Air then
+			airJumpUsed = false
+		end
+	end
+end)
+
 local view = "Splash" -- Splash | Menu | Lobby | Match | Spectate
 local spectateIndex = 1
 

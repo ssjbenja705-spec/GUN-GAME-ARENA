@@ -115,4 +115,35 @@ function Rules.Assisters(log: { [any]: { { a: number, t: number } } }, killer: a
 	return out
 end
 
+--- Baja a quien acaba de aparecer: no sube arma si murió menos de `window` s después de aparecer.
+function Rules.IsSpawnKill(spawnedAt: number?, now: number, window: number): boolean
+	return spawnedAt ~= nil and now - spawnedAt < window
+end
+
+--- Granjeo: `times` son los momentos de las bajas entre dos jugadores (en ambos sentidos), incluida la
+--- actual. Si hay más de `max` dentro de `window` segundos, la baja deja de contar.
+function Rules.IsFarming(times: { number }, now: number, window: number, max: number): boolean
+	local n = 0
+	for _, t in times do
+		if now - t <= window then
+			n += 1
+		end
+	end
+	return n > max
+end
+
+--- Líder antes de la baja: el único con el nivel más alto (y por encima del 1). Empate = sin líder.
+function Rules.IsLeader(levels: { [any]: number }, who: any): boolean
+	local mine = levels[who]
+	if not mine or mine <= 1 then
+		return false
+	end
+	for k, l in levels do
+		if k ~= who and l >= mine then
+			return false
+		end
+	end
+	return true
+end
+
 return Rules

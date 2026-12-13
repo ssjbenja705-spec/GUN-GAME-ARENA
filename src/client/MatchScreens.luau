@@ -267,7 +267,7 @@ function MS.Results(e: any)
 		for i, c in rw.challenges or {} do
 			UI.Text({ Text = "✔ Desafío completado: " .. c.desc, Size = 14, TextColor3 = C.Good, LayoutOrder = 2 + i, Parent = p })
 		end
-		local names = { FirstBlood = "Primera baja", DoubleKill = "Doble baja", MultiKill = "Baja múltiple", Humiliation = "Humillación", Victory = "Victoria", Flawless = "Sin un rasguño", Streak5 = "Racha de 5", Streak10 = "Racha de 10", Streak15 = "Racha de 15" }
+		local names = { FirstBlood = "Primera baja", DoubleKill = "Doble baja", MultiKill = "Baja múltiple", Humiliation = "Humillación", Victory = "Victoria", Flawless = "Sin un rasguño", Streak5 = "Racha de 5", Streak10 = "Racha de 10", Streak15 = "Racha de 15", Revenge = "Venganza", LeaderKill = "Líder eliminado", Nemesis = "Némesis vengado" }
 		local medals = {}
 		for id, n in rw.medals or {} do
 			table.insert(medals, (names[id] or id) .. (if n > 1 then " ×" .. n else ""))

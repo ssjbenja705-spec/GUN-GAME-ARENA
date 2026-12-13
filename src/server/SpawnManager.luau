@@ -140,6 +140,7 @@ function SpawnManager.Spawn(p: Player)
 	local cf = if (look - pos).Magnitude > 1 then CFrame.lookAt(pos, look) else CFrame.new(pos) * sp.CFrame.Rotation
 	ctx.AntiExploit.Teleported(p)
 	char:PivotTo(cf)
+	ctx.Progression.NoteSpawn(p)
 	-- durante la presentación los participantes esperan inmóviles en su punto
 	if ctx.Match.Phase() == "Intro" then
 		hrp.Anchored = true
@@ -166,7 +167,7 @@ function SpawnManager.EndProtection(p: Player)
 end
 
 function SpawnManager.Respawn(p: Player)
-	task.delay(GameConfig.RespawnDelay, function()
+	task.delay(math.max(0.5, GameConfig.RespawnDelay - ctx.Progression.TakeQuickRespawn(p)), function()
 		if p.Parent and ctx.Match.IsLive() and ctx.Progression.IsParticipant(p) then
 			SpawnManager.Spawn(p)
 		end

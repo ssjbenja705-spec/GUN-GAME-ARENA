@@ -178,6 +178,7 @@ local function commit(rows: { any })
 			table.remove(d.History)
 		end
 		local xp = GameConfig.XP.Match + GameConfig.XP.Completed + st.Kills * GameConfig.XP.Kill + (if won then GameConfig.XP.Win else 0) + (GameConfig.XP.PlaceBonus[place] or 0)
+			+ math.floor((st.LeaderKills or 0) * GameConfig.XP.Kill * GameConfig.LeaderKillXP)
 		local credits = GameConfig.Credits.Match + st.Kills * GameConfig.Credits.PerKill + (if won then GameConfig.Credits.Win else 0)
 		d.Credits += credits
 		ctx.PlayerData.AddXP(p, xp)

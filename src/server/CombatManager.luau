@@ -630,6 +630,7 @@ end
 
 -- Radar: quien dispara aparece un instante; además barrido global periódico
 local lastSweep = 0
+local goldPing: { [Player]: number } = {} -- cuchillo (último nivel): aparece en el radar cada GoldenPingInterval s
 local function radarTick()
 	if not GameConfig.RadarEnabled or not ctx.Match.IsLive() then
 		return
@@ -645,7 +646,12 @@ local function radarTick()
 		local _, _, hrp = aliveChar(p)
 		if hrp then
 			local w = getW(p)
-			if sweep or now - w.LastShotT < GameConfig.ShotRevealTime then
+			local gold = false
+			if ctx.Progression.Level(p) >= WeaponConfig.Count() and now - (goldPing[p] or 0) >= GameConfig.GoldenPingInterval then
+				goldPing[p] = now
+				gold = true
+			end
+			if gold or sweep or now - w.LastShotT < GameConfig.ShotRevealTime then
 				table.insert(blips, { u = p.UserId, x = math.floor(hrp.Position.X), z = math.floor(hrp.Position.Z) })
 			end
 		end
@@ -677,6 +683,7 @@ function Combat.IsReloading(p: any): boolean
 end
 
 function Combat.Reset()
+	goldPing = {}
 	wstate = {}
 	lastHit = {}
 	dmgLog = {}

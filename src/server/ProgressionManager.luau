@@ -11,6 +11,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("GunGame"):Wait
 local GameConfig = require(Shared.GameConfig)
 local WeaponConfig = require(Shared.WeaponConfig)
 local UIConfig = require(Shared.UIConfig)
+local Rules = require(Shared.Rules)
 
 local Progression = {}
 local ctx: any
@@ -31,6 +32,7 @@ export type PState = {
 	Headshots: number,
 	Demoted: number,
 	Assists: number,
+	LeaderKills: number,
 	KillTimes: { number },
 	LastLevelShot: string?,
 	Medals: { [string]: number },
@@ -44,6 +46,11 @@ local states: { [number]: PState } = {} -- por UserId (permite reconexión)
 local active: { [Player]: PState } = {} -- participantes conectados
 local demoteLock: { [string]: number } = {}
 local lastKiller: { [Player]: Player } = {} -- mejora: venganza (quién te eliminó la última vez)
+-- que nadie se rinda (prompt 10)
+local killsOn: { [Player]: { [Player]: number } } = {} -- [víctima][asesino] = veces que te eliminó
+local pairKills: { [string]: { number } } = {} -- momentos de bajas entre cada pareja (granjeo)
+local spawnAt: { [Player]: number } = {}
+local quickRespawn: { [Player]: number } = {}
 local startClock = 0
 
 local MSG = UIConfig.Messages
@@ -58,6 +65,7 @@ end
 
 function Progression.Begin(players: { Player })
 	states, active, demoteLock, lastKiller = {}, {}, {}, {}
+	killsOn, pairKills, spawnAt, quickRespawn = {}, {}, {}, {}
 	startClock = os.clock()
 	for _, p in players do
 		local prof = ctx.PlayerData.Get(p)
@@ -78,6 +86,7 @@ function Progression.Begin(players: { Player })
 			Headshots = 0,
 			Demoted = 0,
 			Assists = 0,
+			LeaderKills = 0,
 			KillTimes = {},
 			Medals = {},
 			Emblem = eq.Emblem or "EmbMira",
@@ -87,6 +96,18 @@ function Progression.Begin(players: { Player })
 		states[p.UserId] = st
 		active[p] = st
 	end
+end
+
+-- SpawnManager avisa al aparecer (regla de baja al aparecer)
+function Progression.NoteSpawn(p: Player)
+	spawnAt[p] = os.clock()
+end
+
+-- segundos que se recorta la siguiente reaparición (premio por eliminar al némesis); se consume
+function Progression.TakeQuickRespawn(p: Player): number
+	local cut = quickRespawn[p] or 0
+	quickRespawn[p] = nil
+	return cut
 end
 
 function Progression.Clear()
@@ -221,6 +242,36 @@ function Progression.OnDeath(victim: Player, killer: Player?, info: KillInfo?)
 	end
 	ctx.Announcement.All({ k = "Feed", killer = k.DisplayName, victim = victim.DisplayName, weapon = if info.Melee then "CUCHILLO" else weapon.Name, head = info.Head, melee = info.Melee, color = weapon.Color })
 
+	-- granjeo: más de FarmMax bajas entre los mismos dos en FarmWindow s → esta no cuenta para nada
+	local tNow = os.clock()
+	local key = if k.UserId < victim.UserId then k.UserId .. ":" .. victim.UserId else victim.UserId .. ":" .. k.UserId
+	local kept = {}
+	for _, t in pairKills[key] or {} do
+		if tNow - t <= GameConfig.FarmWindow then
+			table.insert(kept, t)
+		end
+	end
+	table.insert(kept, tNow)
+	pairKills[key] = kept
+	if Rules.IsFarming(kept, tNow, GameConfig.FarmWindow, GameConfig.FarmMax) then
+		ctx.Announcement.Event(k, { k = "Toast", text = "Bajas repetidas contra " .. victim.DisplayName .. ": ya no cuentan", bad = true })
+		ctx.Spawn.Respawn(victim)
+		return
+	end
+	-- némesis: quien te eliminó NemesisKills veces
+	local byKiller = killsOn[victim] or {}
+	killsOn[victim] = byKiller
+	byKiller[k] = (byKiller[k] or 0) + 1
+	if byKiller[k] == GameConfig.NemesisKills then
+		ctx.Announcement.Event(victim, { k = "Toast", text = k.DisplayName .. " es tu NÉMESIS · elimínalo para un premio" })
+	end
+	-- líder antes de esta baja
+	local levels = {}
+	for pp, s in active do
+		levels[pp] = s.Level
+	end
+	local leaderKill = Rules.IsLeader(levels, victim)
+
 	local first = ctx.Announcement.TryFirstBlood()
 	if first then
 		kst.Score += GameConfig.Score.FirstBlood
@@ -279,6 +330,31 @@ function Progression.OnDeath(victim: Player, killer: Player?, info: KillInfo?)
 		gained += GameConfig.Score.Revenge
 		medal(kst, "Revenge")
 	end
+	if leaderKill then
+		kst.LeaderKills += 1
+		gained += GameConfig.Score.LeaderKill
+		medal(kst, "LeaderKill")
+		ctx.Announcement.Event(k, { k = "Toast", text = "¡LÍDER ELIMINADO! · +50 % de XP" })
+	end
+	local mine = killsOn[k]
+	if mine and (mine[victim] or 0) >= GameConfig.NemesisKills then
+		mine[victim] = 0
+		gained += GameConfig.Score.Nemesis
+		medal(kst, "Nemesis")
+		quickRespawn[k] = GameConfig.NemesisRespawnCut
+		local khum = k.Character and k.Character:FindFirstChildOfClass("Humanoid")
+		if khum and khum.Health > 0 then
+			khum.MaxHealth += GameConfig.NemesisHealth
+			khum.Health += GameConfig.NemesisHealth
+			task.delay(GameConfig.NemesisHealthTime, function()
+				if khum.Parent and khum.Health > 0 then
+					khum.MaxHealth = math.max(GameConfig.MaxHealth, khum.MaxHealth - GameConfig.NemesisHealth)
+					khum.Health = math.min(khum.Health, khum.MaxHealth)
+				end
+			end)
+		end
+		ctx.Announcement.Event(k, { k = "Toast", text = "NÉMESIS ELIMINADO · +" .. GameConfig.NemesisHealth .. " de vida y reapareces antes" })
+	end
 	kst.Score += gained
 
 	-- cuchillos dobles (último nivel): además de contar como baja, la víctima retrocede un nivel
@@ -292,6 +368,10 @@ function Progression.OnDeath(victim: Player, killer: Player?, info: KillInfo?)
 	local advance = true
 	if info.ShotId and kst.LastLevelShot == info.ShotId then
 		advance = false
+	end
+	if advance and Rules.IsSpawnKill(spawnAt[victim], now, GameConfig.SpawnKillWindow) then
+		advance = false
+		ctx.Announcement.Event(k, { k = "Toast", text = "Acababa de aparecer: la baja no sube arma", bad = true })
 	end
 	ctx.Announcement.Event(k, { k = "Kill", victim = victim.DisplayName, head = info.Head, multi = multi, revenge = revenge, text = string.format(MSG.Kill, victim.DisplayName), score = gained })
 	ctx.Spawn.Respawn(victim)

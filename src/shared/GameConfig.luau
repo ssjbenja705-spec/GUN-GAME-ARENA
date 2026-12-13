@@ -77,6 +77,17 @@ local GameConfig = {
 	AssistWindow = 5,
 	AssistFraction = 0.25,
 	AssistsPerLevel = 2,
+	-- que nadie se rinda (prompt 10)
+	LeaderKillXP = 0.5, -- matar al líder: +50 % de la XP de una baja
+	NemesisKills = 3, -- quien te eliminó 3 veces es tu némesis
+	NemesisHealth = 25, -- vengarte del némesis: +25 de vida temporal
+	NemesisHealthTime = 15,
+	NemesisRespawnCut = 1, -- y tu siguiente reaparición llega 1 s antes
+	SpawnKillWindow = 3, -- matar a quien apareció hace menos de 3 s no sube arma
+	FarmWindow = 60, -- dos jugadores que se matan entre sí más de 4 veces en 60 s: dejan de contar
+	FarmMax = 4,
+	GoldenPingInterval = 30, -- quien lleva el cuchillo (último nivel) aparece en el radar de todos cada 30 s
+	GoldenDoubleJump = 42, -- velocidad vertical del doble salto con el cuchillo
 
 	-- Personaje
 	MaxHealth = 100,
@@ -113,7 +124,7 @@ local GameConfig = {
 	},
 
 	-- Puntuación (independiente del progreso)
-	Score = { Kill = 100, Headshot = 25, Melee = 150, FirstBlood = 50, MultiKill = 50, Revenge = 50, Assist = 40, Win = 500 },
+	Score = { Kill = 100, Headshot = 25, Melee = 150, FirstBlood = 50, MultiKill = 50, Revenge = 50, Assist = 40, LeaderKill = 50, Nemesis = 50, Win = 500 },
 
 	-- Progresión de cuenta
 	XP = { Match = 100, Completed = 150, Kill = 25, Win = 500, PlaceBonus = { 300, 200, 100 } },

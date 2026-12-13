@@ -266,7 +266,7 @@ local function buildProfile(body: Frame)
 	end
 	-- medallas
 	title(scroll, "MEDALLAS", 16).LayoutOrder = 30
-	local names = { FirstBlood = "Primera baja", DoubleKill = "Doble baja", MultiKill = "Baja múltiple", Humiliation = "Humillación", Victory = "Victoria", Flawless = "Sin un rasguño", Streak5 = "Racha de 5", Streak10 = "Racha de 10", Streak15 = "Racha de 15" }
+	local names = { FirstBlood = "Primera baja", DoubleKill = "Doble baja", MultiKill = "Baja múltiple", Humiliation = "Humillación", Victory = "Victoria", Flawless = "Sin un rasguño", Streak5 = "Racha de 5", Streak10 = "Racha de 10", Streak15 = "Racha de 15", Revenge = "Venganza", LeaderKill = "Líder eliminado", Nemesis = "Némesis vengado" }
 	local any = false
 	for id, n in p.Medals or {} do
 		any = true
