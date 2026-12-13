@@ -139,3 +139,26 @@ Revisión del código con `grep` y lectura de los gestores del servidor.
 - La cámara de la baja final.
 - El mensaje del chat.
 - Sí se comprobó que no hubo errores al morir.
+
+## Prompt 10: que nadie se rinda (13-12-2026)
+- **Líder:**
+  - Un único `Highlight` dorado, solo de contorno, que no atraviesa paredes. Se reutiliza y sigue al líder.
+  - Solo hay líder si es el único con el nivel más alto y está por encima del 1 (`Rules.IsLeader`).
+  - Matarlo da +50 puntos, la medalla «Líder eliminado» y +50 % de XP de una baja. Esa XP se suma en MatchManager.
+  - La pantalla de resultados no tiene una línea aparte para esa XP: va incluida en el total.
+- **Némesis:**
+  - Quien te eliminó 3 veces. Recibes un aviso cuando pasa.
+  - Eliminarlo da +25 de vida durante 15 s, +50 puntos y reaparecer 1 s antes la próxima vez (`TakeQuickRespawn`).
+- **Baja al aparecer:** si la víctima apareció hace menos de 3 s, la baja no sube arma (`Rules.IsSpawnKill`).
+- **Anti-granjeo:** a partir de la 5.ª baja mutua en 60 s, la baja no cuenta: ni nivel, ni puntos, ni bajas (`Rules.IsFarming`).
+- **Cuchillo (último nivel):**
+  - Aparece en el radar de todos cada 30 s.
+  - Tiene doble salto en el cliente: 42 studs/s; el anticheat permite hasta 80.
+  - El golpe cuerpo a cuerpo ya mataba de un golpe (`MeleeDamage` = 100) desde cualquier ángulo, así que no hizo falta una regla especial para la espalda.
+- **Pruebas:** 3 nuevas (64 en total).
+- **Studio:** unos 4 minutos de partida sin errores.
+- **No visto en pantalla:**
+  - el contorno del líder;
+  - el doble salto;
+  - el aviso del cuchillo en el radar;
+  - los avisos de némesis y de granjeo.
