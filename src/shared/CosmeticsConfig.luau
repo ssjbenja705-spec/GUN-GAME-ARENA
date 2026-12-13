@@ -1,9 +1,9 @@
 --!strict
 -- CosmeticsConfig: elementos puramente cosméticos (sin ventajas de combate).
 -- Su "imagen" se dibuja con la propia interfaz (degradados + glifo), sin depender de imágenes subidas.
--- Unlock: Default | Level n | Challenge id | Store precio(créditos) | Wins n
+-- Unlock: Default | Level n | Challenge id | Store precio(créditos) | Wins n | Pass nivel (pase de temporada)
 
-export type Unlock = { Kind: "Default" | "Level" | "Challenge" | "Store" | "Wins", Value: any }
+export type Unlock = { Kind: "Default" | "Level" | "Challenge" | "Store" | "Wins" | "Pass", Value: any }
 export type Item = {
 	Id: string,
 	Type: "Card" | "Emblem" | "Title" | "Frame" | "Theme" | "VictoryFx" | "Camo" | "Uniform",
@@ -57,6 +57,14 @@ local Items: { Item } = {
 	{ Id = "FxFuegos", Type = "VictoryFx", Name = "Fuegos artificiales", Desc = "Estallidos de color.", Rarity = "Épico", A = c(255, 90, 90), B = c(255, 230, 90), Glyph = "✹", Unlock = { Kind = "Store", Value = 1500 } },
 	{ Id = "FxRelampago", Type = "VictoryFx", Name = "Relámpago", Desc = "Gana 5 partidas.", Rarity = "Raro", A = c(140, 200, 255), B = c(255, 255, 255), Glyph = "ϟ", Unlock = { Kind = "Wins", Value = 5 } },
 	-- Camuflajes de armas (se ven en primera persona y en lo que ven los demás)
+	-- Pase de temporada 1 (se reclaman en PASE; no se venden sueltos)
+	{ Id = "EmbS1Brujula", Type = "Emblem", Name = "Brújula", Desc = "Pase T1 · gratis.", Rarity = "Raro", A = c(240, 200, 120), B = c(110, 70, 30), Glyph = "✧", Unlock = { Kind = "Pass", Value = 10 } },
+	{ Id = "TitS1Explorador", Type = "Title", Name = "EXPLORADOR", Desc = "Pase T1 · gratis.", Rarity = "Raro", A = c(240, 200, 120), B = c(240, 200, 120), Glyph = "", Unlock = { Kind = "Pass", Value = 20 } },
+	{ Id = "CardS1Frontera", Type = "Card", Name = "Frontera", Desc = "Pase T1 · gratis.", Rarity = "Épico", A = c(220, 130, 60), B = c(50, 30, 40), Glyph = "⛰", Unlock = { Kind = "Pass", Value = 30 } },
+	{ Id = "FrmS1Bronce", Type = "Frame", Name = "Bronce T1", Desc = "Pase T1 · premium.", Rarity = "Raro", A = c(205, 127, 50), B = c(120, 70, 30), Glyph = "▢", Unlock = { Kind = "Pass", Value = 5 } },
+	{ Id = "EmbS1Halcon", Type = "Emblem", Name = "Halcón", Desc = "Pase T1 · premium.", Rarity = "Épico", A = c(255, 170, 60), B = c(90, 40, 10), Glyph = "➶", Unlock = { Kind = "Pass", Value = 15 } },
+	{ Id = "CamoS1Duna", Type = "Camo", Name = "Duna T1", Desc = "Pase T1 · premium.", Rarity = "Épico", A = c(214, 170, 110), B = c(120, 84, 50), Glyph = "≋", Mat = "Sand", Unlock = { Kind = "Pass", Value = 25 } },
+	{ Id = "CardS1Oro", Type = "Card", Name = "Frontera de Oro", Desc = "Pase T1 · premium.", Rarity = "Legendario", A = c(255, 210, 90), B = c(120, 70, 10), Glyph = "♛", Unlock = { Kind = "Pass", Value = 30 } },
 	{ Id = "CamoNone", Type = "Camo", Name = "Original", Desc = "El acabado de fábrica de cada arma.", Rarity = "Común", A = c(60, 62, 66), B = c(30, 32, 36), Glyph = "▣", Unlock = { Kind = "Default", Value = true } },
 	{ Id = "CamoBosque", Type = "Camo", Name = "Bosque", Desc = "Verdes de selva. Nivel de cuenta 3.", Rarity = "Común", A = c(86, 102, 62), B = c(48, 58, 36), Glyph = "♣", Mat = "Fabric", Unlock = { Kind = "Level", Value = 3 } },
 	{ Id = "CamoDesierto", Type = "Camo", Name = "Desierto", Desc = "Arena y polvo. Nivel de cuenta 6.", Rarity = "Raro", A = c(196, 164, 116), B = c(140, 110, 72), Glyph = "☀", Mat = "Sand", Unlock = { Kind = "Level", Value = 6 } },

@@ -590,8 +590,27 @@ test("manos: la pose de agarre no atraviesa la empuñadura", function()
 		end
 	end
 end)
-test("cosméticos desactivados en la configuración compartida", function()
-	eq(requireShared("GameConfig").CosmeticsEnabled, false, "CosmeticsEnabled")
+test("cosméticos reactivados en la configuración compartida", function()
+	eq(requireShared("GameConfig").CosmeticsEnabled, true, "CosmeticsEnabled")
+end)
+test("pase de temporada: 30 días, recompensas válidas y sin venta premium", function()
+	local P = requireShared("SeasonPassConfig")
+	local Cos = requireShared("CosmeticsConfig")
+	eq(P.End - P.Start, 30 * 86400)
+	eq(P.PremiumPassId, 0, "premium no a la venta")
+	eq(P.TierFor(0), 0)
+	eq(P.TierFor(P.TierXP * 3 + 5), 3)
+	eq(P.TierFor(10 ^ 9), P.Tiers)
+	for t = 1, P.Tiers do
+		for _, r in { P.Free[t], P.Premium[t] } do
+			if r and r.Item then
+				local it = Cos.ById[r.Item]
+				assert(it, "falta " .. r.Item)
+				eq(it.Unlock.Kind, "Pass", r.Item)
+			end
+		end
+	end
+	assert(P.Premium[P.Tiers] and P.Free[P.Tiers], "último nivel con premio en ambas pistas")
 end)
 
 print(string.format("\n%d correctas, %d fallidas", passed, failed))

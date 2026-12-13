@@ -25,6 +25,7 @@ local ctx = {
 	Match = require(here.MatchManager),
 	Challenges = require(here.ChallengeService),
 	Store = require(here.StoreService),
+	SeasonPass = require(here.SeasonPassService),
 	GlobalBoards = require(here.GlobalLeaderboardService),
 	WeaponPack = require(here.WeaponPackLoader),
 	Avatar = require(here.AvatarService),
@@ -32,7 +33,7 @@ local ctx = {
 	Bots = require(here.BotManager),
 }
 
-local order = { "WeaponPack", "Avatar", "MenuAssets", "AntiExploit", "PlayerData", "Map", "Spawn", "Announcement", "Scoreboard", "Progression", "Combat", "Bots", "Matchmaking", "Match", "Challenges", "Store", "GlobalBoards" }
+local order = { "WeaponPack", "Avatar", "MenuAssets", "AntiExploit", "PlayerData", "Map", "Spawn", "Announcement", "Scoreboard", "Progression", "Combat", "Bots", "Matchmaking", "Match", "Challenges", "Store", "SeasonPass", "GlobalBoards" }
 for _, name in order do
 	(ctx :: any)[name].Init(ctx)
 end
@@ -89,6 +90,10 @@ Remotes.Event("Request").OnServerEvent:Connect(function(p: Player, action: any, 
 		elseif action == "Buy" then
 			local bought, msg = ctx.Store.Buy(p, arg)
 			ctx.Announcement.Event(p, { k = "Toast", text = msg, bad = not bought })
+			ctx.PlayerData.Push(p)
+		elseif action == "PassClaim" then
+			local ok2, msg = ctx.SeasonPass.Claim(p, arg, arg2)
+			ctx.Announcement.Event(p, { k = "Toast", text = msg, bad = not ok2 })
 			ctx.PlayerData.Push(p)
 		elseif action == "Prestige" then
 			ctx.PlayerData.Prestige(p)

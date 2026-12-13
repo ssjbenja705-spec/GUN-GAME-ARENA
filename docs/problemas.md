@@ -167,3 +167,9 @@ Revisión del código con `grep` y lectura de los gestores del servidor.
 - Hecho: prestigio al nivel 50 (máx. 10; reinicia XP y conserva desbloqueos por nivel), racha de días jugados (premio = día × 100 XP y 15 créditos, tope 7), diarios con uno fácil, uno medio y uno difícil (nuevos D_Win1 y D_Kills40), `LogEconomyEvent` en partida, desafíos, tienda, racha y paquetes.
 - Decisiones: se mantiene el guardado propio (DataStore con bloqueo de sesión, reintentos, autoguardado y BindToClose) en vez de ProfileStore, porque cambiar de sistema obliga a migrar perfiles ya guardados. Autoguardado sigue cada 90 s (más frecuente que 2 min). Se mantienen 3 semanales en lugar de 1 para no quitar contenido. La pantalla final ya tenía barras y anillo de XP animados.
 - Los créditos solo se ganan jugando; los paquetes de créditos tienen ProductId 0 (desactivados) hasta el prompt 12.
+
+## Prompt 12 — tienda y pase (13-12)
+- Cosméticos reactivados a petición del dueño (`CosmeticsEnabled = true`): vuelven PERSONALIZACIÓN y TIENDA al menú.
+- Pase de temporada 1 (`SeasonPassConfig`, `SeasonPassService`): 30 días desde el 13-12-2026, 30 niveles de 1.000 XP (la misma XP de cuenta). Pista gratis (créditos y 3 cosméticos) y premium (créditos y 4 cosméticos). Reclamar se valida en el servidor.
+- Premium sin venta: `PremiumPassId = 0`. Para venderlo hay que crear el GamePass (lo hace el dueño) y poner su id.
+- Ya cumplido antes: tienda solo cosmética, `ProcessReceipt` idempotente con registro de recibos, sin cajas de azar ni urgencia falsa. Paquetes de créditos con ProductId 0.

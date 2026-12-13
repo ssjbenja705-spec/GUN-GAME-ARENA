@@ -6,9 +6,8 @@ local GameConfig = {
 	GameName = "GUN GAME: ARENA",
 	ModeName = "JUEGO DE ARMAS",
 	Version = "1.2.0",
-	-- Renovación 2026-12: sin skins ni menús de apariencias (camuflajes, uniformes, tienda de cosméticos).
-	-- Los datos guardados de los jugadores se conservan; solo dejan de usarse y de mostrarse.
-	CosmeticsEnabled = false,
+	-- Cosméticos (camuflajes, uniformes, tarjetas, tienda y pase): reactivados el 13-12-2026 a petición del dueño.
+	CosmeticsEnabled = true,
 
 	-- Armas del paquete CC0 de Quaternius: id del modelo subido a Roblox (0 = usar los modelos básicos)
 	WeaponPackAssetId = 101537139927899,

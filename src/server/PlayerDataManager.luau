@@ -33,6 +33,7 @@ local function newProfile(): any
 		XP = 0,
 		Prestige = 0,
 		Login = { Day = 0, Count = 0, Best = 0 },
+		Pass = { Season = "", XP = 0, Free = {}, Premium = {} },
 		Credits = 0,
 		Stats = { Matches = 0, Completed = 0, Wins = 0, Kills = 0, Deaths = 0, BestPlace = 0, WinStreak = 0, BestWinStreak = 0, PlayTime = 0, MeleeKills = 0, Headshots = 0, HighestLevel = 0, Maps = {} },
 		History = {},
@@ -248,6 +249,7 @@ function PlayerData.Push(p: Player)
 		Equipped = d.Equipped,
 		Settings = d.Settings,
 		Challenges = ctx.Challenges.View(p),
+		Pass = if ctx.SeasonPass then ctx.SeasonPass.View(p) else nil,
 	})
 end
 
@@ -286,6 +288,9 @@ function PlayerData.AddXP(p: Player, amount: number)
 	local before = PlayerData.AccountLevel(p)
 	d.XP += math.floor(amount)
 	PlayerData.MarkDirty(p)
+	if ctx.SeasonPass then
+		ctx.SeasonPass.AddXP(p, amount)
+	end
 	local after = PlayerData.AccountLevel(p)
 	if after > before then
 		ctx.Announcement.Notify(p, "Unlock", "¡NIVEL DE CUENTA " .. after .. "!", "Has subido de nivel de cuenta.", 2)

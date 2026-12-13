@@ -334,6 +334,8 @@ local function unlockText(it: any): string
 		return "Desafío: " .. (if c then c.Desc else u.Value)
 	elseif u.Kind == "Store" then
 		return u.Value .. " créditos en la tienda"
+	elseif u.Kind == "Pass" then
+		return "Pase de temporada · nivel " .. u.Value
 	end
 	return ""
 end
@@ -433,6 +435,59 @@ local function buildStore(body: Frame)
 	end
 end
 
+local function buildPass(body: Frame)
+	local PassCfg = require(Shared.SeasonPassConfig)
+	local p = State.Profile
+	local v = p and p.Pass
+	if not v then
+		UI.Text({ Text = "Cargando pase...", Parent = body })
+		return
+	end
+	local left = math.max(0, PassCfg.End - os.time())
+	local status = if v.Active then string.format("Termina en %d días", math.ceil(left / 86400)) elseif os.time() < PassCfg.Start then "Aún no ha empezado" else "Temporada terminada"
+	UI.Text({ Text = string.format("<b>%s</b>  ·  %s  ·  NIVEL %d/%d  ·  %d XP", PassCfg.Name, status, v.Tier, PassCfg.Tiers, v.XP), Size = 14, Box = UDim2.new(1, 0, 0, 20), Parent = body })
+	local _, setBar = UI.Bar(body, UDim2.new(1, 0, 0, 6), UDim2.fromOffset(0, 24), C.Gold)
+	setBar(if v.Tier >= PassCfg.Tiers then 1 else (v.XP % PassCfg.TierXP) / PassCfg.TierXP)
+	UI.Text({ Text = "La XP de cada partida también sube el pase. Solo cosméticos y créditos." .. (if v.PremiumForSale then "" else "  Pista premium: no está a la venta."), Size = 12, TextColor3 = C.Dim, Position = UDim2.fromOffset(0, 34), Box = UDim2.new(1, 0, 0, 16), Parent = body })
+	local scroll = UI.Scroll({ Size = UDim2.new(1, 0, 1, -58), Position = UDim2.fromOffset(0, 58), Parent = body })
+	UI.List(nil, 4).Parent = scroll
+	local function cell(row: Instance, x: number, r: any, tier: number, premium: boolean)
+		local box = UI.New("Frame", { Size = UDim2.new(0.44, -6, 1, 0), Position = UDim2.new(x, 0, 0, 0), BackgroundTransparency = 1, Parent = row })
+		if not r then
+			UI.Text({ Text = "—", TextColor3 = C.Dim, Size = 12, Parent = box })
+			return
+		end
+		local it = r.Item and Cosmetics.ById[r.Item]
+		UI.Text({ Text = if it then it.Name .. " (" .. string.lower(Cosmetics.TypeNames[it.Type] or "") .. ")" else string.format("%d ◈ créditos", r.Credits or 0), Size = 12, TextColor3 = if it then Cosmetics.RarityColor[it.Rarity] else C.Text, Box = UDim2.new(1, -120, 1, 0), Parent = box })
+		local claimed = (if premium then v.Premium else v.Free)[tostring(tier)]
+		local reached = v.Tier >= tier
+		local txt, can
+		if claimed then
+			txt, can = "RECLAMADO", false
+		elseif premium and not v.HasPremium then
+			txt, can = "🔒 PREMIUM", false
+		elseif reached then
+			txt, can = "RECLAMAR", true
+		else
+			txt, can = "🔒", false
+		end
+		local b = UI.Button({ Text = txt, Style = if can then "primary" else "secondary", Size = UDim2.fromOffset(110, 26), TextSize = 11, Position = UDim2.new(1, -112, 0.5, -13), Parent = box, OnClick = function()
+			if can then
+				State.Request("PassClaim", tier, premium)
+			end
+		end })
+		if not can then
+			b:SetAttribute("Disabled", true)
+		end
+	end
+	for t = 1, PassCfg.Tiers do
+		local row = UI.New("Frame", { Size = UDim2.new(1, -8, 0, 34), BackgroundColor3 = if v.Tier >= t then C.Panel2 else C.Panel, LayoutOrder = t, Parent = scroll }, { UI.Corner(4) })
+		UI.Text({ Text = tostring(t), Font = UI.F.Bold, Size = 14, TextXAlignment = Enum.TextXAlignment.Center, Box = UDim2.new(0.08, 0, 1, 0), Parent = row })
+		cell(row, 0.09, PassCfg.Free[t], t, false)
+		cell(row, 0.55, PassCfg.Premium[t], t, true)
+	end
+end
+
 local function buildBoards(body: Frame)
 	local list = UI.Scroll({ Size = UDim2.new(1, 0, 1, -44), Position = UDim2.fromOffset(0, 44), Parent = body })
 	UI.List(nil, 4).Parent = list
@@ -497,6 +552,8 @@ local function refreshProfileCard()
 		openPanel("TIENDA", buildStore)
 	elseif currentPanel == "PERFIL" then
 		openPanel("PERFIL", buildProfile)
+	elseif currentPanel == "PASE" then
+		openPanel("PASE", buildPass)
 	elseif currentPanel == "DESAFÍOS" then
 		openPanel("DESAFÍOS", buildChallenges)
 	end
@@ -546,6 +603,9 @@ local function build()
 				Menu.OnPlay()
 			end
 		end },
+		{ "PERSONALIZACIÓN", "secondary", function()
+			openPanel("PERSONALIZACIÓN", buildCustomize)
+		end },
 		{ "PERFIL", "secondary", function()
 			State.Request("Profile")
 			openPanel("PERFIL", buildProfile)
@@ -556,6 +616,13 @@ local function build()
 		end },
 		{ "CLASIFICACIÓN", "secondary", function()
 			openPanel("CLASIFICACIÓN", buildBoards)
+		end },
+		{ "PASE", "secondary", function()
+			State.Request("Profile")
+			openPanel("PASE", buildPass)
+		end },
+		{ "TIENDA", "secondary", function()
+			openPanel("TIENDA", buildStore)
 		end },
 		{ "CONTROLES", "secondary", function()
 			openPanel("CONTROLES", function(b)
@@ -594,12 +661,13 @@ local function build()
 		["DESAFÍOS"] = "Objetivos diarios, semanales y permanentes con recompensas.",
 		["CLASIFICACIÓN"] = "Los mejores jugadores: global, semanal, mensual y amigos.",
 		TIENDA = "Cosméticos con créditos ganados jugando. Sin ventajas de combate.",
+		PASE = "Pase de temporada de 30 días: recompensas gratis por jugar.",
 		CONTROLES = "Teclas, botones táctiles, mando y reglas del modo.",
 		AJUSTES = "Cámara, audio, gráficos, interfaz y accesibilidad.",
 		NOTICIAS = "Novedades de la temporada.",
 		["CRÉDITOS"] = "Quién hizo este juego.",
 	}
-	local GAP_AFTER = { [1] = true, [4] = true, [6] = true }
+	local GAP_AFTER = { [1] = true, [7] = true, [9] = true }
 	local hl = UI.New("Frame", { Size = UDim2.fromOffset(360, 36), BackgroundColor3 = ORANGE, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 1, Parent = mainFrame }, {
 		UI.New("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) }) }),
 		UI.New("Frame", { Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = ORANGE, BorderSizePixel = 0 }),
