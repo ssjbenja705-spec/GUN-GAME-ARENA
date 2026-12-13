@@ -339,11 +339,62 @@ function MM.LeaveParty(p: Player)
 	end
 end
 
+-- Grupos de Roblox (Player.PartyId): quien llega con su grupo entra solo en el grupo del juego
+local function robloxParty(p: Player): string
+	local ok, id = pcall(function()
+		return (p :: any).PartyId
+	end)
+	return if ok and type(id) == "string" then id else ""
+end
+
+function MM.SyncRobloxParty(p: Player)
+	local pid = robloxParty(p)
+	if pid == "" or partyOf[p] or not p.Parent then
+		return
+	end
+	for _, q in Players:GetPlayers() do
+		if q ~= p and robloxParty(q) == pid then
+			local id = partyOf[q]
+			local party = id and parties[id]
+			if not party then
+				nextPartyId += 1
+				party = { Id = nextPartyId, Leader = q, Members = { q } }
+				parties[nextPartyId] = party
+				partyOf[q] = nextPartyId
+			end
+			if party and #party.Members < GameConfig.MaxPartySize then
+				table.insert(party.Members, p)
+				partyOf[p] = party.Id
+				for _, m in party.Members do
+					ctx.Announcement.Event(m, { k = "Toast", text = p.DisplayName .. " se unió al grupo (grupo de Roblox)" })
+				end
+				if indexOf(queue, party.Leader) then
+					addToQueue({ p })
+				end
+				ctx.Match.MarkDirty()
+			end
+			return
+		end
+	end
+end
+
 function MM.Init(c: any)
 	ctx = c
 end
 
 function MM.Start()
+	local function watch(p: Player)
+		task.delay(3, MM.SyncRobloxParty, p)
+		pcall(function()
+			p:GetPropertyChangedSignal("PartyId"):Connect(function()
+				MM.SyncRobloxParty(p)
+			end)
+		end)
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, p in Players:GetPlayers() do
+		watch(p)
+	end
 	Players.PlayerRemoving:Connect(function(p)
 		MM.Remove(p)
 		MM.LeaveParty(p)

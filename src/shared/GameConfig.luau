@@ -133,6 +133,9 @@ local GameConfig = {
 	PrestigeMax = 10,
 	-- Racha de días jugados: premio = día (máx. MaxDays) × valor
 	Streak = { XP = 100, Credits = 15, MaxDays = 7 },
+	-- Amigo referido (GetJoinData().ReferredByPlayerId): una sola vez por cuenta invitada.
+	-- El que invita cobra si está en el mismo servidor, hasta MaxReferrals amigos distintos.
+	Referral = { NewXP = 300, NewCredits = 100, InviterCredits = 150, MaxReferrals = 20 },
 
 	-- Guardado
 	DataStoreName = "GunGameProfiles",

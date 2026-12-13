@@ -173,3 +173,10 @@ Revisión del código con `grep` y lectura de los gestores del servidor.
 - Pase de temporada 1 (`SeasonPassConfig`, `SeasonPassService`): 30 días desde el 13-12-2026, 30 niveles de 1.000 XP (la misma XP de cuenta). Pista gratis (créditos y 3 cosméticos) y premium (créditos y 4 cosméticos). Reclamar se valida en el servidor.
 - Premium sin venta: `PremiumPassId = 0`. Para venderlo hay que crear el GamePass (lo hace el dueño) y poner su id.
 - Ya cumplido antes: tienda solo cosmética, `ProcessReceipt` idempotente con registro de recibos, sin cajas de azar ni urgencia falsa. Paquetes de créditos con ProductId 0.
+
+## Prompt 13 — jugar con amigos (13-12)
+- Ya existía: botón INVITAR AMIGOS (`PromptGameInvite`) en la sala, grupos del juego, rankings global, semanal, mensual, de nivel, bajas y amigos.
+- Nuevo: premio por amigo referido con `GetJoinData().ReferredByPlayerId`. El invitado cobra una sola vez por cuenta (300 XP, 100 créditos). Quien invita cobra 150 créditos solo si está en el mismo servidor, una vez por amigo y hasta 20 amigos.
+- Nuevo: quien entra con un grupo de Roblox (`Player.PartyId`) se une solo al grupo del juego de sus compañeros (máx. `MaxPartySize`).
+- Decisiones: el ranking semanal sigue en OrderedDataStore con clave por semana (ya funciona; MemoryStore no aporta ahora). No hay texto libre de jugadores (sin nombres de grupo ni chat propio; el chat de Roblox ya filtra), así que `FilterStringAsync` no hace falta todavía.
+- Sin probar: el referido y `PartyId` necesitan invitaciones reales en el servidor publicado; Studio no las simula.

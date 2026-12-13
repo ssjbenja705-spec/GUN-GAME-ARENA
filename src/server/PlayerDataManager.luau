@@ -34,6 +34,7 @@ local function newProfile(): any
 		Prestige = 0,
 		Login = { Day = 0, Count = 0, Best = 0 },
 		Pass = { Season = "", XP = 0, Free = {}, Premium = {} },
+		Referral = { By = 0, Claimed = false, Invited = {} },
 		Credits = 0,
 		Stats = { Matches = 0, Completed = 0, Wins = 0, Kills = 0, Deaths = 0, BestPlace = 0, WinStreak = 0, BestWinStreak = 0, PlayTime = 0, MeleeKills = 0, Headshots = 0, HighestLevel = 0, Maps = {} },
 		History = {},
@@ -345,6 +346,43 @@ function PlayerData.CheckStreak(p: Player)
 	PlayerData.Push(p)
 end
 
+-- Amigo referido: premio único para el invitado y, si está aquí, para quien lo invitó
+function PlayerData.CheckReferral(p: Player)
+	local s = sessions[p]
+	if not s or not s.Loaded then
+		return
+	end
+	local ok, join = pcall(function()
+		return p:GetJoinData()
+	end)
+	local by = ok and type(join) == "table" and join.ReferredByPlayerId or 0
+	local d = s.Data
+	local inviter = if type(by) == "number" and by > 0 then Players:GetPlayerByUserId(by) else nil
+	local ds = inviter and sessions[inviter]
+	local invList = if ds and ds.Loaded then ds.Data.Referral.Invited else nil
+	local cfg = GameConfig.Referral
+	local payNew, payInviter = Rules.ReferralRewards(p.UserId, by, d.Referral.Claimed, invList, cfg.MaxReferrals)
+	if not payNew then
+		return
+	end
+	d.Referral.Claimed = true
+	d.Referral.By = by
+	d.Credits += cfg.NewCredits
+	PlayerData.MarkDirty(p)
+	PlayerData.LogEconomy(p, true, cfg.NewCredits, "Onboarding", "Referral_New")
+	PlayerData.AddXP(p, cfg.NewXP)
+	ctx.Announcement.Notify(p, "Unlock", "¡BIENVENIDO!", string.format("Llegaste por invitación de un amigo: +%d XP · +%d créditos", cfg.NewXP, cfg.NewCredits), 3)
+	PlayerData.Push(p)
+	if payInviter and inviter and ds then
+		ds.Data.Referral.Invited[tostring(p.UserId)] = true
+		ds.Data.Credits += cfg.InviterCredits
+		PlayerData.MarkDirty(inviter)
+		PlayerData.LogEconomy(inviter, true, cfg.InviterCredits, "Gameplay", "Referral_Inviter")
+		ctx.Announcement.Notify(inviter, "Unlock", "AMIGO INVITADO", string.format("%s llegó por tu invitación: +%d créditos", p.DisplayName, cfg.InviterCredits), 3)
+		PlayerData.Push(inviter)
+	end
+end
+
 function PlayerData.Prestige(p: Player): boolean
 	local s = sessions[p]
 	if not s or not s.Loaded then
@@ -389,6 +427,7 @@ function PlayerData.Start()
 			task.delay(6, function()
 				if p.Parent then
 					PlayerData.CheckStreak(p)
+					PlayerData.CheckReferral(p)
 				end
 			end)
 		end

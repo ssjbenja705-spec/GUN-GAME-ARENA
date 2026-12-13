@@ -109,6 +109,22 @@ function Rules.CanPrestige(level: number, prestige: number, cfg: any): boolean
 	return level >= cfg.PrestigeLevel and prestige < cfg.PrestigeMax
 end
 
+-- Premio por referido: ¿se paga al invitado? ¿y al que invita?
+function Rules.ReferralRewards(newUserId: number, referredBy: any, alreadyClaimed: boolean, inviterList: { [string]: boolean }?, max: number): (boolean, boolean)
+	if type(referredBy) ~= "number" or referredBy <= 0 or referredBy == newUserId or alreadyClaimed then
+		return false, false
+	end
+	local inviterOk = false
+	if inviterList then
+		local n = 0
+		for _ in inviterList do
+			n += 1
+		end
+		inviterOk = not inviterList[tostring(newUserId)] and n < max
+	end
+	return true, inviterOk
+end
+
 function Rules.FormatTime(sec: number): string
 	sec = math.max(0, math.floor(sec))
 	return string.format("%02d:%02d", sec // 60, sec % 60)
