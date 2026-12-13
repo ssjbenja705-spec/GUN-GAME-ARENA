@@ -113,6 +113,7 @@ end
 -- las piezas de bloques se vuelven invisibles pero conservan la colisión y los impactos.
 type PropTemplate = { Frame: CFrame, Unit: number, Meshes: { { Part: BasePart, Rel: CFrame, Suffix: string } } }
 local propTemplates: { [string]: PropTemplate }? = nil
+local scanProps: (root: Instance) -> { [string]: PropTemplate }
 
 local function loadPropTemplates(): { [string]: PropTemplate }
 	if propTemplates then
@@ -120,10 +121,30 @@ local function loadPropTemplates(): { [string]: PropTemplate }
 	end
 	local t: { [string]: PropTemplate } = {}
 	propTemplates = t
-	local root = ServerStorage:FindFirstChild("GGProps")
-	if not root then
-		return t
+	-- GGProps (Blender, texturas horneadas) y GGPropsSculta (geometría real hecha con Sculta, sin
+	-- texturas). Si un tipo existe en los dos, gana la versión de Sculta entera (no se mezclan piezas).
+	for _, rootName in { "GGProps", "GGPropsSculta" } do
+		local root = ServerStorage:FindFirstChild(rootName)
+		if root then
+			for kind, tpl in scanProps(root) do
+				t[kind] = tpl
+			end
+		end
 	end
+	return t
+end
+
+-- piezas de Sculta: el sufijo dice el material (no traen SurfaceAppearance)
+local SUFFIX_LOOK: { [string]: { Enum.Material | Color3 } } = {
+	Iron = { Enum.Material.Metal, Color3.fromRGB(38, 40, 44) },
+	Brass = { Enum.Material.Metal, Color3.fromRGB(176, 136, 66) },
+	Wood = { Enum.Material.WoodPlanks, Color3.fromRGB(128, 90, 56) },
+	Steel = { Enum.Material.DiamondPlate, Color3.fromRGB(78, 80, 84) },
+}
+local SUFFIXES = { "Main", "Paint", "Glass", "Neon", "Iron", "Brass", "Wood", "Steel" }
+
+scanProps = function(root: Instance): { [string]: PropTemplate }
+	local t: { [string]: PropTemplate } = {}
 	local byName: { [string]: BasePart } = {}
 	for _, d in root:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -137,7 +158,7 @@ local function loadPropTemplates(): { [string]: PropTemplate }
 			local dx, du = x.Position - o.Position, u.Position - o.Position
 			local frame = CFrame.fromMatrix(o.Position, dx.Unit, du.Unit)
 			local tpl: PropTemplate = { Frame = frame, Unit = dx.Magnitude, Meshes = {} }
-			for _, suffix in { "Main", "Paint", "Glass", "Neon" } do
+			for _, suffix in SUFFIXES do
 				local mp = byName[kind .. "_" .. suffix]
 				if mp then
 					table.insert(tpl.Meshes, { Part = mp, Rel = frame:ToObjectSpace(mp.CFrame), Suffix = suffix })
@@ -214,6 +235,10 @@ local function applyProps(m: Model): number
 					c.Color = Color3.fromRGB(255, 240, 210)
 					c.Material = Enum.Material.Neon
 					c.CastShadow = false
+				elseif SUFFIX_LOOK[e.Suffix] then
+					local look = SUFFIX_LOOK[e.Suffix]
+					c.Material = look[1] :: Enum.Material
+					c.Color = look[2] :: Color3
 				else
 					c.Color = Color3.new(1, 1, 1)
 				end
