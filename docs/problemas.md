@@ -162,3 +162,8 @@ Revisión del código con `grep` y lectura de los gestores del servidor.
   - el doble salto;
   - el aviso del cuchillo en el radar;
   - los avisos de némesis y de granjeo.
+
+## Prompt 11 — progresión (13-12)
+- Hecho: prestigio al nivel 50 (máx. 10; reinicia XP y conserva desbloqueos por nivel), racha de días jugados (premio = día × 100 XP y 15 créditos, tope 7), diarios con uno fácil, uno medio y uno difícil (nuevos D_Win1 y D_Kills40), `LogEconomyEvent` en partida, desafíos, tienda, racha y paquetes.
+- Decisiones: se mantiene el guardado propio (DataStore con bloqueo de sesión, reintentos, autoguardado y BindToClose) en vez de ProfileStore, porque cambiar de sistema obliga a migrar perfiles ya guardados. Autoguardado sigue cada 90 s (más frecuente que 2 min). Se mantienen 3 semanales en lugar de 1 para no quitar contenido. La pantalla final ya tenía barras y anillo de XP animados.
+- Los créditos solo se ganan jugando; los paquetes de créditos tienen ProductId 0 (desactivados) hasta el prompt 12.

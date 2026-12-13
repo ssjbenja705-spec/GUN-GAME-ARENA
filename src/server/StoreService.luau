@@ -36,6 +36,7 @@ function Store.Buy(p: Player, id: any): (boolean, string)
 	end
 	d.Credits -= price
 	d.Owned[id] = true
+	ctx.PlayerData.LogEconomy(p, false, price, "Shop", id)
 	ctx.PlayerData.MarkDirty(p)
 	ctx.Announcement.Notify(p, "Unlock", "¡DESBLOQUEADO!", item.Name .. " ya es tuyo.", 2)
 	return true, "Comprado"
@@ -89,6 +90,7 @@ local function processReceipt(info: any): Enum.ProductPurchaseDecision
 		d.Receipts[rid] = nil
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
+	ctx.PlayerData.LogEconomy(p, true, pack.Credits, "IAP", "CreditPack_" .. tostring(info.ProductId))
 	ctx.Announcement.Notify(p, "Unlock", "COMPRA COMPLETADA", string.format("+%d créditos", pack.Credits), 2)
 	ctx.PlayerData.Push(p)
 	return Enum.ProductPurchaseDecision.PurchaseGranted

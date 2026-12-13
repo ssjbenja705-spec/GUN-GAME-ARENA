@@ -90,6 +90,8 @@ Remotes.Event("Request").OnServerEvent:Connect(function(p: Player, action: any, 
 			local bought, msg = ctx.Store.Buy(p, arg)
 			ctx.Announcement.Event(p, { k = "Toast", text = msg, bad = not bought })
 			ctx.PlayerData.Push(p)
+		elseif action == "Prestige" then
+			ctx.PlayerData.Prestige(p)
 		elseif action == "RetryLoad" then
 			ctx.PlayerData.Retry(p)
 		elseif action == "Profile" then

@@ -90,6 +90,25 @@ function Rules.AccountLevel(totalXP: number, xpFor: (number) -> number): (number
 	return level, rest, xpFor(level)
 end
 
+-- Racha de días: devuelve el nuevo contador y si hoy es un día nuevo (premio)
+function Rules.NextStreak(lastDay: number, count: number, today: number): (number, boolean)
+	if lastDay == today then
+		return count, false
+	elseif lastDay == today - 1 then
+		return count + 1, true
+	end
+	return 1, true
+end
+
+function Rules.StreakReward(count: number, cfg: any): (number, number)
+	local k = math.clamp(count, 1, cfg.MaxDays)
+	return k * cfg.XP, k * cfg.Credits
+end
+
+function Rules.CanPrestige(level: number, prestige: number, cfg: any): boolean
+	return level >= cfg.PrestigeLevel and prestige < cfg.PrestigeMax
+end
+
 function Rules.FormatTime(sec: number): string
 	sec = math.max(0, math.floor(sec))
 	return string.format("%02d:%02d", sec // 60, sec % 60)

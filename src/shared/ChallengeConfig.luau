@@ -3,16 +3,18 @@
 -- correctamente una partida (nunca con estadísticas provisionales).
 -- Stat: play | complete | win | reachLevel (Arg = nivel) | maps (mapas distintos) | kills | melee | headshots | top3
 
-export type Challenge = { Id: string, Desc: string, Stat: string, Goal: number, Arg: number?, XP: number, Credits: number }
+export type Challenge = { Id: string, Desc: string, Stat: string, Goal: number, Arg: number?, XP: number, Credits: number, Tier: number? }
 
 local Daily: { Challenge } = {
-	{ Id = "D_Play2", Desc = "Juega 2 partidas", Stat = "play", Goal = 2, XP = 200, Credits = 40 },
-	{ Id = "D_Kills15", Desc = "Consigue 15 bajas", Stat = "kills", Goal = 15, XP = 250, Credits = 50 },
-	{ Id = "D_Level10", Desc = "Alcanza el nivel 10 en una partida", Stat = "reachLevel", Arg = 10, Goal = 1, XP = 250, Credits = 50 },
-	{ Id = "D_Head5", Desc = "Consigue 5 impactos a la cabeza que eliminen", Stat = "headshots", Goal = 5, XP = 200, Credits = 40 },
-	{ Id = "D_Melee2", Desc = "Humilla a 2 rivales", Stat = "melee", Goal = 2, XP = 250, Credits = 50 },
-	{ Id = "D_Top3", Desc = "Termina entre los 3 primeros", Stat = "top3", Goal = 1, XP = 300, Credits = 60 },
-	{ Id = "D_Complete3", Desc = "Completa 3 partidas", Stat = "complete", Goal = 3, XP = 300, Credits = 60 },
+	{ Tier = 1, Id = "D_Play2", Desc = "Juega 2 partidas", Stat = "play", Goal = 2, XP = 200, Credits = 40 },
+	{ Tier = 1, Id = "D_Kills15", Desc = "Consigue 15 bajas", Stat = "kills", Goal = 15, XP = 250, Credits = 50 },
+	{ Tier = 2, Id = "D_Level10", Desc = "Alcanza el nivel 10 en una partida", Stat = "reachLevel", Arg = 10, Goal = 1, XP = 250, Credits = 50 },
+	{ Tier = 2, Id = "D_Head5", Desc = "Consigue 5 impactos a la cabeza que eliminen", Stat = "headshots", Goal = 5, XP = 200, Credits = 40 },
+	{ Tier = 2, Id = "D_Melee2", Desc = "Humilla a 2 rivales", Stat = "melee", Goal = 2, XP = 250, Credits = 50 },
+	{ Tier = 3, Id = "D_Top3", Desc = "Termina entre los 3 primeros", Stat = "top3", Goal = 1, XP = 300, Credits = 60 },
+	{ Tier = 3, Id = "D_Win1", Desc = "Gana 1 partida", Stat = "win", Goal = 1, XP = 400, Credits = 80 },
+	{ Tier = 3, Id = "D_Kills40", Desc = "Consigue 40 bajas", Stat = "kills", Goal = 40, XP = 400, Credits = 80 },
+	{ Tier = 1, Id = "D_Complete3", Desc = "Completa 3 partidas", Stat = "complete", Goal = 3, XP = 300, Credits = 60 },
 }
 
 local Weekly: { Challenge } = {
@@ -61,9 +63,23 @@ end
 function ChallengeConfig.WeekKey(t: number): number
 	return math.floor((t / 86400 + 3) / 7) -- semanas que empiezan en lunes
 end
+-- Un diario de cada dificultad: fácil (1), media (2) y difícil (3)
 function ChallengeConfig.DailyFor(t: number): { string }
-	return pick(Daily, 3, ChallengeConfig.DayKey(t) * 7919)
+	local out = {}
+	for tier = 1, 3 do
+		local pool = {}
+		for _, ch in Daily do
+			if ch.Tier == tier then
+				table.insert(pool, ch)
+			end
+		end
+		for _, id in pick(pool, 1, ChallengeConfig.DayKey(t) * 7919 + tier) do
+			table.insert(out, id)
+		end
+	end
+	return out
 end
+ChallengeConfig.TierNames = { "Fácil", "Media", "Difícil" }
 function ChallengeConfig.WeeklyFor(t: number): { string }
 	return pick(Weekly, 3, ChallengeConfig.WeekKey(t) * 104729)
 end

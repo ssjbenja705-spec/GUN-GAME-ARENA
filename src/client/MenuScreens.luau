@@ -216,10 +216,25 @@ local function buildProfile(body: Frame)
 	UI.Text({ Text = player.DisplayName, Font = UI.F.Title, Size = 22, Position = UDim2.fromOffset(316, 0), Box = UDim2.new(1, -316, 0, 28), Parent = head })
 	local tit = Cosmetics.ById[p.Equipped.Title]
 	UI.Text({ Text = if tit then tit.Name else "", Font = UI.F.Bold, Size = 13, TextColor3 = if tit then tit.A else C.Dim, Position = UDim2.fromOffset(316, 28), Box = UDim2.new(1, -316, 0, 18), Parent = head })
-	UI.Text({ Text = string.format("NIVEL DE CUENTA %d · %d/%d XP", p.Level, p.LevelXP, p.LevelNeed), Size = 13, Position = UDim2.fromOffset(316, 48), Box = UDim2.new(1, -316, 0, 18), Parent = head })
+	UI.Text({ Text = string.format("%sNIVEL DE CUENTA %d · %d/%d XP · RACHA %d DÍAS", if (p.Prestige or 0) > 0 then "PRESTIGIO " .. p.Prestige .. " · " else "", p.Level, p.LevelXP, p.LevelNeed, p.LoginStreak or 0), Size = 13, Position = UDim2.fromOffset(316, 48), Box = UDim2.new(1, -316, 0, 18), Parent = head })
 	local _, setXP = UI.Bar(head, UDim2.new(1, -316, 0, 6), UDim2.fromOffset(316, 70))
 	setXP(p.LevelXP / math.max(1, p.LevelNeed))
 	UI.Text({ Text = "Perfil creado el " .. fmtDate(p.Created) .. (if p.Loaded then "" else " · DATOS NO GUARDADOS"), Size = 11, TextColor3 = if p.Loaded then C.Dim else C.Bad, Position = UDim2.fromOffset(316, 80), Box = UDim2.new(1, -316, 0, 14), Parent = head })
+	if p.CanPrestige then
+		local armed = false
+		local pb: TextButton
+		pb = UI.Button({ Text = "SUBIR DE PRESTIGIO", Size = UDim2.fromOffset(260, 40), LayoutOrder = 1, Parent = scroll, OnClick = function()
+			if not armed then
+				armed = true
+				local l = pb:FindFirstChildWhichIsA("TextLabel", true)
+				if l then
+					l.Text = "¿SEGURO? NIVEL A 1 (PULSA OTRA VEZ)"
+				end
+				return
+			end
+			State.Request("Prestige")
+		end })
+	end
 	-- estadísticas
 	title(scroll, "ESTADÍSTICAS", 16).LayoutOrder = 2
 	local grid = UI.New("Frame", { Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 3, Parent = scroll }, { UI.New("UIGridLayout", { CellSize = UDim2.fromOffset(150, 62), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
@@ -473,7 +488,7 @@ local function refreshProfileCard()
 		return
 	end
 	refs.pcName.Text = player.DisplayName
-	refs.pcLevel.Text = string.format("NIVEL %d  ·  ◈ %d", p.Level, p.Credits)
+	refs.pcLevel.Text = string.format("%sNIVEL %d  ·  ◈ %d", if (p.Prestige or 0) > 0 then "P" .. p.Prestige .. " · " else "", p.Level, p.Credits)
 	refs.pcSetXP(p.LevelXP / math.max(1, p.LevelNeed))
 	refs.pcWarn.Text = if p.Loaded then "" else "⚠ Progreso no guardado"
 	if currentPanel == "PERSONALIZACIÓN" and refs.customizeShow then

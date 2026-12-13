@@ -76,6 +76,7 @@ function Challenges.Apply(p: Player, s: any): { any }
 						c.Done[id] = true
 					end
 					d.Credits += ch.Credits
+					ctx.PlayerData.LogEconomy(p, true, ch.Credits, "Gameplay", "Challenge_" .. id)
 					ctx.PlayerData.AddXP(p, ch.XP)
 					table.insert(done, { desc = ch.Desc, xp = ch.XP, credits = ch.Credits })
 					ctx.Announcement.Notify(p, "Challenge", "DESAFÍO COMPLETADO", ch.Desc .. string.format(" · +%d XP · +%d créditos", ch.XP, ch.Credits), 2)
@@ -107,7 +108,8 @@ function Challenges.View(p: Player): any
 		for id, prog in tbl do
 			local ch = ChallengeConfig.All[id]
 			if ch then
-				table.insert(out, { id = id, kind = kind, desc = ch.Desc, goal = ch.Goal, progress = prog, xp = ch.XP, credits = ch.Credits, done = prog >= ch.Goal })
+				local k = if ch.Tier then kind .. " · " .. ChallengeConfig.TierNames[ch.Tier] else kind
+				table.insert(out, { id = id, kind = k, tier = ch.Tier, desc = ch.Desc, goal = ch.Goal, progress = prog, xp = ch.XP, credits = ch.Credits, done = prog >= ch.Goal })
 			end
 		end
 		table.sort(out, function(a, b)

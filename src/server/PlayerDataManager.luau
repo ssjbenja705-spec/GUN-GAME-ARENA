@@ -7,6 +7,7 @@
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local AnalyticsService = game:GetService("AnalyticsService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("GunGame"):WaitForChild("Shared")
 
 local GameConfig = require(Shared.GameConfig)
@@ -30,6 +31,8 @@ local function newProfile(): any
 		Version = GameConfig.DataVersion,
 		Created = os.time(),
 		XP = 0,
+		Prestige = 0,
+		Login = { Day = 0, Count = 0, Best = 0 },
 		Credits = 0,
 		Stats = { Matches = 0, Completed = 0, Wins = 0, Kills = 0, Deaths = 0, BestPlace = 0, WinStreak = 0, BestWinStreak = 0, PlayTime = 0, MeleeKills = 0, Headshots = 0, HighestLevel = 0, Maps = {} },
 		History = {},
@@ -191,7 +194,8 @@ function PlayerData.Owns(p: Player, id: string): boolean
 	if u.Kind == "Default" then
 		return true
 	elseif u.Kind == "Level" then
-		return PlayerData.AccountLevel(p) >= u.Value
+		-- tras el prestigio se conservan los desbloqueos por nivel
+		return (d.Prestige or 0) > 0 or PlayerData.AccountLevel(p) >= u.Value
 	elseif u.Kind == "Wins" then
 		return d.Stats.Wins >= u.Value
 	elseif u.Kind == "Challenge" then
@@ -229,6 +233,11 @@ function PlayerData.Push(p: Player)
 		Created = d.Created,
 		XP = d.XP,
 		Level = lvl,
+		Prestige = d.Prestige,
+		CanPrestige = Rules.CanPrestige(lvl, d.Prestige, GameConfig),
+		PrestigeLevel = GameConfig.PrestigeLevel,
+		LoginStreak = d.Login.Count,
+		BestLoginStreak = d.Login.Best,
 		LevelXP = cur,
 		LevelNeed = need,
 		Credits = d.Credits,
@@ -283,6 +292,72 @@ function PlayerData.AddXP(p: Player, amount: number)
 	end
 end
 
+local loggedEconomyError = false
+-- Registro de economía (Creator Dashboard). source = true si el jugador gana créditos.
+function PlayerData.LogEconomy(p: Player, source: boolean, amount: number, tx: string, sku: string?)
+	local d = PlayerData.Get(p)
+	if not d or amount <= 0 then
+		return
+	end
+	local ok, err = pcall(function()
+		AnalyticsService:LogEconomyEvent(
+			p,
+			if source then Enum.AnalyticsEconomyFlowType.Source else Enum.AnalyticsEconomyFlowType.Sink,
+			"Credits",
+			math.floor(amount),
+			math.floor(d.Credits),
+			(Enum.AnalyticsEconomyTransactionType :: any)[tx].Name,
+			sku
+		)
+	end)
+	if not ok and not loggedEconomyError then
+		loggedEconomyError = true
+		warn("[GunGame] LogEconomyEvent:", err)
+	end
+end
+
+-- Racha de días jugados: se cuenta al entrar con el perfil cargado
+function PlayerData.CheckStreak(p: Player)
+	local s = sessions[p]
+	if not s or not s.Loaded then
+		return
+	end
+	local d = s.Data
+	local today = math.floor(os.time() / 86400)
+	local count, isNew = Rules.NextStreak(d.Login.Day, d.Login.Count, today)
+	if not isNew then
+		return
+	end
+	d.Login.Day = today
+	d.Login.Count = count
+	d.Login.Best = math.max(d.Login.Best, count)
+	local xp, credits = Rules.StreakReward(count, GameConfig.Streak)
+	d.Credits += credits
+	PlayerData.MarkDirty(p)
+	PlayerData.LogEconomy(p, true, credits, "TimedReward", "LoginStreak")
+	PlayerData.AddXP(p, xp)
+	ctx.Announcement.Notify(p, "Unlock", "RACHA: DÍA " .. count, string.format("+%d XP · +%d créditos. Vuelve mañana para más.", xp, credits), 3)
+	PlayerData.Push(p)
+end
+
+function PlayerData.Prestige(p: Player): boolean
+	local s = sessions[p]
+	if not s or not s.Loaded then
+		return false
+	end
+	local d = s.Data
+	if not Rules.CanPrestige(PlayerData.AccountLevel(p), d.Prestige, GameConfig) then
+		return false
+	end
+	d.Prestige += 1
+	d.XP = 0
+	PlayerData.MarkDirty(p)
+	task.spawn(save, p, false)
+	ctx.Announcement.Notify(p, "Unlock", "¡PRESTIGIO " .. d.Prestige .. "!", "Tu nivel vuelve a 1 y conservas todo lo desbloqueado.", 3)
+	PlayerData.Push(p)
+	return true
+end
+
 function PlayerData.Retry(p: Player)
 	local s = sessions[p]
 	if s and not s.Loaded then
@@ -305,6 +380,12 @@ function PlayerData.Start()
 		if p.Parent then
 			ctx.Challenges.Refresh(p)
 			PlayerData.Push(p)
+			-- el aviso de racha espera a que el cliente esté listo
+			task.delay(6, function()
+				if p.Parent then
+					PlayerData.CheckStreak(p)
+				end
+			end)
 		end
 	end
 	Players.PlayerAdded:Connect(onJoin)

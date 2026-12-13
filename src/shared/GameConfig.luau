@@ -129,6 +129,11 @@ local GameConfig = {
 	-- Progresión de cuenta
 	XP = { Match = 100, Completed = 150, Kill = 25, Win = 500, PlaceBonus = { 300, 200, 100 } },
 	Credits = { Match = 20, Win = 100, PerKill = 2 },
+	-- Prestigio: al llegar a este nivel de cuenta se puede reiniciar la XP (conserva desbloqueos)
+	PrestigeLevel = 50,
+	PrestigeMax = 10,
+	-- Racha de días jugados: premio = día (máx. MaxDays) × valor
+	Streak = { XP = 100, Credits = 15, MaxDays = 7 },
 
 	-- Guardado
 	DataStoreName = "GunGameProfiles",

@@ -181,6 +181,7 @@ local function commit(rows: { any })
 			+ math.floor((st.LeaderKills or 0) * GameConfig.XP.Kill * GameConfig.LeaderKillXP)
 		local credits = GameConfig.Credits.Match + st.Kills * GameConfig.Credits.PerKill + (if won then GameConfig.Credits.Win else 0)
 		d.Credits += credits
+		ctx.PlayerData.LogEconomy(p, true, credits, "Gameplay", "Match")
 		ctx.PlayerData.AddXP(p, xp)
 		local done = ctx.Challenges.Apply(p, {
 			play = 1,
