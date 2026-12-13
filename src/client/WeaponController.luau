@@ -1343,6 +1343,15 @@ end
 
 function Weapon.Start()
 	Input.Action:Connect(onAction)
+	-- cambio de escalera (modo de partida o rotación): reequipar si el arma de este nivel cambió
+	table.insert(WeaponConfig.Changed, function()
+		local lv = math.clamp(Weapon.Level or 1, 1, WeaponConfig.Count())
+		if WeaponConfig.Get(lv).Id ~= Weapon.Def.Id then
+			Weapon.SetLevel(lv)
+		else
+			Weapon.Changed:Fire(Weapon.Def, lv)
+		end
+	end)
 	-- al cambiar de camuflaje o uniforme, rehacer el arma y los brazos de primera persona
 	local lastCosm = ""
 	State.ProfileChanged:Connect(function(p)

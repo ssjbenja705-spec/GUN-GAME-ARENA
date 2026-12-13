@@ -20,6 +20,8 @@ local waitEndsAt = 0
 local countdownEndsAt = 0
 local votes: { [Player]: string } = {}
 local rng = Random.new()
+local Ladders = require(Shared.Ladders)
+local modeVotes: { [Player]: string } = {}
 
 type Party = { Id: number, Leader: Player, Members: { Player } }
 local parties: { [number]: Party } = {}
@@ -75,6 +77,23 @@ end
 
 function MM.VoteOf(p: Player): string?
 	return votes[p]
+end
+
+function MM.ModeVoteCounts(): { [string]: number }
+	local t = {}
+	for _, m in Ladders.Modes do
+		t[m.Id] = 0
+	end
+	for p, id in modeVotes do
+		if indexOf(queue, p) then
+			t[id] = (t[id] or 0) + 1
+		end
+	end
+	return t
+end
+
+function MM.ModeVoteOf(p: Player): string?
+	return modeVotes[p]
 end
 
 function MM.PartyView(p: Player): any
@@ -143,6 +162,7 @@ function MM.Remove(p: Player)
 		ctx.Announcement.All({ k = "Left", name = p.DisplayName })
 	end
 	votes[p] = nil
+	modeVotes[p] = nil
 	if #queue == 0 then
 		waitEndsAt = 0
 	end
@@ -153,6 +173,7 @@ end
 function MM.Reopen(nextPlayers: { Player })
 	queue = {}
 	votes = {}
+	modeVotes = {}
 	waitEndsAt = 0
 	countdownEndsAt = 0
 	for _, p in nextPlayers do
@@ -218,11 +239,17 @@ local function tick()
 			if type(forced) == "string" and MapConfig.ById[forced] then
 				mapId = forced
 			end
+			local modeId = Ladders.Resolve(MM.ModeVoteCounts(), rng)
+			local forcedMode = game:GetService("RunService"):IsStudio() and workspace:GetAttribute("GGForceMode")
+			if type(forcedMode) == "string" and Ladders.ById[forcedMode] then
+				modeId = forcedMode
+			end
 			queue = {}
 			votes = {}
+			modeVotes = {}
 			waitEndsAt = 0
 			countdownEndsAt = 0
-			ctx.Match.Begin(players, mapId)
+			ctx.Match.Begin(players, mapId, modeId)
 		end
 	end
 end
@@ -261,6 +288,11 @@ function MM.Handle(p: Player, action: string, arg: any): boolean
 	elseif action == "Vote" then
 		if type(arg) == "string" and MapConfig.ById[arg] and indexOf(queue, p) then
 			votes[p] = arg -- cambiar el voto sustituye el anterior: un voto por jugador
+			ctx.Match.MarkDirty()
+		end
+	elseif action == "VoteMode" then
+		if type(arg) == "string" and Ladders.ById[arg] and indexOf(queue, p) then
+			modeVotes[p] = arg
 			ctx.Match.MarkDirty()
 		end
 	elseif action == "PartyCreate" then

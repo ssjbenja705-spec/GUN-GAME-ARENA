@@ -9,6 +9,7 @@ local Root = ReplicatedStorage:WaitForChild("GunGame")
 local Shared = Root:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 local UIConfig = require(Shared.UIConfig)
+local Changelog = require(Shared.Changelog)
 local Cosmetics = require(Shared.CosmeticsConfig)
 local MapConfig = require(Shared.MapConfig)
 local Remotes = require(Shared.Remotes)
@@ -529,7 +530,12 @@ local function buildText(body: Frame, items: { any })
 	for i, it in items do
 		if type(it) == "table" then
 			title(scroll, it.Title, 18).LayoutOrder = i * 2
-			UI.Text({ Text = it.Body, Size = 15, TextColor3 = C.Dim, Box = UDim2.new(1, -8, 0, 40), LayoutOrder = i * 2 + 1, Parent = scroll })
+			-- alto según líneas y ajuste de texto (≈ 80 caracteres por línea a tamaño 15)
+			local h = 0
+			for _, line in string.split(it.Body, "\n") do
+				h += math.ceil(math.max(1, utf8.len(line) or #line) / 80) * 20
+			end
+			UI.Text({ Text = it.Body, Size = 15, TextColor3 = C.Dim, Box = UDim2.new(1, -8, 0, math.max(40, h)), LayoutOrder = i * 2 + 1, Parent = scroll })
 		else
 			UI.Text({ Text = it, Size = 16, LayoutOrder = i, Parent = scroll })
 		end
@@ -640,7 +646,13 @@ local function build()
 		end },
 		{ "NOTICIAS", "secondary", function()
 			openPanel("NOTICIAS", function(b)
-				buildText(b, UIConfig.News)
+				-- novedades y, debajo, el registro de cambios por versión
+				local items = table.clone(UIConfig.News)
+				table.insert(items, { Title = "REGISTRO DE CAMBIOS", Body = "Lo último que ha cambiado en el juego, versión a versión." })
+				for _, e in Changelog do
+					table.insert(items, { Title = "VERSIÓN " .. e.Version .. "  ·  " .. e.Date, Body = "• " .. table.concat(e.Items, "\n• ") })
+				end
+				buildText(b, items)
 			end)
 		end },
 		{ "CRÉDITOS", "secondary", function()

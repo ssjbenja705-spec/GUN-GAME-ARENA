@@ -282,11 +282,18 @@ function PlayerData.Equip(p: Player, id: string): boolean
 	return true
 end
 
-function PlayerData.AddXP(p: Player, amount: number)
+-- Multiplicador de XP vigente (evento de fin de semana); lo decide solo el servidor
+function PlayerData.XPMult(): number
+	return Rules.XPMultiplier(os.time(), GameConfig.WeekendXP)
+end
+
+-- Suma XP aplicando el evento vigente; devuelve la XP realmente concedida
+function PlayerData.AddXP(p: Player, amount: number): number
 	local d = PlayerData.Get(p)
 	if not d or amount <= 0 then
-		return
+		return 0
 	end
+	amount = math.floor(amount * PlayerData.XPMult())
 	local before = PlayerData.AccountLevel(p)
 	d.XP += math.floor(amount)
 	PlayerData.MarkDirty(p)
@@ -297,6 +304,7 @@ function PlayerData.AddXP(p: Player, amount: number)
 	if after > before then
 		ctx.Announcement.Notify(p, "Unlock", "¡NIVEL DE CUENTA " .. after .. "!", "Has subido de nivel de cuenta.", 2)
 	end
+	return amount
 end
 
 local loggedEconomyError = false
@@ -416,6 +424,14 @@ end
 
 function PlayerData.Init(c: any)
 	ctx = c
+	-- aviso del evento para los clientes (solo visual: la XP la multiplica el servidor)
+	task.spawn(function()
+		local folder = game:GetService("ReplicatedStorage"):WaitForChild("GunGame")
+		while true do
+			folder:SetAttribute("DoubleXP", PlayerData.XPMult() > 1)
+			task.wait(60)
+		end
+	end)
 end
 
 function PlayerData.Start()

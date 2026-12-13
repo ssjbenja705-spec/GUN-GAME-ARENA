@@ -126,6 +126,9 @@ local GameConfig = {
 	Score = { Kill = 100, Headshot = 25, Melee = 150, FirstBlood = 50, MultiKill = 50, Revenge = 50, Assist = 40, LeaderKill = 50, Nemesis = 50, Win = 500 },
 
 	-- Progresión de cuenta
+	-- Evento de fin de semana: doble XP de sábado 00:00 a domingo 23:59 (hora de Chile, UTC−3).
+	-- La decide el servidor (Rules.XPMultiplier); los clientes solo ven el atributo "DoubleXP".
+	WeekendXP = { Enabled = true, Mult = 2, UtcOffsetHours = -3 },
 	XP = { Match = 100, Completed = 150, Kill = 25, Win = 500, PlaceBonus = { 300, 200, 100 } },
 	Credits = { Match = 20, Win = 100, PerKill = 2 },
 	-- Prestigio: al llegar a este nivel de cuenta se puede reiniciar la XP (conserva desbloqueos)

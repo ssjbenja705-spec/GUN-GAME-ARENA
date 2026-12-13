@@ -263,7 +263,7 @@ function MS.Results(e: any)
 		UI.Text({ Text = "Has visto esta partida como espectador.", Size = 15, TextColor3 = C.Dim, LayoutOrder = 1, Parent = p })
 	end
 	if rw then
-		UI.Text({ Text = string.format("RECOMPENSAS: +%d XP · +%d créditos", rw.xp, rw.credits), Font = UI.F.Bold, Size = 16, TextColor3 = UI.Accent, LayoutOrder = 2, Parent = p })
+		UI.Text({ Text = string.format("RECOMPENSAS: +%d XP · +%d créditos", rw.xp, rw.credits) .. (if (rw.xpMult or 1) > 1 then string.format("  ·  XP ×%d FIN DE SEMANA", rw.xpMult) else ""), Font = UI.F.Bold, Size = 16, TextColor3 = UI.Accent, LayoutOrder = 2, Parent = p })
 		for i, c in rw.challenges or {} do
 			UI.Text({ Text = "✔ Desafío completado: " .. c.desc, Size = 14, TextColor3 = C.Good, LayoutOrder = 2 + i, Parent = p })
 		end

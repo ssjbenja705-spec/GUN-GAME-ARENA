@@ -80,6 +80,19 @@ function Rules.ResolveVote(mapIds: { string }, votes: { [string]: number }, rng:
 	return cands[rng:NextInteger(1, #cands)]
 end
 
+-- Multiplicador de XP del evento de fin de semana para el instante t (segundos UTC)
+function Rules.XPMultiplier(t: number, cfg: { Enabled: boolean, Mult: number, UtcOffsetHours: number }): number
+	if not cfg.Enabled then
+		return 1
+	end
+	local d = os.date("!*t", t + cfg.UtcOffsetHours * 3600) :: any
+	-- wday: 1 = domingo, 7 = sábado
+	if d.wday == 1 or d.wday == 7 then
+		return cfg.Mult
+	end
+	return 1
+end
+
 -- Devuelve nivel de cuenta, XP dentro del nivel y XP necesaria para el siguiente
 function Rules.AccountLevel(totalXP: number, xpFor: (number) -> number): (number, number, number)
 	local level, rest = 1, totalXP

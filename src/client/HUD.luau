@@ -260,6 +260,16 @@ end
 
 local function updateLevel(def: any, level: number)
 	local total = WeaponConfig.Count()
+	-- la escalera del modo puede tener otra longitud (p. ej. solo pistolas): rehacer las marcas
+	if #refs.pips ~= total then
+		for _, pip in refs.pips do
+			pip:Destroy()
+		end
+		refs.pips = {}
+		for i = 1, total do
+			refs.pips[i] = UI.New("Frame", { Size = UDim2.new(1 / total, -2, 1, 0), BackgroundColor3 = C.Panel2, BorderSizePixel = 0, LayoutOrder = i, Parent = refs.pipRow }, { UI.Corner(2) })
+		end
+	end
 	refs.level.Text = string.format("NIVEL <b>%02d</b> / %d", level, total)
 	-- pequeña animación de transición del indicador de nivel
 	local sc = refs.level:FindFirstChildOfClass("UIScale") or UI.New("UIScale", { Parent = refs.level })
@@ -500,6 +510,7 @@ local function build()
 	refs.level = txt({ Text = "NIVEL 01 / 25", Font = UI.F.Bold, Size = 16, Position = UDim2.fromOffset(10, 4), Box = UDim2.fromOffset(150, 20), Parent = bottom })
 	refs.weapon = txt({ Text = "", Font = UI.F.Bold, Size = 16, TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 4), Box = UDim2.fromOffset(290, 20), Parent = bottom })
 	local pipRow = UI.New("Frame", { Size = UDim2.new(1, -20, 0, 6), Position = UDim2.fromOffset(10, 27), BackgroundTransparency = 1, Parent = bottom }, { UI.New("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 2), VerticalAlignment = Enum.VerticalAlignment.Center }) })
+	refs.pipRow = pipRow
 	refs.pips = {}
 	for i = 1, WeaponConfig.Count() do
 		refs.pips[i] = UI.New("Frame", { Size = UDim2.new(1 / WeaponConfig.Count(), -2, 1, 0), BackgroundColor3 = C.Panel2, BorderSizePixel = 0, LayoutOrder = i, Parent = pipRow }, { UI.Corner(2) })

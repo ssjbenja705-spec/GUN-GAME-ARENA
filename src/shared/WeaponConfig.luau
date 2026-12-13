@@ -98,6 +98,60 @@ function WeaponConfig.Get(level: number): Weapon
 	return WeaponConfig.Levels[math.clamp(level, 1, n)]
 end
 
+-- Escalera activa (modo de partida, ver Ladders). El servidor la publica en el atributo "Ladder" de la
+-- carpeta GunGame ("Id1,Id2,…"); servidor y clientes reconstruyen `Levels` igual. Una lista inválida
+-- (Id desconocido o sin cuchillos al final) vuelve a la escalera clásica `Order`.
+WeaponConfig.Changed = {} :: { () -> () }
+
+function WeaponConfig.SetLadder(ids: { string }?): boolean
+	local list: { Weapon }? = {}
+	if ids then
+		for _, id in ids do
+			local def = Defs[id]
+			if not def then
+				list = nil
+				break
+			end
+			table.insert(list :: { Weapon }, def)
+		end
+	end
+	local ok = list ~= nil and #list >= 2 and list[#list].Mode == "knives"
+	table.clear(WeaponConfig.Levels)
+	if ok then
+		for i, def in list :: { Weapon } do
+			WeaponConfig.Levels[i] = def
+		end
+	else
+		for i, id in Order do
+			WeaponConfig.Levels[i] = Defs[id]
+		end
+	end
+	for _, cb in WeaponConfig.Changed do
+		pcall(cb)
+	end
+	return ok
+end
+
+function WeaponConfig.LadderIds(): { string }
+	local out = {}
+	for i, w in WeaponConfig.Levels do
+		out[i] = w.Id
+	end
+	return out
+end
+
+if game then
+	local folder = script.Parent.Parent
+	local function apply()
+		local s = folder:GetAttribute("Ladder")
+		WeaponConfig.SetLadder(if type(s) == "string" and s ~= "" then string.split(s, ",") else nil)
+	end
+	folder:GetAttributeChangedSignal("Ladder"):Connect(apply)
+	if folder:GetAttribute("Ladder") ~= nil then
+		apply()
+	end
+end
+
 -- Intervalo mínimo entre acciones de disparo (se usa en cliente y servidor)
 function WeaponConfig.Interval(w: Weapon): number
 	return 1 / w.FireRate

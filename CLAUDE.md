@@ -17,6 +17,8 @@ FPS Gun Game para Roblox. Repo `ssjbenja705-spec/GUN-GAME-ARENA` (rama main). Pl
 | Armas: datos, modelos y sujeción | `src/shared/WeaponConfig.luau`, `RealWeaponsData.luau`, `ArsenalPackData.luau`, `WeaponHold.luau`, `src/server/WeaponPackLoader.luau` |
 | Primera persona: viewmodel, manos, ADS, retroceso, deslizamiento | `src/client/WeaponController.luau`, `CameraController.luau`, `ReticleController.luau` |
 | Interfaz | `HUD.luau`, `MatchScreens.luau`, `MenuScreens.luau`, `LobbyScreen.luau`, `UIKit.luau` |
+| Modos (escaleras de armas como datos), voto de modo | `src/shared/Ladders.luau`, `WeaponConfig.SetLadder` (atributo `Ladder` de ReplicatedStorage.GunGame), `MatchmakingManager` (`VoteMode`), `MatchManager` (rotación) |
+| Doble XP de fin de semana, registro de cambios | `Rules.XPMultiplier` + `GameConfig.WeekendXP` (lo aplica `PlayerData.AddXP`), `src/shared/Changelog.luau` (MENÚ → NOTICIAS) |
 | Datos guardados | `PlayerDataManager.luau` |
 | Configuración del juego | `src/shared/GameConfig.luau` (duración, protección, puntos, asistencias, deslizamiento) |
 
@@ -30,6 +32,8 @@ FPS Gun Game para Roblox. Repo `ssjbenja705-spec/GUN-GAME-ARENA` (rama main). Pl
 - Suicidio o caída: nadie progresa (`SuicideDemotes = false`).
 - Partida de 6 min y protección de 2 s al aparecer.
 - Gana la primera baja hecha en el último nivel.
+- Modos por voto (sin votos → Clásico): Clásico 25, Solo pistolas 13, Rotación (cada 20 s), Aleatoria. Studio: `workspace:SetAttribute("GGForceMode", "Rotacion")`; poner a `nil` antes de guardar.
+- Doble XP sábado y domingo, hora de Chile (UTC−3).
 
 ## Cómo probar
 1. Compilar: `lune run <scratchpad>/chk.luau <archivos>`.

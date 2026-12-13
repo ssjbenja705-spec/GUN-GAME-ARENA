@@ -8,6 +8,15 @@ local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("GunGame"):WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 local WeaponConfig = require(Shared.WeaponConfig)
+local Ladders = require(Shared.Ladders)
+local GunGameFolder = game:GetService("ReplicatedStorage"):WaitForChild("GunGame")
+local modeId = Ladders.Default
+
+-- Publica la escalera de armas: el servidor la aplica ya (el atributo replica a los clientes)
+local function publishLadder(ids: { string })
+	WeaponConfig.SetLadder(ids)
+	GunGameFolder:SetAttribute("Ladder", table.concat(ids, ","))
+end
 local Remotes = require(Shared.Remotes)
 
 local Match = {}
@@ -116,6 +125,10 @@ local function stateFor(p: Player): any
 		min = if GameConfig.Bots.Enabled then 1 else GameConfig.MinPlayers,
 		votes = ctx.Matchmaking.VoteCounts(),
 		myVote = ctx.Matchmaking.VoteOf(p),
+		mode = modeId,
+		modeVotes = ctx.Matchmaking.ModeVoteCounts(),
+		myModeVote = ctx.Matchmaking.ModeVoteOf(p),
+		doubleXP = ctx.PlayerData.XPMult() > 1,
 		inQueue = ctx.Matchmaking.InQueue(p),
 		inNext = Match.InNext(p),
 		nextCount = #nextQueue,
@@ -182,7 +195,9 @@ local function commit(rows: { any })
 		local credits = GameConfig.Credits.Match + st.Kills * GameConfig.Credits.PerKill + (if won then GameConfig.Credits.Win else 0)
 		d.Credits += credits
 		ctx.PlayerData.LogEconomy(p, true, credits, "Gameplay", "Match")
-		ctx.PlayerData.AddXP(p, xp)
+		local baseXP = xp
+		xp = ctx.PlayerData.AddXP(p, xp)
+		local xpMult = if baseXP > 0 then xp / baseXP else 1
 		ctx.Funnel.Finished(p)
 		local done = ctx.Challenges.Apply(p, {
 			play = 1,
@@ -196,7 +211,7 @@ local function commit(rows: { any })
 			map = mapId,
 		})
 		ctx.PlayerData.MarkDirty(p)
-		rewards[p] = { xp = xp, credits = credits, challenges = done, medals = st.Medals, place = place }
+		rewards[p] = { xp = xp, credits = credits, challenges = done, medals = st.Medals, place = place, xpMult = xpMult }
 		task.spawn(function()
 			ctx.PlayerData.SaveNow(p)
 			ctx.GlobalBoards.Record(p, won)
@@ -290,9 +305,14 @@ function Match.Reset()
 	ctx.Scoreboard.Send()
 end
 
-function Match.Begin(players: { Player }, chosen: string)
+function Match.Begin(players: { Player }, chosen: string, mode: string?)
 	generation += 1
 	local gen = generation
+	-- modo de partida: escalera de armas como datos (Ladders); se fija antes de equipar a nadie
+	modeId = if mode and Ladders.ById[mode] then mode else Ladders.Default
+	local ladder = Ladders.Build(modeId, os.time())
+	publishLadder(ladder)
+	GunGameFolder:SetAttribute("LadderMode", modeId)
 	participants = {}
 	for _, p in players do
 		if p.Parent then
@@ -384,6 +404,29 @@ function Match.Begin(players: { Player }, chosen: string)
 			end
 		end
 		ctx.Announcement.All({ k = "MatchStart" })
+		local modeInfo = Ladders.ById[modeId]
+		if modeId ~= Ladders.Default then
+			ctx.Announcement.All({ k = "Toast", text = "MODO: " .. modeInfo.Name .. " · " .. modeInfo.Desc })
+		end
+		-- modo rotación: cada N s todas las armas avanzan un puesto y se reequipa a todos
+		if modeInfo.Rotate then
+			task.spawn(function()
+				local step = 0
+				while true do
+					task.wait(modeInfo.Rotate :: number)
+					if phase ~= "Playing" or gen ~= generation then
+						return
+					end
+					step += 1
+					publishLadder(Ladders.Rotate(ladder, step))
+					for q in ctx.Progression.Participants() do
+						ctx.Combat.Equip(q, ctx.Progression.Level(q))
+					end
+					ctx.Announcement.All({ k = "Toast", text = "¡ROTACIÓN! Armas nuevas en todos los niveles" })
+					dirty = true
+				end
+			end)
+		end
 		local warned = false
 		while phase == "Playing" and gen == generation do
 			local left = matchEndsAt - now()

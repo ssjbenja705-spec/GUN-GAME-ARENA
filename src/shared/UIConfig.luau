@@ -81,7 +81,8 @@ local UIConfig = {
 		Results = "RESULTADOS",
 	},
 	News = {
-		{ Title = "TEMPORADA 1: EN MARCHA", Body = "Tres mapas, veinte niveles y desafíos que se renuevan cada día y cada semana." },
+		{ Title = "TEMPORADA 1: EN MARCHA", Body = "Cuatro mapas, veinticinco niveles y desafíos que se renuevan cada día y cada semana." },
+		{ Title = "NUEVO: MODOS POR VOTACIÓN", Body = "En la sala vota el modo: Clásico, Solo pistolas, Rotación o Aleatoria." },
 		{ Title = "NUEVO: PULSO FINAL", Body = "El último nivel es un guantelete de impulso de corto alcance. Acércate para ganar." },
 		{ Title = "GRUPOS", Body = "Crea un grupo de hasta 5 personas y entrad juntos en la misma partida." },
 	},

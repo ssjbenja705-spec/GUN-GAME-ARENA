@@ -293,6 +293,79 @@ test("variedad de modos (≥7 estilos)", function()
 end)
 
 ---------------------------------------------------------------- audio, ajustes, cosméticos, desafíos
+---------------------------------------------------------------- modos (escaleras como datos)
+local Ladders = requireShared("Ladders")
+local function validLadder(ids)
+	eq(ids[#ids], "Cuchillos", "último nivel")
+	for _, id in ids do
+		assert(WeaponConfig.Defs[id], "arma desconocida " .. tostring(id))
+	end
+end
+test("modos: todas las escaleras terminan en cuchillos y usan armas existentes", function()
+	for _, m in Ladders.Modes do
+		validLadder(Ladders.Build(m.Id, 12345))
+	end
+	eq(#Ladders.Build("Clasico"), 25)
+	local p = Ladders.Build("Pistolas")
+	eq(#p, #Ladders.Pistols * Ladders.PistolRounds + 1)
+	for i = 1, #p - 1 do
+		eq(WeaponConfig.Defs[p[i]].Mode, "semi", "solo pistolas semiautomáticas")
+	end
+end)
+test("modo aleatorio: baraja sin perder ni repetir armas", function()
+	local a = Ladders.Build("Aleatoria", 98765)
+	eq(#a, 25)
+	local seen, moved = {}, 0
+	for i, id in a do
+		assert(not seen[id], "repetida " .. id)
+		seen[id] = true
+		if id ~= WeaponConfig.Order[i] then
+			moved += 1
+		end
+	end
+	assert(moved > 10, "apenas cambió el orden")
+end)
+test("modo rotación: desplaza todo menos los cuchillos y vuelve al inicio", function()
+	local base = Ladders.Build("Clasico")
+	local r1 = Ladders.Rotate(base, 1)
+	eq(r1[1], base[2])
+	eq(r1[24], base[1])
+	eq(r1[25], "Cuchillos")
+	local full = Ladders.Rotate(base, 24)
+	for i = 1, 25 do
+		eq(full[i], base[i])
+	end
+end)
+test("voto de modo: sin votos gana el clásico; gana el más votado", function()
+	local rng = RandomShim.new(7)
+	eq(Ladders.Resolve({}, rng), "Clasico")
+	eq(Ladders.Resolve({ Pistolas = 2, Rotacion = 1 }, rng), "Pistolas")
+end)
+test("SetLadder aplica la escalera y rechaza listas inválidas", function()
+	assert(WeaponConfig.SetLadder(Ladders.Build("Pistolas")))
+	eq(WeaponConfig.Count(), 13)
+	eq(WeaponConfig.Get(13).Id, "Cuchillos")
+	assert(not WeaponConfig.SetLadder({ "Chispa", "NoExiste", "Cuchillos" }))
+	eq(WeaponConfig.Count(), 25)
+	assert(not WeaponConfig.SetLadder({ "Chispa", "Vibora" }), "sin cuchillos al final")
+	eq(WeaponConfig.Get(25).Id, "Cuchillos")
+	WeaponConfig.SetLadder(nil)
+	eq(WeaponConfig.Count(), 25)
+end)
+test("doble XP solo en fin de semana (hora de Chile)", function()
+	local cfg = { Enabled = true, Mult = 2, UtcOffsetHours = -3 }
+	-- 2026-12-12 sábado 12:00 UTC-3 = 15:00 UTC ; 2026-12-14 lunes 12:00 UTC-3
+	local sat = os.time({ year = 2026, month = 12, day = 12, hour = 15 })
+	local mon = os.time({ year = 2026, month = 12, day = 14, hour = 15 })
+	local sunLate = os.time({ year = 2026, month = 12, day = 14, hour = 2 }) -- domingo 23:00 en Chile
+	local friLate = os.time({ year = 2026, month = 12, day = 12, hour = 2 }) -- viernes 23:00 en Chile
+	eq(Rules.XPMultiplier(sat, cfg), 2)
+	eq(Rules.XPMultiplier(sunLate, cfg), 2)
+	eq(Rules.XPMultiplier(mon, cfg), 1)
+	eq(Rules.XPMultiplier(friLate, cfg), 1)
+	eq(Rules.XPMultiplier(sat, { Enabled = false, Mult = 2, UtcOffsetHours = -3 }), 1)
+end)
+
 local AudioConfig = requireShared("AudioConfig")
 test("sonido de disparo propio por equipamiento", function()
 	for id in WeaponConfig.Defs do

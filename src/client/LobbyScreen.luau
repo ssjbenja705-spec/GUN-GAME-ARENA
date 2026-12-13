@@ -11,6 +11,7 @@ local Shared = Root:WaitForChild("Shared")
 local GameConfig = require(Shared.GameConfig)
 local MapConfig = require(Shared.MapConfig)
 local UIConfig = require(Shared.UIConfig)
+local Ladders = require(Shared.Ladders)
 local Rules = require(Shared.Rules)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UIKit)
@@ -87,6 +88,7 @@ local function build()
 	refs.cards = {}
 	UI.Text({ Text = GameConfig.GameName, Font = UI.F.Title, Size = 40, Position = UDim2.fromOffset(40, 28), Box = UDim2.fromOffset(500, 46), Parent = root })
 	UI.Text({ Text = "SALA DE ESPERA · " .. GameConfig.ModeName, Font = UI.F.Bold, Size = 14, TextColor3 = UI.Accent, Position = UDim2.fromOffset(42, 74), Box = UDim2.fromOffset(500, 18), Parent = root })
+	refs.doubleXP = UI.Text({ Text = "⚡ FIN DE SEMANA: DOBLE XP", Font = UI.F.Title, Size = 15, TextColor3 = C.Gold, Position = UDim2.fromOffset(360, 74), Box = UDim2.fromOffset(300, 18), Visible = false, Parent = root })
 	-- información
 	local info = UI.Panel({ Size = UDim2.fromOffset(360, 150), Position = UDim2.fromOffset(40, 110), Parent = root })
 	UI.Pad(14).Parent = info
@@ -95,6 +97,7 @@ local function build()
 	refs.status = UI.Text({ Text = "", Font = UI.F.Bold, Size = 15, TextColor3 = UI.Accent, LayoutOrder = 2, Parent = info })
 	refs.timer = UI.Text({ Text = "", Font = UI.F.Bold, Size = 15, LayoutOrder = 3, Parent = info })
 	refs.map = UI.Text({ Text = "", Font = UI.F.Bold, Size = 15, LayoutOrder = 4, Parent = info })
+	refs.mode = UI.Text({ Text = "", Font = UI.F.Bold, Size = 15, LayoutOrder = 5, Parent = info })
 	refs.spinner = UI.New("Frame", { Size = UDim2.fromOffset(18, 18), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1, Parent = info }, { UI.New("UIStroke", { Color = UI.Accent, Thickness = 2 }), UI.Corner(3) })
 	-- lista de jugadores
 	local plist = UI.Panel({ Size = UDim2.fromOffset(360, 330), Position = UDim2.fromOffset(40, 270), Parent = root })
@@ -104,9 +107,19 @@ local function build()
 	-- votación
 	local vote = UI.New("Frame", { Size = UDim2.new(1, -470, 0, 250), Position = UDim2.fromOffset(430, 110), BackgroundTransparency = 1, Parent = root })
 	UI.Text({ Text = "VOTA EL MAPA", Font = UI.F.Title, Size = 18, Box = UDim2.new(1, 0, 0, 24), Parent = vote })
-	local cards = UI.New("Frame", { Size = UDim2.new(1, 0, 1, -30), Position = UDim2.fromOffset(0, 30), BackgroundTransparency = 1, Parent = vote }, { UI.List(Enum.FillDirection.Horizontal, 8) })
+	local cards = UI.New("Frame", { Size = UDim2.new(1, 0, 1, -82), Position = UDim2.fromOffset(0, 30), BackgroundTransparency = 1, Parent = vote }, { UI.List(Enum.FillDirection.Horizontal, 8) })
 	for i, m in MapConfig.List do
 		mapCard(cards, m, i)
+	end
+	-- voto de modo (escaleras de armas definidas como datos en Ladders)
+	local modes = UI.New("Frame", { Size = UDim2.new(1, 0, 0, 44), Position = UDim2.new(0, 0, 1, -44), BackgroundTransparency = 1, Parent = vote }, { UI.List(Enum.FillDirection.Horizontal, 8) })
+	refs.modeBtns = {}
+	for i, md in Ladders.Modes do
+		local b = UI.Button({ Text = md.Name, Style = "secondary", TextSize = 13, Size = UDim2.new(1 / #Ladders.Modes, -6, 1, 0), LayoutOrder = i, Parent = modes, OnClick = function()
+			State.Request("VoteMode", md.Id)
+		end })
+		local st = UI.New("UIStroke", { Color = UI.Accent, Thickness = 2, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = b })
+		refs.modeBtns[md.Id] = { btn = b, stroke = st, name = md.Name }
 	end
 	refs.vote = vote
 	-- grupo
@@ -281,6 +294,14 @@ local function updateMatch(m: any)
 		c.votes.Text = v .. (if v == 1 then " VOTO" else " VOTOS") .. (if m.myVote == id then "  ·  TU VOTO" else "")
 		c.stroke.Transparency = if m.myVote == id then 0 else 1
 	end
+	for id, mb in refs.modeBtns do
+		local v = (m.modeVotes or {})[id] or 0
+		mb.btn:SetAttribute("Text", mb.name .. (if v > 0 then " · " .. v else ""))
+		mb.stroke.Transparency = if m.myModeVote == id then 0 else 1
+	end
+	local modeInfo = Ladders.ById[m.mode or ""]
+	refs.mode.Text = if inMatch and modeInfo then "MODO: " .. modeInfo.Name else "MODO: VOTA ABAJO (CLÁSICO SI NADIE VOTA)"
+	refs.doubleXP.Visible = m.doubleXP == true
 	refs.vote.Visible = not inMatch
 	updateParty(m.party or {})
 end
