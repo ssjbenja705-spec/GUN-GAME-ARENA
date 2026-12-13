@@ -188,3 +188,8 @@ Revisión del código con `grep` y lectura de los gestores del servidor.
 - No hecho: migrar a Input Action System (las entradas actuales funcionan en PC, móvil y mando; reescribirlas es riesgo alto). `ScreenInsets`: los botones táctiles calculan su posición con el tamaño de pantalla y el toque se detecta a mano; cambiar los márgenes sin un teléfono con muesca para probar puede romperlos.
 - No medido: draw calls y FPS en el emulador de teléfono (Shift+F2 no mostró estadísticas en Studio). Texturas de armas, manos y props a 1024 px (ya subidas); bajarlas a 512 exige volver a subir los recursos.
 - Aviso: al reactivar cosméticos se aplicó el camuflaje que tenías equipado (pistola amarilla). Se cambia en PERSONALIZACIÓN → CAMUFLAJES → Original.
+
+## Prompt 15 — audio y luz (13-12)
+- Ya existía: grupos de volumen (Música, Ambiente, Interfaz, Presentador, Efectos), reverberación distinta dentro/fuera y amortiguación del ambiente en interiores (SoundscapeController), agudos que se pierden con la distancia en disparos, viñeta con poca vida.
+- Nuevo: pasos de rivales (los bots no tenían) en el grupo GG_EnemySteps con alcance 6–70 studs; agachado/caminando suena muy bajo. Cola lejana en los disparos de otros a más de 80 studs (grave, con reverb y retraso por distancia). Tinte rojo y menos color por debajo de 30 de vida. Sin profundidad de campo en partida. `PrioritizeLightingQuality = false` (con pcall). Atmósfera limitada a 0,35 de densidad.
+- No hecho: pasar todo el audio a la API nueva (AudioPlayer/Wire/AudioEmitter); el sistema actual funciona y la migración es grande. `LightingStyle` no se toca (no se cambia el aspecto de los mapas sin verlo).

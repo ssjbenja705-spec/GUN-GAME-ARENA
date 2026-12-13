@@ -217,7 +217,34 @@ function Audio.PlayAt(key: string, pos: Vector3, pitch: number?, vol: number?, r
 	s.Parent = a
 	track(key, s, prof.cap)
 	s:Play()
-	task.delay(math.max(s.TimeLength, 1.5) + 0.5, function()
+	-- cola lejana de los disparos de otros: eco grave que llega un poco después (velocidad del sonido
+	-- ≈ 1.200 studs/s), así se distingue un disparo cercano de uno al otro lado del mapa
+	if remote and prof == PROFILES.Fire and dist > 80 then
+		local k = math.clamp((dist - 80) / 200, 0, 1)
+		local tail = t:Clone()
+		tail.PlaybackSpeed = s.PlaybackSpeed * 0.78
+		tail.RollOffMode = Enum.RollOffMode.InverseTapered
+		tail.RollOffMinDistance = 40
+		tail.RollOffMaxDistance = prof.max + 100
+		tail.Volume = s.Volume * (0.35 + 0.35 * k)
+		local teq = Instance.new("EqualizerSoundEffect")
+		teq.HighGain = -30
+		teq.MidGain = -10
+		teq.LowGain = 2
+		teq.Parent = tail
+		local rv = Instance.new("ReverbSoundEffect")
+		rv.DecayTime = 1.6
+		rv.WetLevel = -2
+		rv.DryLevel = -8
+		rv.Parent = tail
+		tail.Parent = a
+		task.delay(dist / 1200, function()
+			if tail.Parent then
+				tail:Play()
+			end
+		end)
+	end
+	task.delay(math.max(s.TimeLength, 1.5) + 1.5, function()
 		a:Destroy()
 	end)
 	if key == "Explosion" and dist < 90 then

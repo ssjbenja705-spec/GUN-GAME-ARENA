@@ -107,8 +107,82 @@ local function reverbFor(indoor: boolean, height: number, width: number): Enum.R
 	return Enum.ReverbType.StoneRoom
 end
 
+-- Pasos de rivales: los bots no tienen sonido de correr y el de los jugadores usa el alcance por
+-- defecto. Se les da un bucle de pasos con alcance de juego (6–70 studs) en un grupo propio que no
+-- se amortigua con el ambiente: oír a quien se acerca importa más que el viento.
+local STEP_ID = "rbxasset://sounds/action_footsteps_plastic.mp3"
+local function enemySteps()
+	local g = Instance.new("SoundGroup")
+	g.Name = "GG_EnemySteps"
+	g.Volume = 1
+	g.Parent = SoundService:FindFirstChild("GG_SFX") or SoundService
+	local function tune(s: Sound)
+		s.RollOffMode = Enum.RollOffMode.InverseTapered
+		s.RollOffMinDistance = 6
+		s.RollOffMaxDistance = 70
+		s.SoundGroup = g
+	end
+	local function handle(char: Instance)
+		if char == player.Character then
+			return
+		end
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		local hrp = char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not hum or not hrp then
+			return
+		end
+		local native = hrp:FindFirstChild("Running")
+		if native and native:IsA("Sound") then
+			if not hrp:GetAttribute("GGStepsTuned") then
+				hrp:SetAttribute("GGStepsTuned", true)
+				tune(native)
+			end
+			return
+		end
+		local s = hrp:FindFirstChild("GGSteps") :: Sound?
+		if not s then
+			local n = Instance.new("Sound")
+			n.Name = "GGSteps"
+			n.SoundId = STEP_ID
+			n.Looped = true
+			tune(n)
+			n.Parent = hrp
+			s = n
+		end
+		local v = hrp.AssemblyLinearVelocity
+		local sp = Vector2.new(v.X, v.Z).Magnitude
+		local moving = hum.Health > 0 and sp > 5 and hum.FloorMaterial ~= Enum.Material.Air
+		if moving and s then
+			s.PlaybackSpeed = math.clamp(sp / 16, 0.6, 1.5)
+			s.Volume = if sp < 9 then 0.25 else 0.8 -- agachado o caminando: casi en silencio
+			if not s.IsPlaying then
+				s:Play()
+			end
+		elseif s and s.IsPlaying then
+			s:Stop()
+		end
+	end
+	task.spawn(function()
+		while true do
+			task.wait(0.15)
+			local bots = workspace:FindFirstChild("GGBots")
+			if bots then
+				for _, c in bots:GetChildren() do
+					handle(c)
+				end
+			end
+			for _, p in Players:GetPlayers() do
+				if p ~= player and p.Character then
+					handle(p.Character)
+				end
+			end
+		end
+	end)
+end
+
 function Soundscape.Start()
 	setup()
+	enemySteps()
 	if player.Character then
 		hookCharacter(player.Character)
 	end

@@ -381,6 +381,25 @@ function Effects.Start()
 	cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "GGGrade"
 	cc.Parent = Lighting
+	-- poca vida (< 30): tinte rojo suave y menos color, se quita al curarse o morir
+	local low = Instance.new("ColorCorrectionEffect")
+	low.Name = "GGLowHP"
+	low.Parent = Lighting
+	local lowOn = false
+	task.spawn(function()
+		while true do
+			task.wait(0.2)
+			local hum = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+			local want = hum ~= nil and hum.Health > 0 and hum.Health < 30
+			if want ~= lowOn then
+				lowOn = want
+				TweenService:Create(low, TweenInfo.new(0.35), {
+					TintColor = if want then Color3.fromRGB(255, 175, 170) else Color3.new(1, 1, 1),
+					Saturation = if want then -0.3 else 0,
+				}):Play()
+			end
+		end
+	end)
 	blur = Instance.new("BlurEffect")
 	blur.Name = "GGBlur"
 	blur.Size = 0

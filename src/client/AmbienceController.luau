@@ -136,7 +136,7 @@ local function refresh()
 	end
 	local depth = Lighting:FindFirstChild("GGDepth") :: DepthOfFieldEffect?
 	if depth then
-		depth.Enabled = inMap and lv == "Alta" and depth.FarIntensity > 0
+		depth.Enabled = false -- sin profundidad de campo en partida: emborrona a los rivales lejanos
 	end
 	local clouds = workspace.Terrain:FindFirstChild("GGClouds") :: Clouds?
 	if clouds then

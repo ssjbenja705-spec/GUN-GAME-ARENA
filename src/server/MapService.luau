@@ -400,8 +400,11 @@ function MapService.ApplyLighting(id: string)
 	Lighting.ColorShift_Top = L.KeyTint or Color3.new(0, 0, 0)
 	Lighting.ColorShift_Bottom = L.Bounce or Color3.new(0, 0, 0)
 	Lighting.GeographicLatitude = L.Latitude or 41.73
+	pcall(function()
+		(Lighting :: any).PrioritizeLightingQuality = false -- prioriza el rendimiento en equipos modestos
+	end)
 	local atmo = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
-	atmo.Density = L.Density
+	atmo.Density = math.min(L.Density, 0.35) -- atmósfera poco densa: los rivales lejanos se siguen viendo
 	atmo.Haze = L.Haze
 	atmo.Color = L.AtmoColor
 	atmo.Decay = L.Decay or L.FogColor
