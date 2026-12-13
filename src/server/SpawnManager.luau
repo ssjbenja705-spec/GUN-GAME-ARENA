@@ -141,6 +141,7 @@ function SpawnManager.Spawn(p: Player)
 	ctx.AntiExploit.Teleported(p)
 	char:PivotTo(cf)
 	ctx.Progression.NoteSpawn(p)
+	ctx.Funnel.Spawned(p)
 	-- durante la presentación los participantes esperan inmóviles en su punto
 	if ctx.Match.Phase() == "Intro" then
 		hrp.Anchored = true

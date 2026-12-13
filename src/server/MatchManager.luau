@@ -183,6 +183,7 @@ local function commit(rows: { any })
 		d.Credits += credits
 		ctx.PlayerData.LogEconomy(p, true, credits, "Gameplay", "Match")
 		ctx.PlayerData.AddXP(p, xp)
+		ctx.Funnel.Finished(p)
 		local done = ctx.Challenges.Apply(p, {
 			play = 1,
 			complete = 1,

@@ -193,3 +193,8 @@ Revisión del código con `grep` y lectura de los gestores del servidor.
 - Ya existía: grupos de volumen (Música, Ambiente, Interfaz, Presentador, Efectos), reverberación distinta dentro/fuera y amortiguación del ambiente en interiores (SoundscapeController), agudos que se pierden con la distancia en disparos, viñeta con poca vida.
 - Nuevo: pasos de rivales (los bots no tenían) en el grupo GG_EnemySteps con alcance 6–70 studs; agachado/caminando suena muy bajo. Cola lejana en los disparos de otros a más de 80 studs (grave, con reverb y retraso por distancia). Tinte rojo y menos color por debajo de 30 de vida. Sin profundidad de campo en partida. `PrioritizeLightingQuality = false` (con pcall). Atmósfera limitada a 0,35 de densidad.
 - No hecho: pasar todo el audio a la API nueva (AudioPlayer/Wire/AudioEmitter); el sistema actual funciona y la migración es grande. `LightingStyle` no se toca (no se cambia el aspecto de los mapas sin verlo).
+
+## Prompt 16 — embudos (13-12)
+- Nuevo `FunnelService`: embudo de primera vez con `LogOnboardingFunnelStepEvent` (entró → apareció → primer disparo → primera baja → arma 5 → terminó la partida → empezó otra; el último paso se guarda en el perfil como `Onboard`, así cada paso cuenta una vez por cuenta; los veteranos quedan fuera). Embudo por partida con `LogFunnelStepEvent("Partida", GUID)`: cola → apareció → primera baja → arma 10 → último nivel → terminó.
+- Bienvenida: 3 avisos al aparecer por primera vez. El premio de la primera partida ya existía (desafío permanente P_FirstMatch: +300 XP, +100 créditos).
+- Los datos se ven en el Creator Dashboard → Analytics → Funnels (tarda horas en aparecer y solo con el juego publicado).

@@ -173,6 +173,7 @@ local function setLevel(p: Player, st: PState, lvl: number)
 	st.Level = lvl
 	st.MaxLevel = math.max(st.MaxLevel, lvl)
 	st.LevelAt = elapsed()
+	ctx.Funnel.Level(p, lvl)
 	ctx.Combat.Equip(p, lvl)
 	ctx.Scoreboard.MarkDirty()
 end
@@ -293,6 +294,7 @@ function Progression.OnDeath(victim: Player, killer: Player?, info: KillInfo?)
 
 	-- baja normal
 	kst.Kills += 1
+	ctx.Funnel.Kill(k)
 	kst.Streak += 1
 	kst.BestStreak = math.max(kst.BestStreak, kst.Streak)
 	local gained = GameConfig.Score.Kill

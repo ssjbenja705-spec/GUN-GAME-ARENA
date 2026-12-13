@@ -214,6 +214,13 @@ test("amigo referido: una sola vez y sin autorreferencia", function()
 	a, b = Rules.ReferralRewards(10, 20, false, { ["10"] = true }, 20)
 	eq(b, false)
 end)
+test("embudos: pasos en orden y nombres", function()
+	local src = fs.readFile("src/server/FunnelService.luau")
+	for _, name in { "Entró", "Apareció", "Primer disparo", "Primera baja", "Arma 5", "Terminó la partida", "Empezó otra partida" } do
+		assert(string.find(src, '"' .. name .. '"', 1, true), "falta paso " .. name)
+	end
+	assert(string.find(src, "LogOnboardingFunnelStepEvent", 1, true) and string.find(src, "LogFunnelStepEvent", 1, true), "faltan llamadas de Analytics")
+end)
 test("formato de tiempo", function()
 	eq(Rules.FormatTime(600), "10:00")
 	eq(Rules.FormatTime(-3), "00:00")

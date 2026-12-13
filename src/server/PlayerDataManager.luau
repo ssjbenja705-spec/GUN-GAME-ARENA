@@ -35,6 +35,7 @@ local function newProfile(): any
 		Login = { Day = 0, Count = 0, Best = 0 },
 		Pass = { Season = "", XP = 0, Free = {}, Premium = {} },
 		Referral = { By = 0, Claimed = false, Invited = {} },
+		Onboard = 0, -- último paso registrado del embudo de primera vez (FunnelService)
 		Credits = 0,
 		Stats = { Matches = 0, Completed = 0, Wins = 0, Kills = 0, Deaths = 0, BestPlace = 0, WinStreak = 0, BestWinStreak = 0, PlayTime = 0, MeleeKills = 0, Headshots = 0, HighestLevel = 0, Maps = {} },
 		History = {},
@@ -423,6 +424,9 @@ function PlayerData.Start()
 		if p.Parent then
 			ctx.Challenges.Refresh(p)
 			PlayerData.Push(p)
+			if ctx.Funnel then
+				ctx.Funnel.Join(p)
+			end
 			-- el aviso de racha espera a que el cliente esté listo
 			task.delay(6, function()
 				if p.Parent then

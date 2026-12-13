@@ -237,6 +237,11 @@ function MM.Handle(p: Player, action: string, arg: any): boolean
 			return true
 		end
 		local ok, msg = addToQueue(group)
+		if ok then
+			for _, m in group do
+				ctx.Funnel.Queued(m)
+			end
+		end
 		if not ok then
 			for _, m in group do
 				ctx.Announcement.Event(m, { k = "Toast", text = msg, bad = true })

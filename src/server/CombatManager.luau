@@ -347,6 +347,7 @@ local function onFire(p: Player, packet: any)
 	if not char or not hrp then
 		return
 	end
+	ctx.Funnel.Fired(p)
 	local w = getW(p)
 	if packet.l ~= w.Level then
 		return -- disparo con un equipamiento que ya no tiene (cambio de nivel en tránsito)

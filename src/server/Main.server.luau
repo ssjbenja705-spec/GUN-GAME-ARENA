@@ -26,6 +26,7 @@ local ctx = {
 	Challenges = require(here.ChallengeService),
 	Store = require(here.StoreService),
 	SeasonPass = require(here.SeasonPassService),
+	Funnel = require(here.FunnelService),
 	GlobalBoards = require(here.GlobalLeaderboardService),
 	WeaponPack = require(here.WeaponPackLoader),
 	Avatar = require(here.AvatarService),
@@ -33,7 +34,7 @@ local ctx = {
 	Bots = require(here.BotManager),
 }
 
-local order = { "WeaponPack", "Avatar", "MenuAssets", "AntiExploit", "PlayerData", "Map", "Spawn", "Announcement", "Scoreboard", "Progression", "Combat", "Bots", "Matchmaking", "Match", "Challenges", "Store", "SeasonPass", "GlobalBoards" }
+local order = { "WeaponPack", "Avatar", "MenuAssets", "AntiExploit", "PlayerData", "Map", "Spawn", "Announcement", "Scoreboard", "Progression", "Combat", "Bots", "Matchmaking", "Match", "Challenges", "Store", "SeasonPass", "Funnel", "GlobalBoards" }
 for _, name in order do
 	(ctx :: any)[name].Init(ctx)
 end
