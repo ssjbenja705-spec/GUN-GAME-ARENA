@@ -291,6 +291,15 @@ Antes de empezar: conectar el MCP de Studio, guardar una copia del place y usar 
 - Evento de fin de semana con doble XP.
 - Registro de cambios dentro del juego.
 
+**Estado (13-12-2026, commit 2af94fe): hecho.**
+- Escaleras en `src/shared/Ladders.luau`: Clásico (25), Solo pistolas (Chispa, Víbora, Cobalto y Bengala ×3 + cuchillos = 13), Rotación (todas menos los cuchillos avanzan un puesto cada 20 s) y Aleatoria (barajado por partida).
+- El servidor publica la escalera en el atributo `Ladder` y `WeaponConfig.SetLadder` la aplica igual en servidor y clientes. Una lista inválida vuelve a la clásica.
+- Voto de modo en la sala; sin votos gana el Clásico.
+- Doble XP sábado y domingo (hora de Chile). Lo decide el servidor en `PlayerData.AddXP`; la sala muestra el aviso y la pantalla de recompensas, el ×2.
+- Registro de cambios en MENÚ → NOTICIAS (`src/shared/Changelog.luau`).
+- Probado en Studio: aparecen los botones de modo y el aviso de doble XP; la rotación cambia el arma del nivel 1 (Halcón XR → Zumbido V) con aviso; NOTICIAS muestra la versión 1.9. 76 pruebas.
+- Sin probar: los modos Solo pistolas y Aleatoria en partida, el voto con clic (en la prueba el modo estaba forzado) y la lista de cambios desplazada hasta abajo.
+
 ## Investigación de respaldo (resumen)
 
 ### Puntos clave
