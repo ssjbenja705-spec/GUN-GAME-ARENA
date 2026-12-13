@@ -140,8 +140,9 @@ local SUFFIX_LOOK: { [string]: { Enum.Material | Color3 } } = {
 	Brass = { Enum.Material.Metal, Color3.fromRGB(176, 136, 66) },
 	Wood = { Enum.Material.WoodPlanks, Color3.fromRGB(128, 90, 56) },
 	Steel = { Enum.Material.DiamondPlate, Color3.fromRGB(78, 80, 84) },
+	Produce = { Enum.Material.SmoothPlastic, Color3.fromRGB(232, 128, 44) },
 }
-local SUFFIXES = { "Main", "Paint", "Glass", "Neon", "Iron", "Brass", "Wood", "Steel" }
+local SUFFIXES = { "Main", "Paint", "Glass", "Neon", "Iron", "Brass", "Wood", "Steel", "Produce" }
 
 scanProps = function(root: Instance): { [string]: PropTemplate }
 	local t: { [string]: PropTemplate } = {}
