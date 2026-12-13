@@ -10,7 +10,9 @@
 import math, random, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gglib import *
+from gglib import _prop
 from detail import *
+import sculta_skin
 
 ZT = 10.5          # altura de la terraza del mirador (= 2.ª planta del hostal)
 H = 9.5            # altura de planta
@@ -27,6 +29,11 @@ def building(x0, y0, x1, y1, floors, color, trim, doors=(), roof="gable", roofco
     W, D = x1 - x0, y1 - y0
     t = 1.0
     box(x0 - 0.5, y0 - 0.5, z0, x1 + 0.5, y1 + 0.5, z0 + 1.0, "#867c6c", "Concrete", name="Foundation")
+    # piel exterior de Sculta: marcador en la esquina (x0, y0, z0); medidas y huecos exactos a sculta_skin
+    kind = "Skin%s%d" % (name, len(sculta_skin.SKINS))
+    sk = begin_prop(kind, x0, y0, z0, 0.0, (1.0, 1.0, 1.0), color)
+    end_prop()
+    skin_open = {}
     def openings(side, f):
         ds = doors if f == 0 else (upper_doors if f == 1 else ())
         L = W if side in "SN" else D
@@ -53,8 +60,9 @@ def building(x0, y0, x1, y1, floors, color, trim, doors=(), roof="gable", roofco
         z = z0 + 1.0 + f * H
         for side, (ax, ay, bx, by) in (("S", (x0, y0, x1, y0)), ("E", (x1, y0, x1, y1)), ("N", (x1, y1, x0, y1)), ("W", (x0, y1, x0, y0))):
             wins, ds = openings(side, f)
+            skin_open[(side, f)] = (wins, ds)
             facade(ax, ay, bx, by, z, H, t, wins=wins, doors=ds, color=color, mat="Plaster", frame=trim, fmat="Wood",
-                   sill=trim, plinth="#8a7f70" if f == 0 else None, cornice=trim if f == floors - 1 else None)
+                   sill=trim, plinth="#8a7f70" if f == 0 else None, cornice=trim if f == floors - 1 else None, skin=sk)
         if lit:
             ceiling_light((x0 + x1) / 2, (y0 + y1) / 2, z + H - 1.2, rng=22, bright=0.7)
     deco("FloorTiles", x0 + 0.5, y0 + 0.5, z0 + 1.0, x1 - 0.5, y1 - 0.5, z0 + 1.08, "#8c6f55", "WoodPlanks")
@@ -70,10 +78,13 @@ def building(x0, y0, x1, y1, floors, color, trim, doors=(), roof="gable", roofco
         stairs(sx0, sy0 + 2.75, zb, sx0 + run, sy0 + 2.75, z, 5.2, "#6b5340", "WoodPlanks", steps=int(math.ceil(H)))
     top = z0 + 1.0 + floors * H
     if roof == "gable":
+        _prop.append(sk)  # el tejado de cuñas queda como colisión bajo el tejado de tejas de Sculta
         gable_roof(x0, y0, x1, y1, top, min(7.0, D * 0.32), roofcol, "ClayRoofTiles", fascia=trim)
+        _prop.pop()
         box(x0, y0, top - 0.6, x1, y1, top, "#6b5a48", "Wood", name="Ceiling")
     else:
         flat_roof(x0, y0, x1, y1, top - 0.8, color="#6a6560", parapet=color, pmat="Plaster")
+    sculta_skin.add(kind, W, D, floors, H, skin_open, roof, rise=min(7.0, D * 0.32))
 
 
 def backdrop(x0, x1, y0, y1, h, color, trim, face="S", roofcol=ROOF, rnd=None):
@@ -324,6 +335,8 @@ if __name__ == "__main__":
     tmp = os.path.join(out, "Mirador.json")
     n = export_json(tmp, {"Mirador": ["Geometry", "Spawns", "Bounds", "Lights", "Water", "Focus"]}, a)
     print(f"[GG] Mirador: {n} piezas")
+    sp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sculta", "mirador_skins.sp")
+    print(f"[GG] Mirador: {sculta_skin.write(sp, 'Pieles de Mirador')} pieles de Sculta en {sp}")
     for i, (tgt, dist, hgt) in enumerate((((0, -5, 5), 230, 170), ((0, -40, 10), 120, 40), ((-60, 50, 4), 90, 22))):
         render_preview(os.path.join(out, f"preview_Mirador_{i}.png"), tgt, dist, hgt)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, "map_Mirador.blend"))

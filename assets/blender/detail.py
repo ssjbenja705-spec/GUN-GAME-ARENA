@@ -4,7 +4,7 @@
 # push()/pop() de gglib, así cada edificio o vehículo se diseña en coordenadas locales y se coloca
 # girado donde haga falta. Las piezas pequeñas decorativas no colisionan (movimiento fluido).
 import math, random
-from gglib import part, box, cyl, ball, wall, floor_holes, stairs, ramp, lamp, sign, push, pop, begin_prop, end_prop
+from gglib import part, box, cyl, ball, wall, floor_holes, stairs, ramp, lamp, sign, push, pop, begin_prop, end_prop, _prop
 
 DOOR_W, DOOR_H = 4.6, 7.6
 STORY = 12.0
@@ -31,11 +31,19 @@ def beam(p, q, w, h, color, mat="Metal", name="Beam", collide=True, **kw):
 # ------------------------------------------------------------------------------ fachadas
 def facade(x0, y0, x1, y1, z0, h, t=1.0, wins=(), doors=(), color="#b9a48a", mat="Brick",
            frame="#e9e4d8", fmat="Wood", sill="#c9c2b5", name="Wall", plinth=None, cornice=None,
-           bars=False, mullion=True, glass=False, shutters=None, planters=None, band=None):
+           bars=False, mullion=True, glass=False, shutters=None, planters=None, band=None, skin=None):
     """Muro con ventanas y puertas enmarcadas por ambas caras.
     wins:  [(desde, ancho, antepecho, dintel)]  ·  doors: [(desde, ancho, alto)]  (a lo largo del muro).
     shutters = color de contraventanas de lamas (cara exterior, ancho limitado por los huecos vecinos);
-    planters = color de jardineras con flores sobre el alféizar; band = imposta corrida a media altura de forjado."""
+    planters = color de jardineras con flores sobre el alféizar; band = imposta corrida a media altura de forjado.
+    skin = nº de objeto de la piel de Sculta del edificio: los recercados exteriores, alféizares, dinteles,
+    zócalo y cornisa quedan en ese grupo (en Roblox se ocultan si la piel existe; sin piel se ven igual)."""
+    def ext(on):
+        if skin:
+            if on:
+                _prop.append(skin)
+            else:
+                _prop.pop()
     ops = [(a, w, zb, zt) for (a, w, zb, zt) in wins] + [(a, w, 0, ht) for (a, w, ht) in doors]
     wall(x0, y0, x1, y1, z0, h, t=t, openings=ops, color=color, mat=mat, name=name)
     dx, dy = x1 - x0, y1 - y0
@@ -46,12 +54,18 @@ def facade(x0, y0, x1, y1, z0, h, t=1.0, wins=(), doors=(), color="#b9a48a", mat
     for (a, w, zb, zt) in wins:
         for side in (-1, 1):
             yo = side * (t / 2 + 0.12)
+            if side == -1:
+                ext(True)
             deco("WinFrame", a - ft, yo - 0.12, zb - ft, a, yo + 0.12, zt + ft, frame, fmat)
             deco("WinFrame", a + w, yo - 0.12, zb - ft, a + w + ft, yo + 0.12, zt + ft, frame, fmat)
             deco("WinFrame", a, yo - 0.12, zt, a + w, yo + 0.12, zt + ft, frame, fmat)
+            if side == -1:
+                ext(False)
         # alféizar saliente por fuera (-Y local) y dintel
+        ext(True)
         deco("Sill", a - 0.6, -t / 2 - 0.7, zb - 0.45, a + w + 0.6, t / 2 + 0.2, zb, sill, "Concrete")
         deco("Lintel", a - 0.5, -t / 2 - 0.25, zt + ft, a + w + 0.5, -t / 2, zt + ft + 0.6, sill, "Concrete")
+        ext(False)
         if mullion:
             deco("Mullion", a + w / 2 - 0.1, -0.1, zb, a + w / 2 + 0.1, 0.1, zt, frame, fmat)
             deco("Mullion", a, -0.1, (zb + zt) / 2 - 0.1, a + w, 0.1, (zb + zt) / 2 + 0.1, frame, fmat)
@@ -64,9 +78,13 @@ def facade(x0, y0, x1, y1, z0, h, t=1.0, wins=(), doors=(), color="#b9a48a", mat
     for (a, w, ht) in doors:
         for side in (-1, 1):
             yo = side * (t / 2 + 0.15)
+            if side == -1:
+                ext(True)
             deco("DoorFrame", a - 0.45, yo - 0.15, 0, a, yo + 0.15, ht + 0.45, frame, fmat)
             deco("DoorFrame", a + w, yo - 0.15, 0, a + w + 0.45, yo + 0.15, ht + 0.45, frame, fmat)
             deco("DoorFrame", a, yo - 0.15, ht, a + w, yo + 0.15, ht + 0.45, frame, fmat)
+            if side == -1:
+                ext(False)
         deco("Threshold", a - 0.3, -t / 2 - 0.5, 0, a + w + 0.3, t / 2 + 0.5, 0.18, sill, "Concrete")
     if shutters:
         spans = sorted([(a, a + w) for (a, w, zb, zt) in wins] + [(a, a + w) for (a, w, ht) in doors])
@@ -91,11 +109,15 @@ def facade(x0, y0, x1, y1, z0, h, t=1.0, wins=(), doors=(), color="#b9a48a", mat
     if band:
         deco("Band", -0.2, -t / 2 - 0.3, h - 0.35, L + 0.2, -t / 2, h + 0.15, band, "Concrete")
     if plinth:
+        ext(True)
         deco("Plinth", 0, -t / 2 - 0.25, 0, L, -t / 2, 1.4, plinth, "Concrete")
+        ext(False)
         deco("Plinth", 0, t / 2, 0, L, t / 2 + 0.25, 1.0, plinth, "Concrete")
     if cornice:
+        ext(True)
         deco("Cornice", -0.4, -t / 2 - 0.6, h - 0.8, L + 0.4, t / 2 + 0.2, h, cornice, "Concrete")
         deco("Cornice", -0.2, -t / 2 - 0.35, h - 1.5, L + 0.2, -t / 2, h - 0.8, cornice, "Concrete")
+        ext(False)
     pop()
 
 def wall_lantern(x, y, z, yaw, frame="#2b2b2b", light=False):

@@ -141,8 +141,13 @@ local SUFFIX_LOOK: { [string]: { Enum.Material | Color3 } } = {
 	Wood = { Enum.Material.WoodPlanks, Color3.fromRGB(128, 90, 56) },
 	Steel = { Enum.Material.DiamondPlate, Color3.fromRGB(78, 80, 84) },
 	Produce = { Enum.Material.SmoothPlastic, Color3.fromRGB(232, 128, 44) },
+	-- pieles de edificios (assets/blender/sculta_skin.py)
+	Trim = { Enum.Material.Concrete, Color3.fromRGB(238, 230, 214) },
+	Stone = { Enum.Material.Cobblestone, Color3.fromRGB(150, 138, 120) },
+	Shutter = { Enum.Material.WoodPlanks, Color3.fromRGB(63, 106, 74) },
+	Roof = { Enum.Material.ClayRoofTiles, Color3.fromRGB(160, 78, 52) },
 }
-local SUFFIXES = { "Main", "Paint", "Glass", "Neon", "Iron", "Brass", "Wood", "Steel", "Produce" }
+local SUFFIXES = { "Main", "Paint", "Glass", "Neon", "Iron", "Brass", "Wood", "Steel", "Produce", "Trim", "Stone", "Shutter", "Roof" }
 
 scanProps = function(root: Instance): { [string]: PropTemplate }
 	local t: { [string]: PropTemplate } = {}
@@ -226,7 +231,10 @@ local function applyProps(m: Model): number
 				if e.Suffix == "Paint" then
 					c.Color = mk.Color
 					-- la lona de los puestos es tela; el resto de pinturas (coches, barriles, contenedores) es metal
-					c.Material = if mk:GetAttribute("GGPropKind") == "MarketStall" then Enum.Material.Fabric else Enum.Material.Metal
+					local pk = mk:GetAttribute("GGPropKind") :: string
+					c.Material = if pk == "MarketStall" then Enum.Material.Fabric
+						elseif string.sub(pk, 1, 4) == "Skin" then Enum.Material.Plaster
+						else Enum.Material.Metal
 				elseif e.Suffix == "Glass" then
 					c.Color = Color3.fromRGB(24, 32, 38)
 					c.Material = Enum.Material.Glass
