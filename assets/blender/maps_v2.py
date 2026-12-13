@@ -18,6 +18,7 @@ def house2(x, y, yaw, W=30, D=24, color="#d9d2c2", mat="WoodPlanks", trim="#f2ef
     """Casa de 1–2 plantas con interiores amueblados, escalera, porche y tejado a dos aguas.
     Coordenadas locales: x 0..W, y 0..D; la fachada principal mira a -Y (y = 0)."""
     rnd = rnd or random.Random(int(x * 3 + y * 5 + W))
+    shut = random.Random(int(x * 7 + y * 11)).choice(["#2f4a3a", "#2c3a52", "#5a2e2a", "#3a3a3a", "#4a5a3a"])
     push(x, y, 0, yaw)
     t = 1.0
     # cimentación y suelos
@@ -30,14 +31,15 @@ def house2(x, y, yaw, W=30, D=24, color="#d9d2c2", mat="WoodPlanks", trim="#f2ef
         dw = W / 2 - DOOR_W / 2
         front_w = [(W * 0.12, 5.0, 3.2, 8.0), (W * 0.7, 5.0, 3.2, 8.0)] if f == 0 else [(W * 0.12, 5.0, 3.2, 8.0), (dw - 0.2, 5.0, 3.2, 8.0), (W * 0.72, 5.0, 3.2, 8.0)]
         front_d = [(dw, DOOR_W, DOOR_H)] if f == 0 else []
-        facade(0, 0, W, 0, z, H, t, wins=front_w, doors=front_d, color=color, mat=mat, frame=trim, sill=trim, plinth="#7d776c" if f == 0 else None)
+        facade(0, 0, W, 0, z, H, t, wins=front_w, doors=front_d, color=color, mat=mat, frame=trim, sill=trim, plinth="#7d776c" if f == 0 else None,
+               shutters=shut, planters=shut if f == 0 else None, band=trim if f < floors - 1 else None)
         side_w = [(D * 0.25, 4.6, 3.2, 8.0), (D * 0.62, 4.6, 3.2, 8.0)]
         right_d = [(D * 0.45, DOOR_W, DOOR_H)] if (side_door and f == 0) else []
         right_w = [w for w in side_w if not right_d or abs(w[0] - right_d[0][0]) > 6]
         facade(W, 0, W, D, z, H, t, wins=right_w, doors=right_d, color=color, mat=mat, frame=trim, sill=trim)
         back_w = [(W * 0.18, 4.6, 3.2, 8.0), (W * 0.62, 4.6, 3.2, 8.0)]
         back_d = [(W * 0.42, DOOR_W, DOOR_H)] if (back_door and f == 0) else []
-        facade(W, D, 0, D, z, H, t, wins=back_w, doors=back_d, color=color, mat=mat, frame=trim, sill=trim)
+        facade(W, D, 0, D, z, H, t, wins=back_w, doors=back_d, color=color, mat=mat, frame=trim, sill=trim, shutters=shut)
         facade(0, D, 0, 0, z, H, t, wins=[(D * 0.5, 4.6, 3.2, 8.0)] if f == 0 else side_w, color=color, mat=mat, frame=trim, sill=trim)
         corner_posts(W, D, z, H, t + 0.3, trim, "Wood")
         # tabique interior con paso (divide salón y cocina / dormitorios)
@@ -45,6 +47,9 @@ def house2(x, y, yaw, W=30, D=24, color="#d9d2c2", mat="WoodPlanks", trim="#f2ef
         wall(part_x, 0.5, part_x, D - 7, z, H - 0.2, t=0.6, openings=[(D * 0.35, 5, 0, 8)], color="#e6e0d4", mat="Plaster", name="Partition")
         if f == 0:
             open_door(dw, 0, z, 0, DOOR_W, DOOR_H, "#7a5236", ang=-70)
+            wall_lantern(dw - 1.2, -t / 2, z + DOOR_H - 1.6, 0)
+            wall_lantern(dw + DOOR_W + 1.2, -t / 2, z + DOOR_H - 1.6, 0)
+            utility_meter(W + t / 2, D * 0.82, z, 90)
             sofa(W * 0.28, D * 0.45, z, 7, 180, rnd.choice(["#6d5f50", "#5f6d72", "#7a5a48"]))
             tv_set(W * 0.28, D * 0.2 + 0.3, z, 0)
             rug(W * 0.12, D * 0.25, W * 0.45, D * 0.62, z + 0.08, rnd.choice(["#7a3b2e", "#3e5a6e", "#6e5a3a"]))
@@ -192,8 +197,12 @@ def shop_row_unit(x0, y0, W, D, floors, color, mat, trim, name_txt, sign_c, rnd,
             facade(0, 0, W, 0, z, H, 1.0, wins=[(2.0, W / 2 - 5.5, 2.2, 8.6)], doors=[(W / 2 - 1.5, DOOR_W, DOOR_H)], color=color, mat=mat,
                    frame=trim, fmat="Wood", sill=trim, plinth="#6d6862", mullion=False)
             deco("ShopGlass", 2.0, -0.05, 2.2, W / 2 - 3.5, 0.05, 8.6, "#9fb3bc", "Glass", transp=0.65, refl=0.1)
+            if floors > 1:
+                deco("Band", -0.2, -0.8, z + H - 0.35, W + 0.2, -0.5, z + H + 0.15, trim, "Concrete")
+            wall_lantern(W / 2 - 1.5 + DOOR_W + 1.0, -0.5, z + DOOR_H - 1.4, 0)
         else:
-            facade(0, 0, W, 0, z, H, 1.0, wins=[(W * 0.15, 4.6, 3.2, 8.4), (W * 0.62, 4.6, 3.2, 8.4)], color=color, mat=mat, frame=trim, sill=trim)
+            facade(0, 0, W, 0, z, H, 1.0, wins=[(W * 0.15, 4.6, 3.2, 8.4), (W * 0.62, 4.6, 3.2, 8.4)], color=color, mat=mat, frame=trim, sill=trim,
+                   shutters=rnd.choice(["#2f4a3a", "#2c3a52", "#5a2e2a"]))
         facade(W, 0, W, D, z, H, 1.0, wins=[(D * 0.4, 4.4, 3.2, 8.4)], color=color, mat=mat, frame=trim, sill=trim)
         facade(W, D, 0, D, z, H, 1.0, wins=[(W * 0.6, 4.4, 3.2, 8.4)], doors=[(W * 0.2, DOOR_W, DOOR_H)] if f == 0 else [], color=color, mat=mat, frame=trim, sill=trim, bars=True)
         facade(0, D, 0, 0, z, H, 1.0, wins=[(D * 0.4, 4.4, 3.2, 8.4)], color=color, mat=mat, frame=trim, sill=trim)

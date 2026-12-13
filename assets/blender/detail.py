@@ -31,9 +31,11 @@ def beam(p, q, w, h, color, mat="Metal", name="Beam", collide=True, **kw):
 # ------------------------------------------------------------------------------ fachadas
 def facade(x0, y0, x1, y1, z0, h, t=1.0, wins=(), doors=(), color="#b9a48a", mat="Brick",
            frame="#e9e4d8", fmat="Wood", sill="#c9c2b5", name="Wall", plinth=None, cornice=None,
-           bars=False, mullion=True, glass=False):
+           bars=False, mullion=True, glass=False, shutters=None, planters=None, band=None):
     """Muro con ventanas y puertas enmarcadas por ambas caras.
-    wins:  [(desde, ancho, antepecho, dintel)]  ·  doors: [(desde, ancho, alto)]  (a lo largo del muro)."""
+    wins:  [(desde, ancho, antepecho, dintel)]  ·  doors: [(desde, ancho, alto)]  (a lo largo del muro).
+    shutters = color de contraventanas de lamas (cara exterior, ancho limitado por los huecos vecinos);
+    planters = color de jardineras con flores sobre el alféizar; band = imposta corrida a media altura de forjado."""
     ops = [(a, w, zb, zt) for (a, w, zb, zt) in wins] + [(a, w, 0, ht) for (a, w, ht) in doors]
     wall(x0, y0, x1, y1, z0, h, t=t, openings=ops, color=color, mat=mat, name=name)
     dx, dy = x1 - x0, y1 - y0
@@ -66,12 +68,55 @@ def facade(x0, y0, x1, y1, z0, h, t=1.0, wins=(), doors=(), color="#b9a48a", mat
             deco("DoorFrame", a + w, yo - 0.15, 0, a + w + 0.45, yo + 0.15, ht + 0.45, frame, fmat)
             deco("DoorFrame", a, yo - 0.15, ht, a + w, yo + 0.15, ht + 0.45, frame, fmat)
         deco("Threshold", a - 0.3, -t / 2 - 0.5, 0, a + w + 0.3, t / 2 + 0.5, 0.18, sill, "Concrete")
+    if shutters:
+        spans = sorted([(a, a + w) for (a, w, zb, zt) in wins] + [(a, a + w) for (a, w, ht) in doors])
+        for (a, w, zb, zt) in wins:
+            left = max([e for (s, e) in spans if e <= a] + [0.0])
+            right = min([s for (s, e) in spans if s >= a + w] + [L])
+            yo = -t / 2 - 0.2
+            for (x0s, x1s) in ((max(left + (0 if left == 0 else (a - left) / 2), a - ft - w * 0.45), a - ft),
+                               (a + w + ft, min(right - (0 if right == L else (right - a - w) / 2), a + w + ft + w * 0.45))):
+                if x1s - x0s < 1.0:
+                    continue
+                deco("Shutter", x0s, yo - 0.1, zb, x1s, yo + 0.1, zt, shutters, "Wood")
+                for zz in (zb + (zt - zb) * 0.33, zb + (zt - zb) * 0.66):
+                    deco("ShutterRail", x0s + 0.12, yo - 0.2, zz - 0.12, x1s - 0.12, yo - 0.1, zz + 0.12, shutters, "Wood")
+    if planters:
+        for (a, w, zb, zt) in wins:
+            deco("Planter", a + 0.2, -t / 2 - 0.65, zb, a + w - 0.2, -t / 2 - 0.05, zb + 0.75, planters, "Wood")
+            deco("Flowers", a + 0.35, -t / 2 - 0.55, zb + 0.75, a + w - 0.35, -t / 2 - 0.15, zb + 1.2, "#5f8a3e", "Grass")
+            for k in range(3):
+                fx = a + w * (0.25 + 0.25 * k)
+                ball(fx, -t / 2 - 0.35, zb + 1.25, 0.45, ("#d2453a", "#e8c13a", "#c95aa0")[k], "SmoothPlastic", name="Bloom", collide=False, scale="none")
+    if band:
+        deco("Band", -0.2, -t / 2 - 0.3, h - 0.35, L + 0.2, -t / 2, h + 0.15, band, "Concrete")
     if plinth:
         deco("Plinth", 0, -t / 2 - 0.25, 0, L, -t / 2, 1.4, plinth, "Concrete")
         deco("Plinth", 0, t / 2, 0, L, t / 2 + 0.25, 1.0, plinth, "Concrete")
     if cornice:
         deco("Cornice", -0.4, -t / 2 - 0.6, h - 0.8, L + 0.4, t / 2 + 0.2, h, cornice, "Concrete")
         deco("Cornice", -0.2, -t / 2 - 0.35, h - 1.5, L + 0.2, -t / 2, h - 0.8, cornice, "Concrete")
+    pop()
+
+def wall_lantern(x, y, z, yaw, frame="#2b2b2b", light=False):
+    """Farol de pared: escuadra, linterna con marco y vidrio cálido. Coordenadas: punto en la cara del muro."""
+    push(x, y, z, yaw)
+    deco("LanternBracket", -0.12, -0.9, 0.9, 0.12, 0, 1.15, frame, "Metal")
+    deco("LanternPlate", -0.4, -0.15, 0.2, 0.4, 0, 1.4, frame, "Metal")
+    deco("LanternCap", -0.45, -1.35, 0.85, 0.45, -0.45, 1.05, frame, "Metal")
+    deco("LanternGlass", -0.32, -1.22, -0.25, 0.32, -0.58, 0.85, "#ffd48a", "Neon")
+    deco("LanternBase", -0.4, -1.3, -0.4, 0.4, -0.5, -0.25, frame, "Metal")
+    if light:
+        lamp(0, -0.9, 0.3, "#ffd9a0", 14, 0.9, 0.2)
+    pop()
+
+def utility_meter(x, y, z, yaw):
+    """Contador eléctrico con caja, tubo de acometida hasta el alero y codo."""
+    push(x, y, z, yaw)
+    deco("Meter", -0.7, -0.45, 3.4, 0.7, 0, 5.6, "#8f948f", "Metal")
+    deco("MeterDial", -0.35, -0.55, 4.6, 0.35, -0.45, 5.2, "#d9e0dc", "Glass")
+    cyl(0, -0.25, 7.8, 4.4, 0.3, "#6e706c", "Metal", axis="Z", name="Conduit", collide=False, scale="none")
+    cyl(0, -0.25, 1.9, 3.0, 0.3, "#6e706c", "Metal", axis="Z", name="Conduit", collide=False, scale="none")
     pop()
 
 def open_door(x, y, z, yaw, w=DOOR_W, h=DOOR_H, color="#6b4a32", ang=75):
