@@ -198,3 +198,7 @@ Revisión del código con `grep` y lectura de los gestores del servidor.
 - Nuevo `FunnelService`: embudo de primera vez con `LogOnboardingFunnelStepEvent` (entró → apareció → primer disparo → primera baja → arma 5 → terminó la partida → empezó otra; el último paso se guarda en el perfil como `Onboard`, así cada paso cuenta una vez por cuenta; los veteranos quedan fuera). Embudo por partida con `LogFunnelStepEvent("Partida", GUID)`: cola → apareció → primera baja → arma 10 → último nivel → terminó.
 - Bienvenida: 3 avisos al aparecer por primera vez. El premio de la primera partida ya existía (desafío permanente P_FirstMatch: +300 XP, +100 créditos).
 - Los datos se ven en el Creator Dashboard → Analytics → Funnels (tarda horas en aparecer y solo con el juego publicado).
+
+## Prompt 17 — tercera persona y muerte (13-12)
+- Ya existía: hacia dónde mira cada jugador por UnreliableRemoteEvent "Look" (hasta 12,5 veces/s; el servidor inclina el torso y la cabeza con WeaponRig.Pose, y se replica a todos); arma en tercera persona soldada a la mano (WeaponRig/Combat.Equip); ragdoll con BallSocketConstraint al morir, que desaparece al reaparecer (3 s).
+- Nuevo: chasquido al encajar el cargador en el 74 % de la recarga, sincronizado con el golpe de la animación procedimental. No se usa `GetMarkerReachedSignal` porque las recargas no son animaciones con marcadores sino movimiento calculado en el cliente.

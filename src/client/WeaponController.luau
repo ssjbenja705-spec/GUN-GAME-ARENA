@@ -509,6 +509,15 @@ function Weapon.Reload()
 	Remotes.Event("Action"):FireServer("Reload")
 	-- el sonido de recarga se ajusta a la duración de la recarga de cada arma
 	Audio.Play("Reload", math.clamp(1.6 / math.max(def.Reload, 0.5), 0.75, 1.25))
+	-- chasquido al encajar el cargador, en el mismo instante que el golpe de la animación (74 %)
+	if (WeaponHold.For(def.Id, 2).Reload or "mag") == "mag" then
+		local started = reloadUntil
+		task.delay(def.Reload * 0.74, function()
+			if reloadUntil == started and Weapon.Def == def then
+				Audio.Play("Equip", 1.35, 0.7)
+			end
+		end)
+	end
 	Weapon.AmmoChanged:Fire(Weapon.Ammo, def.Mag, true, def.Reload)
 	task.delay(def.Reload, function()
 		if reloadUntil > 0 and os.clock() >= reloadUntil - 0.05 then
