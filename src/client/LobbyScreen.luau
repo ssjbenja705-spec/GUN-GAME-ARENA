@@ -51,9 +51,14 @@ local function mapCard(parent: Instance, info: any, order: number): Frame
 		local a = order * 1.3
 		task.spawn(function()
 			while vp.Parent do
-				a += 0.004
-				cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(math.cos(a) * r, r * 0.55, math.sin(a) * r), cf.Position)
-				task.wait(1 / 30)
+				-- con la sala oculta (en partida) no se mueve la cámara: ahorra CPU en móviles
+				if sg and sg.Enabled then
+					a += 0.004
+					cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(math.cos(a) * r, r * 0.55, math.sin(a) * r), cf.Position)
+					task.wait(1 / 30)
+				else
+					task.wait(0.5)
+				end
 			end
 		end)
 	else
@@ -454,6 +459,7 @@ function Lobby.RunIntro()
 		refs.goNum.TextTransparency = 1
 		refs.goSub.TextTransparency = 1
 		ls.Enabled = false
+		refs.loadVP:ClearAllChildren() -- libera la copia del mapa (miles de instancias)
 		-- restaurar opacidades para la próxima carga
 		refs.loadBg.BackgroundTransparency = 0
 		for _, d in refs.loadBg:GetDescendants() do
@@ -477,6 +483,7 @@ end
 function Lobby.HideLoading()
 	if not goShowing then
 		refs.loading.Enabled = false
+		refs.loadVP:ClearAllChildren()
 	end
 end
 
