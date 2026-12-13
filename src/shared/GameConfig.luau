@@ -142,6 +142,20 @@ local GameConfig = {
 	DataVersion = 1,
 	AutosaveInterval = 90,
 	SessionLockTimeout = 180,
+	-- Antitrampas por puntaje (AntiExploitManager). La sospecha baja sola con el tiempo; ninguna
+	-- detección aislada llega a expulsar. BanEnabled empieza apagado hasta revisar el registro.
+	AntiCheat = {
+		Decay = 0.05, -- puntos que se pierden por segundo
+		LogAt = 15, -- se guarda en el DataStore de registro
+		KickAt = 80,
+		BanEnabled = false,
+		BanAfterKicks = 3, -- expulsiones dentro de la ventana para pasar a BanAsync
+		KickWindowDays = 7,
+		BanHours = 24,
+		AirSeconds = 3,
+		HeadStreak = 12, -- impactos seguidos en la cabeza a más de 25 studs
+		HoneypotWeight = 25,
+	},
 }
 
 -- Nivel de cuenta: XP necesaria para pasar del nivel n al n+1

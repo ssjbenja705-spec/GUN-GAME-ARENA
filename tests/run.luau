@@ -221,6 +221,16 @@ test("embudos: pasos en orden y nombres", function()
 	end
 	assert(string.find(src, "LogOnboardingFunnelStepEvent", 1, true) and string.find(src, "LogFunnelStepEvent", 1, true), "faltan llamadas de Analytics")
 end)
+test("antitrampas: ninguna detección aislada expulsa", function()
+	local GC = GameConfig
+	local src = fs.readFile("src/server/AntiExploitManager.luau")
+	local maxW = GC.AntiCheat.HoneypotWeight
+	for w in string.gmatch(src, 'Strike%(p, "[^"]+", (%d+)%)') do
+		maxW = math.max(maxW, tonumber(w) :: number)
+	end
+	assert(maxW < GC.AntiCheat.KickAt, "una sola detección expulsaría")
+	assert(GC.AntiCheat.BanAfterKicks >= 2, "el ban necesita varias expulsiones")
+end)
 test("formato de tiempo", function()
 	eq(Rules.FormatTime(600), "10:00")
 	eq(Rules.FormatTime(-3), "00:00")

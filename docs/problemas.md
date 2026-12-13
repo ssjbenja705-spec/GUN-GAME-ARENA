@@ -202,3 +202,10 @@ Revisión del código con `grep` y lectura de los gestores del servidor.
 ## Prompt 17 — tercera persona y muerte (13-12)
 - Ya existía: hacia dónde mira cada jugador por UnreliableRemoteEvent "Look" (hasta 12,5 veces/s; el servidor inclina el torso y la cabeza con WeaponRig.Pose, y se replica a todos); arma en tercera persona soldada a la mano (WeaponRig/Combat.Equip); ragdoll con BallSocketConstraint al morir, que desaparece al reaparecer (3 s).
 - Nuevo: chasquido al encajar el cargador en el 74 % de la recarga, sincronizado con el golpe de la animación procedimental. No se usa `GetMarkerReachedSignal` porque las recargas no son animaciones con marcadores sino movimiento calculado en el cliente.
+
+## Prompt 18 — antitrampas por puntaje (13-12)
+- `AntiExploit.Strike` ahora es un puntaje de sospecha que baja 0,05/s. Escalada: registrar (aviso + DataStore `GunGameAntiCheat`, cada 15 puntos) → corregir (lo hace quien llama: disparo rechazado, posición devuelta) → expulsar a 80 → `BanAsync` 24 h solo si hay 3 expulsiones en 7 días.
+- **`BanEnabled = false`**: decisión razonable mientras no se revise el registro en el juego publicado (evita banear por falsos positivos). Activarlo en `GameConfig.AntiCheat`.
+- Nuevas señales: flotar más de 3 s (en el aire sin velocidad vertical, sin trepar/nadar), cadencia robótica (16 disparos semiautomáticos con desviación < 4 ms), 12 impactos seguidos en la cabeza a más de 25 studs, señuelo `AdminGiveWeapon` (25 puntos).
+- Ya existían: disparos rechazados (ángulo, origen, posición objetivo…), velocidad imposible y límite de frecuencia en todos los RemoteEvent (Fire, Action, Request, Query, Look).
+- Un test comprueba que ninguna detección aislada llega a expulsar.

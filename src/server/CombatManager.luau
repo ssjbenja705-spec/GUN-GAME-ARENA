@@ -353,6 +353,7 @@ local function onFire(p: Player, packet: any)
 		return -- disparo con un equipamiento que ya no tiene (cambio de nivel en tránsito)
 	end
 	local def = WeaponConfig.Get(w.Level)
+	ctx.AntiExploit.NoteFire(p, def.Mode)
 	if char:GetAttribute("GGKnife") and def.Mode ~= "knives" then
 		return -- con el cuchillo sacado no se dispara
 	end
@@ -474,6 +475,7 @@ local function onFire(p: Player, packet: any)
 				dmg *= 0.6
 			end
 			damaged[hum] = (damaged[hum] or 0) + dmg
+			ctx.AntiExploit.NoteHit(p, isHead, dist)
 			headOf[hum] = headOf[hum] or isHead
 			victimOf[hum] = victim
 			ends[i] = x
